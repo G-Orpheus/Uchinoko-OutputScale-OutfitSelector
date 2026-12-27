@@ -1,6 +1,6 @@
 # ビルド手順
 
-この文書は、非公式改変版 `Uchinoko for Palworld v2.2.13.24 pw11_local_test` のソースから、一般ユーザー向け配布物を再作成する手順です。
+この文書は、非公式改変版 `Uchinoko for Palworld v2.2.13.25 pw11_local_test` のソースから、一般ユーザー向け配布物を再作成する手順です。
 
 ## 必要環境
 
@@ -25,20 +25,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\app\build_app.ps1
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build\make_dist.ps1 `
-  -Version v2.2.13.24 `
+  -Version v2.2.13.25 `
   -Suffix _pw11_local_test
 ```
 
 生成先:
 
 ```text
-dist\Uchinoko_for_Palworld_v2.2.13.24_full_pw11_local_test.zip
+dist\Uchinoko_for_Palworld_v2.2.13.25_full_pw11_local_test.zip
 ```
 
 公開時は、このファイルを次の名前へ変更します。
 
 ```text
-Uchinoko_for_Palworld_v2.2.13.24_pw11_local_test.zip
+Uchinoko_for_Palworld_v2.2.13.25_pw11_local_test.zip
 ```
 
 `make_dist.ps1` は、GUIを改めてコンパイルした後、実行時に必要なファイルだけをステージングし、テスト、開発ツール、キャッシュ、ログ、一時展開フォルダを除外してZIPを作成します。
@@ -76,7 +76,7 @@ Blender未導入時の初回実行では、`pipeline\cli\ensure_blender.ps1` が
 
 ## 配布前の確認
 
-v2.2.13.24 の[検証結果と実機での制限事項](docs/REPORT_PALWORLD_1_1_1_24.md)に、通常の検査で省略される項目の内訳も記載しています。
+前版 v2.2.13.24 の[検証結果と実機での制限事項](docs/REPORT_PALWORLD_1_1_1_24.md)に、通常の検査で省略される項目の内訳も記載しています。
 
 開発用の検査環境は本体ZIPに入りません。Windows の 64 ビット版 Python 3.12 で、初回だけ次の2行を実行します。
 
@@ -112,9 +112,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\coverage\run_ove
 ```powershell
 $check = New-Item -ItemType Directory -Path (Join-Path work ("zip-check-" + [guid]::NewGuid()))
 $exe = Join-Path $check.FullName "Uchinoko.exe"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build\make_dist.ps1 -Version v2.2.13.24 -Suffix _pw11_local_test -CheckExeOut $exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build\make_dist.ps1 -Version v2.2.13.25 -Suffix _pw11_local_test -CheckExeOut $exe
 if ($LASTEXITCODE) { throw "ビルド失敗" }
-.\work\test-venv\Scripts\python.exe devtools\release.py dist\Uchinoko_for_Palworld_v2.2.13.24_full_pw11_local_test.zip --out-dir $check.FullName --built-exe $exe
+.\work\test-venv\Scripts\python.exe devtools\release.py dist\Uchinoko_for_Palworld_v2.2.13.25_full_pw11_local_test.zip --out-dir $check.FullName --built-exe $exe
 ```
 
 ZIP内のファイル一覧と内容、パイプラインの鮮度、固定素材のSHA256、DLLの依存先を検査します。公開・インストール・ゲームの起動は行いません。Blenderの展開後に確認するDLLは `dlls.json` の `deferred` に出ます。`devtools/runtime_attestation.json` は固定素材の照合用です。変更時は素材の出所と実際の差分を確認し、対象の項目だけを更新します。配布条件やゲーム内での動作は別に確認してください。

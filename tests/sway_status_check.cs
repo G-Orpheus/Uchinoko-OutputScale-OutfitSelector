@@ -43,6 +43,8 @@ namespace DiveToPalworld
             File.WriteAllText(a, "a");
             File.WriteAllText(b, "b");
             File.WriteAllText(fbx, "fbx");
+            RequireStatus(swayCheck.Checked && twoSidedCheck.Checked && !licenseConfirmed,
+                "Initial VRM defaults must not confirm the license");
             string first = NewTestJob(a);
             RequireStatus(Path.GetFileName(first) == "Spring", "Legacy name changed");
             string other = NewTestJob(b);
@@ -55,6 +57,7 @@ namespace DiveToPalworld
                 "Another directory inherited a job");
 
             vrmBox.Text = a;
+            RequireStatus(swayCheck.Checked && twoSidedCheck.Checked, "New VRM defaults");
             string sig = BuildPreviewSig();
             File.WriteAllText(SigFile(), sig.Replace("|spring-v3|", "|spring-v2|"));
             RequireStatus(!IsPreviewFresh(), "Old partial spring count was reused");
@@ -80,6 +83,7 @@ namespace DiveToPalworld
                 File.WriteAllText(status, "incompatible");
                 ExpectStatus("SwayIncompatible");
                 File.WriteAllText(status, "2");
+                swayCheck.Checked = false;
                 ExpectStatus("SwaySupportedOffFormat", 2);
                 swayCheck.Checked = true;
                 ExpectStatus("SwaySupportedOnFormat", 2);
@@ -87,17 +91,34 @@ namespace DiveToPalworld
             }
             RestoreSettings(Path.Combine(first, "job.json"), true);
             RequireStatus(swayCheck.Checked && licenseConfirmed, "Same avatar must restore settings");
+            string disabled = "{\"vrm_path\":\"" + J(a)
+                + "\",\"sway_intensity\":\"none\",\"force_two_sided\":false,\"license_confirmed\":true}";
+            ApplyRestoredSettings(disabled, first, false, true, null, null);
+            RequireStatus(!swayCheck.Checked && !twoSidedCheck.Checked && licenseConfirmed,
+                "Do not override saved opt-outs");
+            ExpectStatus("SwaySupportedOffFormat", 2);
             vrmBox.Text = b;
-            RequireStatus(!swayCheck.Checked && !licenseConfirmed, "Leaked opt-in");
+            RequireStatus(swayCheck.Checked && twoSidedCheck.Checked && !licenseConfirmed,
+                "New input must reset options and license");
+            ApplyRestoredSettings(disabled, first, false, true, null, null);
+            RequireStatus(swayCheck.Checked && twoSidedCheck.Checked && !licenseConfirmed,
+                "Another avatar's options and license leaked");
             RequireStatus(!SavePreviewSig(sig), "Late preview accepted");
             ExpectStatus("SwayUnknown");
             vrmBox.Text = a;
-            ExpectStatus("SwaySupportedOffFormat", 2);
+            swayCheck.Checked = twoSidedCheck.Checked = false;
+            ApplyRestoredSettings("{\"vrm_path\":\"" + J(a) + "\"}", first, false, true, null, null);
+            RequireStatus(swayCheck.Checked && twoSidedCheck.Checked && !licenseConfirmed,
+                "Missing options in a legacy VRM job must use the new defaults");
+            ExpectStatus("SwaySupportedOnFormat", 2);
             File.AppendAllText(a, "replaced");
             RequireStatus(!IsPreviewFresh() && !SavePreviewSig(sig), "Replaced file accepted");
             ExpectStatus("SwayUnknown");
             vrmBox.Text = fbx;
+            RequireStatus(!swayCheck.Checked && twoSidedCheck.Checked, "FBX is not a VRM");
             ExpectStatus("SwayNotVrm");
+            vrmBox.Text = a.ToUpperInvariant();
+            RequireStatus(swayCheck.Checked, "Case-insensitive VRM extension");
             vrmBox.Text = "";
             RequireStatus(swayStatusLabel.Text.Length == 0, "Stale status");
             Directory.Move(first, first + "-retired");

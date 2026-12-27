@@ -262,12 +262,15 @@ namespace DiveToPalworld
                     string first = BundleRequest(dialog);
                     RequireOutfit(JsonBool(first, "root_builder", false) && !first.Contains("separate") &&
                         first.Contains(OutfitDisplayName(cloth)) && first.Contains(OutfitDisplayName(other)) &&
-                        first.Contains("\"gliders\":true,\"weapons\":true,\"seats\":false,\"calm\":false") &&
-                        first.Contains("\"gliders\":false,\"weapons\":false,\"seats\":false,\"calm\":false"), "Bundle defaults");
+                        first.Contains("\"gliders\":true,\"weapons\":true,\"seats\":true,\"calm\":false") &&
+                        first.Contains("\"gliders\":false,\"weapons\":false,\"seats\":false,\"calm\":true"), "Bundle defaults");
                     foreach (string key in BundleFlags) ToggleBundleColumn(grid, grid.Columns[key].Index);
-                    RequireOutfit(!CheckedOption(grid.Rows[0], "gliders") && !CheckedOption(grid.Rows[0], "weapons"),
-                        "Users can disable both scale defaults");
+                    string disabledRequest = BundleRequest(dialog);
+                    foreach (string key in BundleFlags)
+                        RequireOutfit(!disabledRequest.Contains("\"" + key + "\":true"), "Cannot disable default " + key);
                     ToggleBundleColumn(grid, grid.Columns["gliders"].Index);
+                    ToggleBundleColumn(grid, grid.Columns["seats"].Index);
+                    ToggleBundleColumn(grid, grid.Columns["calm"].Index);
                     grid.Rows[1].Cells["seats"].Value = true; // A read-only cell must never be exported.
                     root.Checked = false;
                     RequireOutfit(!JsonBool(BundleRequest(dialog), "root_builder", true), "Standard layout");
@@ -284,7 +287,8 @@ namespace DiveToPalworld
                             request.Contains("Small_PlayerSwap_P.pak") &&
                             request.Contains("Normal_PlayerSwap_P.pak"), "Checked selection");
                         RequireOutfit(request.Contains("\"snapshot\"") == local && request.Contains("\"calm\"") == local &&
-                            request.Contains("\"gliders\"") == local && request.Contains("\"weapons\"") == local,
+                            request.Contains("\"gliders\"") == local && request.Contains("\"weapons\"") == local &&
+                            request.Contains("\"seats\"") == local,
                             "Settings leaked into another ZIP mode");
                         if (local)
                             RequireOutfit(request.Contains("\"gliders\":true,\"weapons\":false,\"seats\":true,\"calm\":false") &&
@@ -322,10 +326,19 @@ namespace DiveToPalworld
                     RequireOutfit(grid.Rows[1].Cells["gliders"].ReadOnly == (scale != 1.25) &&
                         CheckedOption(grid.Rows[1], "gliders") == (scale == 1.25) &&
                         CheckedOption(grid.Rows[1], "weapons") == (scale == 1.25) &&
-                        grid.Rows[1].Cells["calm"].ReadOnly, "Scale and missing physics");
+                        CheckedOption(grid.Rows[1], "seats") == (scale == 1.25) &&
+                        grid.Rows[1].Cells["calm"].ReadOnly && !CheckedOption(grid.Rows[1], "calm"),
+                        "Scale and missing physics");
                     ((RadioButton)dialog.Controls["zipNormal"]).Checked = true;
                     RequireOutfit(!dialog.Controls["zipSave"].Enabled, "Overlapping normal outfits");
                 }
+            }
+            File.WriteAllText(snapshot, "{\"selected_outfits\":[\"" + other + "\"],\"output_scale\":0.5," +
+                "\"sway_intensity\":\"normal\",\"_built_head_sway\":true}");
+            using (var dialog = CreateBundleDialog(new List<ListViewItem> { items[1] }))
+            {
+                RequireOutfit(BundleRequest(dialog).Contains(
+                    "\"gliders\":true,\"weapons\":true,\"seats\":true,\"calm\":true"), "All four defaults");
             }
             File.Delete(snapshot);
             using (var dialog = CreateBundleDialog(new List<ListViewItem> { items[1] }))

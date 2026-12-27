@@ -102,7 +102,7 @@ namespace DiveToPalworld
             { "UnknownTargets", new[] { "記録なし（旧版）", "No record (legacy)", "기록 없음 (이전 버전)", "無記錄（舊版）", "无记录（旧版）" } },
             { "OutfitSummary", new[] { "{0}件（{1} ほか）", "{0} incl. {1}", "{0}개 ({1} 등)", "{0} 件（{1} 等）", "{0} 件（{1} 等）" } },
             { "AllTargets", new[] { "全防具（{0}件）", "All outfits ({0})", "모든 방어구 ({0}개)", "全部防具（{0} 件）", "全部防具（{0} 件）" } },
-            { "BundleHelp", new[] { "列名をクリックすると、その補正をまとめて切り替えられます。灰色の項目は使えません。\n髪や頭飾りの揺れ抑制は、揺れ方が不自然なときに使ってください。", "Click an option heading to toggle all available cells in its column. Grey cells are unavailable.\nUse hair and head accessory damping only for unnatural motion.", "열 제목을 클릭하면 해당 보정을 일괄 전환합니다. 회색 항목은 사용할 수 없습니다.\n머리카락이나 머리 장식이 부자연스럽게 흔들릴 때만 억제 기능을 사용하세요.", "按欄名可一次切換該選項。灰色項目無法使用。\n僅在頭髮或頭飾擺動不自然時使用減少擺動功能。", "单击列名可批量切换该选项。灰色项目不可用。\n仅在头发或头饰摆动不自然时使用减小摆动功能。" } },
+            { "BundleHelp", new[] { "使える補正は最初からオンです。列名をクリックするとまとめて切り替えられます。灰色の項目は使えません。\n髪や頭飾りの揺れが不自然なときは「髪の揺れ抑制」をオンのままにしてください。", "Available options start on. Click a column heading to toggle them together. Grey cells are unavailable.\nLeave Dampen hair on if hair or head accessories move unnaturally.", "사용 가능한 보정은 기본으로 켜져 있습니다. 열 제목을 클릭하면 일괄 전환합니다. 회색 항목은 사용할 수 없습니다.\n머리카락이나 머리 장식이 부자연스럽게 흔들리면 머리카락 보정을 켜 두세요.", "可用的修正預設開啟。按欄名可一次切換該欄。灰色項目無法使用。\n頭髮或頭飾擺動不自然時，請保持「減少擺動」開啟。", "可用的调整默认开启。单击列名可以批量切换该列。灰色项目不可用。\n头发或头饰摆动不自然时，请保持「减小摆动」开启。" } },
             { "BundleScale", new[] { "倍率", "Scale", "배율", "倍率", "倍率" } },
             { "BundleGliders", new[] { "滑空装備", "Gliders", "활공 장비", "滑翔裝備", "滑翔装备" } },
             { "BundleWeapons", new[] { "武器", "Weapons", "무기", "武器", "武器" } },
@@ -181,7 +181,7 @@ namespace DiveToPalworld
             { "BtnApply", new[] { "通常適用（同じ服の全員）", "Normal (all wearers)", "일반 적용 (같은 옷 모두)", "一般套用（同裝玩家）", "普通应用（同装玩家）" } },
             { "BtnLocal", new[] { "自分だけに適用（UE4SS）", "Local only (UE4SS)", "나에게만 적용 (UE4SS)", "僅套用至自己 (UE4SS)", "仅应用于自己 (UE4SS)" } },
             { "TipLocal", new[] { "試験版。自分が選んだ防具を着ている間だけ頭・髪・頭装備を隠します。通常適用と併用できません。", "Experimental. Hide the head, hair and headgear only on your character in selected outfits. Use separately from normal mode.", "시험판. 선택한 방어구를 착용한 내 캐릭터의 머리, 머리카락, 머리 장비만 숨깁니다. 일반 적용과 함께 사용할 수 없습니다.", "試驗版。僅在自己穿著所選防具時隱藏頭部、頭髮和頭部裝備。不可與一般套用並用。", "试验版。仅在自己穿着所选防具时隐藏头部、头发和头部装备。不能与常规应用同时使用。" } },
-            { "LocalConfirm", new[] { "試験版です。専用PAKとUE4SSのLuaスクリプトをゲームに配置します。チェックしたMODで自分専用のセットを作り直します。\n\nまずソロで確認してください。マルチは未検証です。利用条件とサーバーの許可を確認してください。\n\n自分だけに適用しますか？", "Experimental. Install a private PAK and a UE4SS Lua script, replacing the local set with the checked MODs.\n\nTest solo first. Multiplayer is unverified. Check the terms and server permissions.\n\nApply to your character only?", "시험판입니다. 전용 PAK와 UE4SS Lua 스크립트를 설치하고 선택한 MOD로 전용 세트를 교체합니다.\n\n먼저 싱글에서 확인하세요. 멀티플레이는 미검증입니다. 이용 조건 및 서버 허가를 확인하세요.\n\n내 캐릭터에만 적용할까요?", "試驗版。安裝專用 PAK 與 UE4SS Lua 腳本，以勾選的 MOD 取代個人套用組合。\n\n請先在單人模式測試。多人尚未驗證，請確認使用條款和伺服器許可。\n\n僅套用至自己嗎？", "试验版。安装专用 PAK 和 UE4SS Lua 脚本，使用勾选的 MOD 替换个人应用组合。\n\n请先在单人模式测试。多人尚未验证，请确认使用条款及服务器许可。\n\n仅应用于自己吗？" } },
+            { "LocalConfirm", new[] { "試験版です。専用PAKとUE4SSのLuaスクリプトをゲームに配置します。チェックしたMODで自分専用のセットを作り直します。\n\nまずソロで確認してください。マルチでの動作確認は一部の環境に限られます。利用条件とサーバーの許可を確認してください。\n\n自分だけに適用しますか？", "Experimental. Install a private PAK and a UE4SS Lua script, replacing the local set with the checked MODs.\n\nTest solo first. Multiplayer testing has been limited. Check the terms and server permissions.\n\nApply to your character only?", "시험판입니다. 전용 PAK와 UE4SS Lua 스크립트를 설치하고 선택한 MOD로 전용 세트를 교체합니다.\n\n먼저 싱글에서 확인하세요. 멀티플레이는 일부 환경에서만 확인했습니다. 이용 조건 및 서버 허가를 확인하세요.\n\n내 캐릭터에만 적용할까요?", "試驗版。安裝專用 PAK 與 UE4SS Lua 腳本，以勾選的 MOD 取代個人套用組合。\n\n請先在單人模式測試。多人模式僅在部分環境中測試過。請確認使用條款和伺服器許可。\n\n僅套用至自己嗎？", "试验版。安装专用 PAK 和 UE4SS Lua 脚本，使用勾选的 MOD 替换个人应用组合。\n\n请先在单人模式测试。多人模式仅在部分环境中测试过。请确认使用条款及服务器许可。\n\n仅应用于自己吗？" } },
             { "LocalConflict", new[] { "適用方法を切り替えるときは、先に「直接適用をすべて解除」を押してください。", "Use “Clear direct installs” before switching modes.", "모드를 전환하기 전에 「직접 적용 모두 해제」를 누르세요.", "切換前請先按「解除所有直接套用」。", "切换前请先按“解除所有直接应用”。" } },
             { "LocalError", new[] { "自分専用の処理に失敗しました。ログで原因を確認してください。適用には対応するUE4SSと通常版PAKの解除が必要です。", "Local operation failed. Check the log. Applying requires a compatible UE4SS and removal of global PAKs.", "전용 작업 실패. 로그를 확인하세요. 적용하려면 호환되는 UE4SS가 필요하며 일반 PAK를 해제해야 합니다.", "個人模式操作失敗，請查看記錄。套用需要相容的 UE4SS，並先解除一般 PAK。", "个人模式操作失败，请查看日志。应用需要兼容的 UE4SS，并先解除常规 PAK。" } },
             { "LocalInstalled", new[] { "自分専用の防具{0}件を配置しました。ゲーム内でご確認ください。", "Installed {0} local outfits. Check in game.", "전용 방어구 {0}개를 설치했습니다. 게임에서 확인하세요.", "已安裝 {0} 件個人防具。請在遊戲內確認。", "已安装 {0} 件个人防具。请在游戏内确认。" } },
@@ -300,7 +300,7 @@ namespace DiveToPalworld
             { "StatusReadyToConvert", new[] { "フル変換できます", "Ready for full conversion", "전체 변환이 가능합니다", "可以進行完整轉換", "可以进行完整转换" } },
             { "StatusBlenderSetupNeeded", new[] { "Blenderのセットアップが必要です(「Blenderを再取得」を押してください)", "Blender setup is required (press \"Retry Blender Setup\")", "Blender 설정이 필요합니다(「Blender 다시 받기」를 눌러주세요)", "需要設定 Blender(請按「重新取得 Blender」)", "需要设置 Blender(请点击「重新获取 Blender」)" } },
             { "HintNeedFullConvertFirst", new[] { "(先に「フル変換」が必要です)", "(requires \"Full Convert\" first)", "(먼저 「전체 변환」이 필요합니다)", "(需先執行「完整轉換」)", "(需先执行「完整转换」)" } },
-            { "MsgLicenseConfirmBody", new[] { "このアバターの利用規約は確認しましたか?\n\n・改変してよいこと\n・ゲーム内(MOD)で使用してよいこと\n\n確認と遵守は利用者の責任です。確認済みなら「はい」を押してください。\n(このアバターについて次回からは聞きません)\n\n---\n\nまた、Palworld側の利用条件についてもご確認ください。\n\n通常の適用はシングルプレイ専用です。「自分だけに適用」は試験版で、マルチプレイでの動作は未確認です。ゲームの利用条件と参加先のルールを確認し、許可された環境に限って使用してください。セーブデータをバックアップし、自己責任でご利用ください。\n\n上記すべてに同意し、確認済みなら「はい」を押してください。", "Have you checked this avatar's terms of use?\n\n- That modification is allowed\n- That in-game (MOD) use is allowed\n\nChecking and complying with them is the user's responsibility. If you have confirmed this, press \"Yes\".\n(You won't be asked again for this avatar.)\n\n---\n\nPlease also check Palworld's own terms of use.\n\nNormal mode is for single player only. Local mode is experimental and unverified in multiplayer. Check game terms and server rules, use only where permitted, back up your save and proceed at your own risk.\n\nIf you agree to all of the above and have confirmed it, press \"Yes\".", "이 아바타의 이용약관을 확인하셨습니까?\n\n· 개조해도 되는지\n· 게임 내(모드)에서 사용해도 되는지\n\n확인과 준수는 이용자의 책임입니다. 확인했다면 「예」를 눌러주세요.\n(이 아바타에 대해서는 다음부터 묻지 않습니다)\n\n---\n\n또한 팰월드 측의 이용 조건도 확인해주세요.\n\n일반 적용은 싱글 전용입니다. 전용 모드는 시험판이며 멀티플레이에서 검증되지 않았습니다. 게임 약관과 서버 규칙을 확인하고 허용된 환경에서만 사용하세요. 저장 데이터를 백업하고 본인 책임하에 사용하세요.\n\n위 사항 모두에 동의하고 확인했다면 「예」를 눌러주세요.", "您是否已確認過這個角色模型的使用條款?\n\n‧是否允許進行改造\n‧是否允許在遊戲內(MOD)使用\n\n確認與遵守是使用者的責任。若已確認,請按「是」。\n(關於這個角色模型,下次將不會再次詢問)\n\n---\n\n此外,也請確認幻獸帕魯本身的使用條件。\n\n一般套用僅限單人。個人模式為試驗版，尚未驗證多人遊戲。請確認遊戲條款與伺服器規則，僅在允許的環境使用，備份存檔並自行承擔風險。\n\n若同意以上所有內容且已確認,請按「是」。", "您是否已确认过这个角色模型的使用条款?\n\n‧是否允许进行改造\n‧是否允许在游戏内(MOD)使用\n\n确认与遵守是用户的责任。若已确认,请点击「是」。\n(关于这个角色模型,下次将不再询问)\n\n---\n\n此外,也请确认幻兽帕鲁本身的使用条件。\n\n常规应用仅限单人。个人模式为试验版，尚未验证多人游戏。请确认游戏条款与服务器规则，仅在允许的环境中使用，备份存档并自行承担风险。\n\n若同意以上所有内容且已确认,请点击「是」。" } },
+            { "MsgLicenseConfirmBody", new[] { "このアバターの利用規約は確認しましたか?\n\n・改変してよいこと\n・ゲーム内(MOD)で使用してよいこと\n\n確認と遵守は利用者の責任です。確認済みなら「はい」を押してください。\n(このアバターについて次回からは聞きません)\n\n---\n\nまた、Palworld側の利用条件についてもご確認ください。\n\n通常の適用はシングルプレイ専用です。「自分だけに適用」は試験版です。マルチプレイでの動作確認は一部の環境に限られます。ゲームの利用条件と参加先のルールを確認し、許可された環境に限って使用してください。セーブデータをバックアップし、自己責任でご利用ください。\n\n上記すべてに同意し、確認済みなら「はい」を押してください。", "Have you checked this avatar's terms of use?\n\n- That modification is allowed\n- That in-game (MOD) use is allowed\n\nChecking and complying with them is the user's responsibility. If you have confirmed this, press \"Yes\".\n(You won't be asked again for this avatar.)\n\n---\n\nPlease also check Palworld's own terms of use.\n\nNormal mode is for single player only. Local mode is experimental. Multiplayer testing has been limited. Check game terms and server rules, use only where permitted, back up your save and proceed at your own risk.\n\nIf you agree to all of the above and have confirmed it, press \"Yes\".", "이 아바타의 이용약관을 확인하셨습니까?\n\n· 개조해도 되는지\n· 게임 내(모드)에서 사용해도 되는지\n\n확인과 준수는 이용자의 책임입니다. 확인했다면 「예」를 눌러주세요.\n(이 아바타에 대해서는 다음부터 묻지 않습니다)\n\n---\n\n또한 팰월드 측의 이용 조건도 확인해주세요.\n\n일반 적용은 싱글 전용입니다. 전용 모드는 시험판이며 멀티플레이는 일부 환경에서만 확인했습니다. 게임 약관과 서버 규칙을 확인하고 허용된 환경에서만 사용하세요. 저장 데이터를 백업하고 본인 책임하에 사용하세요.\n\n위 사항 모두에 동의하고 확인했다면 「예」를 눌러주세요.", "您是否已確認過這個角色模型的使用條款?\n\n‧是否允許進行改造\n‧是否允許在遊戲內(MOD)使用\n\n確認與遵守是使用者的責任。若已確認,請按「是」。\n(關於這個角色模型,下次將不會再次詢問)\n\n---\n\n此外,也請確認幻獸帕魯本身的使用條件。\n\n一般套用僅限單人。個人模式為試驗版，多人模式僅在部分環境中測試過。請確認遊戲條款與伺服器規則，僅在允許的環境使用，備份存檔並自行承擔風險。\n\n若同意以上所有內容且已確認,請按「是」。", "您是否已确认过这个角色模型的使用条款?\n\n‧是否允许进行改造\n‧是否允许在游戏内(MOD)使用\n\n确认与遵守是用户的责任。若已确认,请点击「是」。\n(关于这个角色模型,下次将不再询问)\n\n---\n\n此外,也请确认幻兽帕鲁本身的使用条件。\n\n常规应用仅限单人。个人模式为试验版，多人模式仅在部分环境中测试过。请确认游戏条款与服务器规则，仅在允许的环境中使用，备份存档并自行承担风险。\n\n若同意以上所有内容且已确认,请点击「是」。" } },
             { "TitleLicenseConfirm", new[] { "利用規約・使用条件の確認", "Confirm Terms of Use", "이용약관·사용 조건 확인", "確認使用條款與條件", "确认使用条款与条件" } },
             { "ErrBlenderSetupStartFailedFormat", new[] { "Blenderセットアップの起動に失敗しました: {0}", "Failed to start Blender setup: {0}", "Blender 설정 시작에 실패했습니다: {0}", "啟動 Blender 設定失敗: {0}", "启动 Blender 设置失败: {0}" } },
             { "MsgBlenderNotFoundDevFormat", new[] { "Blenderが見つかりません({0})。開発環境の場合は tools\\ の配置を確認してください。", "Blender was not found ({0}). If this is a development environment, check the layout under tools\\.", "Blender를 찾을 수 없습니다({0}). 개발 환경인 경우 tools\\ 배치를 확인해주세요.", "找不到 Blender({0})。若為開發環境,請確認 tools\\ 目錄的配置。", "找不到 Blender({0})。若为开发环境,请确认 tools\\ 目录的配置。" } },
@@ -795,7 +795,7 @@ namespace DiveToPalworld
         // 旧版で入れたMODを新版で確実に解除できるよう、両方とも対象に残す
         static readonly string[] LegacyInstallNames = { "DiveToPalworld_P.pak", "VRM2Palworld_P.pak" };
         const string ManagedPakPrefix = "Uchinoko_Multi_";
-        const string ToolVersion = "v2.2.13.24";
+        const string ToolVersion = "v2.2.13.25";
 
         sealed class AppliedModRecord
         {
@@ -1188,7 +1188,7 @@ namespace DiveToPalworld
             RegisterI18nTip(outfitSelectButton, "HeadMeshWarning");
             outfitCountLabel = new Label { Left = 310, Top = 84, Width = 220 };
             swayCheck = new CheckBox { Left = 535, Top = 81, AutoSize = true,
-                Name = "swayCheck", Text = T("SwayOption") };
+                Checked = true, Name = "swayCheck", Text = T("SwayOption") };
             RegisterI18nText(swayCheck, "SwayOption");
             RegisterI18nTip(swayCheck, "SwayTip");
             twoSidedCheck = new CheckBox { Left = 805, Top = 81, AutoSize = true,
@@ -1380,9 +1380,9 @@ namespace DiveToPalworld
             // 押せない操作はボタン自体を無効化する(理由はステータス行に表示)
             vrmBox.TextChanged += delegate
             {
-                // A new input must opt in again. Loading its own job restores both.
+                // Never carry consent or an earlier avatar's options over to a new input.
                 licenseConfirmed = false;
-                swayCheck.Checked = false;
+                swayCheck.Checked = DefaultSwayForInput();
                 twoSidedCheck.Checked = true;
                 UpdateButtonStates();
             };
@@ -1738,6 +1738,12 @@ namespace DiveToPalworld
             catch (Exception) { return null; }
         }
 
+        bool DefaultSwayForInput()
+        {
+            string input = vrmBox.Text.Trim();
+            return input.Length == 0 || input.EndsWith(".vrm", StringComparison.OrdinalIgnoreCase);
+        }
+
         void RestoreSettings(string jobJson, bool setVrmPath)
         {
             if (!File.Exists(jobJson)) return;
@@ -1772,7 +1778,8 @@ namespace DiveToPalworld
                 // Work folders use the file stem. Different paths may share that stem.
                 bool sameAvatar = string.Equals(vrmBox.Text.Trim(), JsonStr(json, "vrm_path"),
                     StringComparison.OrdinalIgnoreCase);
-                swayCheck.Checked = sameAvatar && JsonStr(json, "sway_intensity") == "normal";
+                string savedSway = sameAvatar ? JsonStr(json, "sway_intensity") : null;
+                swayCheck.Checked = savedSway == null ? DefaultSwayForInput() : savedSway == "normal";
                 mergeFingersCheck.Checked = JsonBool(json, "merge_fingers", mergeFingersCheck.Checked);
                 unlitCheck.Checked = JsonBool(json, "unlit", unlitCheck.Checked);
                 twoSidedCheck.Checked = !sameAvatar || JsonBool(json, "force_two_sided", true);
@@ -4553,14 +4560,16 @@ namespace DiveToPalworld
                 ? TF("AllTargets", labels.Count) : TF("OutfitSummary", labels.Count, labels[0]);
             bool canFit = build.Digest != null && build.Scale >= 0.01 && build.Scale <= 100 && build.Scale != 1.0;
             string scale = build.Digest == null ? "—" : build.Scale.ToString("0.####", CultureInfo.InvariantCulture) + "×";
-            int index = grid.Rows.Add(item.Text, summary, scale, canFit, canFit, false, false);
+            int index = grid.Rows.Add(item.Text, summary, scale);
             var row = grid.Rows[index];
             row.Tag = build;
             row.Cells["outfits"].ToolTipText = string.Join("\n", labels.ToArray());
             foreach (string flag in BundleFlags)
             {
-                if (flag == "calm" ? build.HeadSway : canFit) continue;
                 var cell = row.Cells[flag];
+                bool available = flag == "calm" ? build.HeadSway : canFit;
+                cell.Value = available;
+                if (available) continue;
                 cell.ReadOnly = true;
                 cell.Style.BackColor = cell.Style.SelectionBackColor = SystemColors.Control;
                 cell.ToolTipText = T(flag == "calm" ? "ZipNoPhysics" : "FitUnavailable");
