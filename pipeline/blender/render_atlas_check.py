@@ -18,12 +18,16 @@
   blender --background --factory-startup --python-exit-code 1 --python render_atlas_check.py -- \\
       <blend> <atlas.png> <out.png>
 """
+import json
 import math
 import os
 import sys
 
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from preview_surface import cull_outline_backs
 
 TAG = "atlas_check"
 
@@ -114,6 +118,10 @@ def main():
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.display.shading.light = "STUDIO"
     sc.display.shading.color_type = "TEXTURE"
+    meta_path = os.path.join(os.path.dirname(blend), "avatar_meta.json")
+    if os.path.isfile(meta_path):
+        with open(meta_path, encoding="utf-8") as source:
+            sc.display.shading.show_backface_culling = cull_outline_backs(json.load(source))
     sc.render.resolution_x = 700
     sc.render.resolution_y = 1000
     sc.render.film_transparent = False

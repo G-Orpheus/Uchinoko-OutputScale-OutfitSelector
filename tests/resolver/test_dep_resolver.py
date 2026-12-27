@@ -19,6 +19,8 @@ import sys
 import tempfile
 import unittest
 
+import pytest
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(os.path.dirname(_HERE))
 sys.path.insert(0, os.path.join(_REPO, "pipeline", "py"))
@@ -209,12 +211,13 @@ class TestNotFound(_TmpEnvCase):
         with self.assertRaises(DependencyNotFoundError) as ctx:
             resolve_unity_editor(project_version="2022.3.22f1", **self.kwargs())
         msg = str(ctx.exception)
-        # 探した場所が列挙されている
-        self.assertIn(os.path.join(self.hubdir, "editors-v2.json"), msg)
-        self.assertIn(os.path.join(self.hubdir, "editors.json"), msg)
-        self.assertIn(self.empty_hub_root, msg)
-        # 手動指定の方法(設定ファイルのフルパス+書き方の例+環境変数)が案内されている
-        self.assertIn(self.settings, msg)
+        # File names and guidance are useful, but temporary and personal paths must stay masked.
+        for name in ("editors-v2.json", "editors.json", "settings_unityeditor.txt", "known-paths"):
+            self.assertIn(name, msg)
+        for sensitive in (self.hubdir, self.empty_hub_root, self.settings):
+            self.assertNotIn(sensitive, msg.split("Unity editor (", 1)[0])
+        self.assertIn(self.settings, msg)  # Manual override location shown after the masked search trail.
+        self.assertIn("path masked", msg)
         self.assertIn("settings_unityeditor", msg)
         self.assertIn("D2P_UNITY_EDITOR", msg)
         self.assertIn("Editor\\Unity.exe", msg)  # 書き方の例
@@ -257,13 +260,7 @@ class TestCli(_TmpEnvCase):
         self.assertNotIn("D2P_RESOLVED: ", p.stdout)
 
 
-_REAL_HUB = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"),
-                         "Unity", "Hub", "Editor")
-_REAL_LEDGER = os.path.join(os.environ.get("APPDATA", ""), "UnityHub")
-
-
-@unittest.skipUnless(os.path.isdir(_REAL_HUB) or os.path.isdir(_REAL_LEDGER),
-                     "この環境にUnity Hubの痕跡が無い")
+@pytest.mark.unity_editor
 class TestRealMachine(unittest.TestCase):
     """受入: 実機でこのマシンの実Unity(2022.3系)が発見されること。"""
 

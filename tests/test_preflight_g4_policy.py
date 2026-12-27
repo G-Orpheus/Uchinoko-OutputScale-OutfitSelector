@@ -43,7 +43,7 @@ def test_g4_full_selection_uses_g10_exclusion_policy():
     selected = set(outfit_selection.catalog())
     counts = preflight_pak._required_sk_counts(
         inventory, True, selected)
-    assert counts == (58, 52, 37, 64)
+    assert counts == (76, 52, 37, 64)
     assert all(
         not preflight_pak._sk_is_required("HeadEquip", rel, True, selected)
         for rel in inventory["HeadEquip"][-6:]

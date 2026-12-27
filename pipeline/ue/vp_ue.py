@@ -33,7 +33,9 @@ FBX = {g: os.path.join(CONV, f"Avatar_{g}.fbx") for g in GENDERS}
 FBX_DUMMY = os.path.join(CONV, "Dummy.fbx")
 # 揺れ髪: 存在すればHair001をダミーではなく本物の髪メッシュにする
 FBX_HAIRSWAY = os.path.join(CONV, "HairSway.fbx")
-HAIR_SWAY = bool(JOB.get("hair_sway", True)) and os.path.exists(FBX_HAIRSWAY)
+# An older job may still have HairSway.fbx from a previous avatar.
+EMPTY_VRM = str(JOB.get("vrm_path", "")).lower().endswith(".vrm") and not META.get("spring_roots")
+HAIR_SWAY = not EMPTY_VRM and bool(JOB.get("hair_sway", True)) and os.path.exists(FBX_HAIRSWAY)
 CSV = {
     "outfit_male": os.path.join(VANILLA, "dup_outfit_male.csv"),
     "outfit_female": os.path.join(VANILLA, "dup_outfit_female.csv"),

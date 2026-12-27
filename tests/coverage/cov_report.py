@@ -79,7 +79,12 @@ def _write_coverage(run_dir, gate_rows):
     cov_label = {True: "✔ あり", False: "✘ **検体が無い**", "partial": "△ 部分",
                  "opt-in": "△ 既定除外"}
 
-    lines = ["# カバー状況", ""]
+    lines = ["# カバー状況", "", "検体セット " + matrix.SUITE, ""]
+    if matrix.SUITE == "fork":
+        baked = sorted({r["case"] for r in gate_rows if r["gate"] == "ma_bake_executed" and r["case"] in matrix.PREFAB_SPECIMENS
+                        and r["status"] == "PASS"})
+        lines += ["Unityでの合成を確認した検体は {} / {} 件です。".format(
+            len(baked), len(matrix.PREFAB_SPECIMENS)), ""]
 
     # --- 責任者が名指しした4軸を最初に出す -----------------------------------
     lines += [
@@ -123,13 +128,15 @@ def _write_coverage(run_dir, gate_rows):
             _md_escape(name), cov, _md_escape(meta["by"]), counts,
             _md_escape(meta["note"])))
 
+    grids = {r["case"]: r["detail"]["rows_measured"] for r in gate_rows
+             if r["gate"] == "atlas_rows_measured" and r["status"] == "PASS"}
     lines += ["", "## 検体の棚卸し", "",
-              "| 検体 | 形式 | 画像 | マテリアル | アトラス行(推定) | 実在 | 備考 |",
+              "| 検体 | 形式 | 画像 | マテリアル | アトラス行(実測) | 実在 | 備考 |",
               "|---|---|---|---|---|---|---|"]
-    for k, s in matrix.SPECIMENS.items():
+    for k, s in {**matrix.SPECIMENS, **matrix.PREFAB_SPECIMENS}.items():
         lines.append("| {} | {} | {} | {} | {} | {} | {} |".format(
-            k, s["input_format"], s.get("n_images"), s.get("n_materials"),
-            s.get("rows_estimate"), "○" if os.path.isfile(s["path"]) else "**×**",
+            k, s["input_format"], s.get("n_images", "—"), s.get("n_materials", "—"),
+            grids.get("input_" + k, "—"), "○" if os.path.isfile(s["path"]) else "**×**",
             _md_escape(s.get("known_issue") or s.get("why", ""))))
 
     lines += ["", "## 今回の実行で軸ごとに出た判定", "",

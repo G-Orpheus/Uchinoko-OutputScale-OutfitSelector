@@ -21,6 +21,7 @@ import re
 import shutil
 import struct
 import sys
+import tempfile
 import zlib
 
 import bpy
@@ -84,6 +85,26 @@ def _png_size(path):
         return None
     w, h = struct.unpack(">II", head[16:24])
     return w, h
+
+
+def _save_embedded_png(image, path):
+    """Blender 4.3ではコピーの初回読み込みで元のJPEG形式に戻ることがある。"""
+    copy = image.copy()
+    try:
+        # filepath_rawやfile_formatを設定する前に、複製側の画像を読み込ませる。
+        size = tuple(copy.size)
+        if min(size) <= 0 or size != tuple(image.size):
+            raise RuntimeError(f"埋め込み画像を読み込めません: {image.name}")
+        with tempfile.TemporaryDirectory(dir=os.path.dirname(path)) as tmp:
+            output = os.path.join(tmp, os.path.basename(path))
+            copy.filepath_raw = output
+            copy.file_format = "PNG"
+            copy.save()
+            if _png_size(output) != size:
+                raise RuntimeError(f"埋め込み画像のPNG変換に失敗しました: {image.name}")
+            os.replace(output, path)
+    finally:
+        bpy.data.images.remove(copy)
 
 
 def apply_matte_if_enabled(path):
@@ -437,7 +458,7 @@ def drop_bone_meshes(arm, meshes, drop_bones, warnings):
 def extract_spring_roots(arm):
     """VRMのSpringBone定義から揺れ物チェーンのルートボーン名を抽出する。
     (VRM1: spring_bone1.springs の各先頭joint / VRM0: secondaryAnimationのbones)
-    step02がこのうち「頭の子孫」だけを揺れ髪として採用する。"""
+    step02が設定とウェイトに応じて装備の揺れボーンへ割り当てる。"""
     ext = arm.data.vrm_addon_extension
     roots = []
     try:
@@ -621,7 +642,9 @@ def extract_materials(meshes, tex_dir, warnings, search_dirs):
             if image.name in saved_images:
                 tex_file = saved_images[image.name]
             else:
-                src = _resolve_image_file(image, search_dirs)
+                # 埋め込み画像と同名の外部ファイルを取り違えない。
+                packed = image.packed_file is not None
+                src = None if packed else _resolve_image_file(image, search_dirs)
                 if src is not None:
                     # 実ファイルがあればそのままコピー(再圧縮なし。png/jpg/tga可)
                     ext = os.path.splitext(src)[1].lower() or ".png"
@@ -630,15 +653,11 @@ def extract_materials(meshes, tex_dir, warnings, search_dirs):
                     shutil.copy(src, out)
                     apply_matte_if_enabled(out)
                     saved_images[image.name] = tex_file
-                elif image.has_data:
+                elif packed or image.has_data:
                     # 埋め込み画像(VRM等)はBlender経由でPNG化
                     tex_file = f"t{len(saved_images):02d}.png"
                     out = os.path.join(tex_dir, tex_file)
-                    img_copy = image.copy()  # 元imageのfilepathを汚さない
-                    img_copy.filepath_raw = out
-                    img_copy.file_format = "PNG"
-                    img_copy.save()
-                    bpy.data.images.remove(img_copy)
+                    _save_embedded_png(image, out)
                     apply_matte_if_enabled(out)
                     saved_images[image.name] = tex_file
                 else:
@@ -742,7 +761,7 @@ def main():
         "slots": slots,
         # 全ボーン一覧(drop_bones指定の参考用。上級者向け)
         "bones": [b.name for b in arm.data.bones],
-        # VRM定義のSpringBoneルート(揺れ髪の自動対象。頭の子孫のみstep02が採用)
+        # VRM定義のSpringBoneルート(step02で割り当て)
         "spring_roots": spring_roots,
         # 非スキンメッシュ(頂点グループ0。帽子・リボン等)の元の親ボーン名
         # {geo_XX: 実ボーン名}。step02のzero-weight rescueが、pal_mapの逆引き
@@ -762,4 +781,5 @@ def main():
         print(f"[{TAG}][WARN] {w}")
 
 
-main()
+if __name__ == "__main__":
+    main()

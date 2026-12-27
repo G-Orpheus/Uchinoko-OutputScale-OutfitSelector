@@ -8,7 +8,7 @@
 
 ### 脆弱性の報告
 
-[改変版GitHub Issues](https://github.com/Guldin-Orpheus/Uchinoko-OutputScale-OutfitSelector/issues)へ、影響するバージョン、再現手順、必要に応じて伏字確認済みの診断ログを報告してください。機密性が高い内容では、GitHubのPrivate vulnerability reportingが利用可能な場合に限り、その経路を使用してください。個人情報、VRM、生成PAK、セーブデータは添付しないでください。
+[改変版GitHub Issues](https://github.com/G-Orpheus/Uchinoko-OutputScale-OutfitSelector/issues)へ、影響するバージョン、再現手順、必要に応じて伏字確認済みの診断ログを報告してください。機密性が高い内容では、GitHubのPrivate vulnerability reportingが利用可能な場合に限り、その経路を使用してください。個人情報、VRM、生成PAK、セーブデータは添付しないでください。
 
 本アプリには診断情報の送信機能や自動更新機能はありません。通常の変換はローカルで完結し、初回のBlender導入時だけBlender公式配布元へアクセスする可能性があります。詳細は `PRIVACY.md` を参照してください。
 
@@ -26,7 +26,7 @@ Security fixes target the latest release of this unofficial modified edition.
 
 ### Reporting a vulnerability
 
-Report the affected version, reproduction steps, and—when useful—a reviewed and redacted diagnostic log through the [modified edition's GitHub Issues](https://github.com/Guldin-Orpheus/Uchinoko-OutputScale-OutfitSelector/issues). For sensitive matters, use GitHub Private vulnerability reporting only if it is available. Do not attach personal data, VRM files, generated PAK files, or save data.
+Report the affected version, reproduction steps, and—when useful—a reviewed and redacted diagnostic log through the [modified edition's GitHub Issues](https://github.com/G-Orpheus/Uchinoko-OutputScale-OutfitSelector/issues). For sensitive matters, use GitHub Private vulnerability reporting only if it is available. Do not attach personal data, VRM files, generated PAK files, or save data.
 
 The application has no diagnostic submission feature and no automatic update feature. Normal conversion is local. It may access Blender's official download host only during first-time Blender setup. See `PRIVACY.en.md` for details.
 

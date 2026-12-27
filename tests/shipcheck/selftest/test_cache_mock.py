@@ -10,6 +10,7 @@ import os
 import pytest
 
 import gates
+import cases
 
 
 @pytest.fixture
@@ -45,8 +46,8 @@ def _make_fake_run_conversion(call_log):
             f.write(b"fake pak bytes")
         os.makedirs(os.path.dirname(log_path), exist_ok=True)
         with open(log_path, "w", encoding="utf-8") as f:
-            f.write("  [PASS] G1 dummy\n" * 9)
-        return 0, "  [PASS] G1 dummy\n" * 9
+            f.write("".join(f"  [PASS] G{i} dummy\n" for i in range(1, 10)))
+        return 0, "".join(f"  [PASS] G{i} dummy\n" for i in range(1, 10))
     return _fake
 
 
@@ -54,6 +55,16 @@ def test_allow_convert_false_and_no_cache_raises_skip(isolated_cache):
     job_path = _make_job(isolated_cache)
     with pytest.raises(gates.ConversionSkipped):
         gates.build_or_get_cached("fakeavatar", job_path, allow_convert=False)
+
+
+def test_incomplete_marker_invalidates_cache_even_when_pak_matches(isolated_cache):
+    job = _make_job(isolated_cache)
+    build = gates.build_or_get_cached("fakeavatar", job, allow_convert=True,
+                                      run_conversion=_make_fake_run_conversion([]))
+    with open(os.path.join(build.build_dir, ".noue-incomplete"), "w"):
+        pass
+    with pytest.raises(gates.ConversionSkipped):
+        gates.build_or_get_cached("fakeavatar", job, allow_convert=False)
 
 
 def test_cache_miss_then_hit_does_not_reconvert(isolated_cache):
@@ -78,17 +89,53 @@ def test_cache_miss_then_hit_does_not_reconvert(isolated_cache):
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize("case", cases.SETTINGS_FLIPS, ids=lambda c: c["name"])
+def test_setting_flip_changes_both_saved_and_implicit_values(case):
+    name = case["name"]
+    assert cases.flipped_setting({}, case)[name] != case["default"]
+    for current in (case["default"], case["alternate"]):
+        assert cases.flipped_setting({name: current}, case)[name] != current
+
+
 def test_changing_overrides_busts_cache(isolated_cache):
     job_path = _make_job(isolated_cache)
     calls = []
     fake_run = _make_fake_run_conversion(calls)
 
-    gates.build_or_get_cached("fakeavatar", job_path, allow_convert=True, run_conversion=fake_run)
+    base = gates.build_or_get_cached("fakeavatar", job_path, allow_convert=True, run_conversion=fake_run)
     assert len(calls) == 1
 
-    gates.build_or_get_cached("fakeavatar", job_path, overrides={"unlit": True},
+    flip = gates.build_or_get_cached("fakeavatar", job_path, overrides={"unlit": True},
                                allow_convert=True, run_conversion=fake_run)
     assert len(calls) == 2, "job設定を変えたのにキャッシュキーが変わっていない"
+    assert base.pak_path != flip.pak_path
+    for run in (base, flip):
+        assert os.path.isfile(run.pak_path)
+        assert run.build_dir == os.path.join(os.path.dirname(run.job_path), "build")
+        assert not os.path.samefile(run.job_path, job_path)
+    assert not os.path.exists(os.path.join(os.path.dirname(job_path), "build"))
+
+
+def test_replaced_input_and_changed_cache_are_rejected(isolated_cache):
+    model = isolated_cache / "model.vrm"
+    model.write_bytes(b"one")
+    path = _make_job(isolated_cache, extra={"vrm_path": str(model)})
+    run = _make_fake_run_conversion([])
+    result = gates.build_or_get_cached("sample", path, allow_convert=True, run_conversion=run)
+    model.write_bytes(b"two")
+    with pytest.raises(gates.ConversionSkipped):
+        gates.build_or_get_cached("sample", path)
+    model.write_bytes(b"one")
+    with open(result.pak_path, "wb") as output:
+        output.write(b"corrupt")
+    with pytest.raises(gates.ConversionSkipped):
+        gates.build_or_get_cached("sample", path)
+
+
+@pytest.mark.parametrize("name", ["..", "../job", "x\\job", "C:job"])
+def test_reject_uncontained_case_names(isolated_cache, name):
+    with pytest.raises(ValueError):
+        gates.build_or_get_cached(name, _make_job(isolated_cache))
 
 
 def test_changing_template_build_version_busts_cache(isolated_cache, monkeypatch):
@@ -155,7 +202,7 @@ def test_run_conversion_uses_target_root_convert_ps1_path(monkeypatch, tmp_path)
 
     class _FakeCompleted:
         returncode = 0
-        stdout = "  [PASS] G1 dummy\n" * 9
+        stdout = "".join(f"  [PASS] G{i} dummy\n" for i in range(1, 10))
         stderr = ""
 
     def fake_subprocess_run(args, **kwargs):
@@ -170,7 +217,8 @@ def test_run_conversion_uses_target_root_convert_ps1_path(monkeypatch, tmp_path)
     gates._run_conversion(str(tmp_path / "job.json"), log_path, target_root=dist_root)
 
     expected_ps1 = os.path.join(dist_root, "pipeline", "cli", "convert.ps1")
-    assert captured["args"][2] == expected_ps1
+    args = captured["args"]
+    assert args[args.index("-File") + 1] == expected_ps1
     assert captured["cwd"] == dist_root
 
 
@@ -179,7 +227,7 @@ def test_run_conversion_defaults_to_repo_root_convert_ps1(monkeypatch, tmp_path)
 
     class _FakeCompleted:
         returncode = 0
-        stdout = "  [PASS] G1 dummy\n" * 9
+        stdout = "".join(f"  [PASS] G{i} dummy\n" for i in range(1, 10))
         stderr = ""
 
     def fake_subprocess_run(args, **kwargs):
@@ -193,5 +241,6 @@ def test_run_conversion_defaults_to_repo_root_convert_ps1(monkeypatch, tmp_path)
     gates._run_conversion(str(tmp_path / "job.json"), log_path)
 
     expected_ps1 = os.path.join(gates.REPO_ROOT, "pipeline", "cli", "convert.ps1")
-    assert captured["args"][2] == expected_ps1
+    args = captured["args"]
+    assert args[args.index("-File") + 1] == expected_ps1
     assert captured["cwd"] == gates.REPO_ROOT

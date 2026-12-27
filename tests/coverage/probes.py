@@ -36,6 +36,7 @@ import json
 import math
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -65,8 +66,7 @@ sha1_file = shipcheck_gates.sha1_file
 WORK_ROOT = os.path.join(REPO_ROOT, "work", "u53_cov")
 CASES_DIR = os.path.join(WORK_ROOT, "cases")
 REPORTS_DIR = os.path.join(WORK_ROOT, "reports")
-# prefab の Unity 輸出物。**ケース名で分ける**(既定の work\<prefab名>_export は
-# 同名 prefab 同士で衝突するうえ、既存検体 work\flatVer2_export を潰す)。
+# テストの出力先は通常の書き出し先と分ける。
 EXPORTS_DIR = os.path.join(WORK_ROOT, "exports")
 
 # --- 変換の実行(mutex リトライつき) -----------------------------------------
@@ -75,7 +75,6 @@ EXPORTS_DIR = os.path.join(WORK_ROOT, "exports")
 # しかない。shipcheck の _run_conversion は 15分×3回 だが、本スイートは
 # 「短い間隔で長く粘る」に振る(他セッションの変換1本 ≒ 6分なので、
 # 90秒×40回 = 最大1時間待てば実用上十分)。
-MUTEX_BUSY_MARKER = "別の変換が実行中です"
 MUTEX_RETRY_INTERVAL_SEC = 90
 MUTEX_MAX_RETRIES = 40
 # 1回の変換がハングしても朝までに必ず終わるようにする(無人運転の必須条件)。
@@ -101,7 +100,7 @@ def run_convert(job_path, log_path, engine_mode="noue", target_root=None,
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
     root = target_root or REPO_ROOT
     convert_ps1 = os.path.join(root, "pipeline", "cli", "convert.ps1")
-    cmd = ["pwsh", "-NoProfile", "-File", convert_ps1, "-Job", job_path,
+    cmd = [shutil.which("pwsh") or "powershell.exe", "-NoProfile", "-File", convert_ps1, "-Job", job_path,
            "-EngineMode", engine_mode] + list(extra_args)
     text = ""
     rc = -1
@@ -118,11 +117,24 @@ def run_convert(job_path, log_path, engine_mode="noue", target_root=None,
         with open(log_path, "a", encoding="utf-8") as f:
             f.write("=== attempt {} (rc={}) @{} ===\n{}\n".format(
                 attempt, rc, time.strftime("%Y-%m-%d %H:%M:%S"), text))
-        if MUTEX_BUSY_MARKER in text and attempt < MUTEX_MAX_RETRIES:
+        if shipcheck_gates.converter_busy(rc, text) and attempt < MUTEX_MAX_RETRIES:
             sleep(MUTEX_RETRY_INTERVAL_SEC)
             continue
         return rc, text
     return rc, text
+
+
+def build_case(case_name, job_path, allow_convert, extra_args=()):
+    """Share only the harness's own conversion jobs and their verified artifacts."""
+    expected = os.path.basename(os.path.dirname(job_path))
+    if expected != case_name or os.path.commonpath([CASES_DIR, os.path.realpath(job_path)]) != CASES_DIR:
+        raise ValueError("Expected a dedicated coverage job: " + job_path)
+    res = shipcheck_gates.build_or_get_cached(
+        case_name, job_path, allow_convert=allow_convert,
+        run_conversion=functools.partial(run_convert, extra_args=extra_args),
+        cache_dir=os.path.join(WORK_ROOT, "pak_cache"),
+        jobs_dir=os.path.join(WORK_ROOT, "jobs"), isolate_job=False)
+    return fix_stale_log_path(res, case_name)
 
 
 def fix_stale_log_path(res, case_name):
@@ -171,7 +183,7 @@ def fix_stale_log_path(res, case_name):
             # キャッシュ record も直す(次回以降の cache hit で再発させないため)
             try:
                 key = shipcheck_gates.cache_key(res.job_dict)
-                record_path = shipcheck_gates._cache_record_path(case_name, key)
+                record_path = shipcheck_gates._cache_record_path(case_name, key, os.path.join(WORK_ROOT, "pak_cache"))
                 if os.path.isfile(record_path):
                     with open(record_path, encoding="utf-8") as f:
                         rec = json.load(f)
@@ -222,17 +234,11 @@ def run_unity_export(prefab_path, out_dir, timeout=UNITY_EXPORT_TIMEOUT_SEC):
 
     戻り値 `(exit_code, stdout_text, unity_log_text)`。
 
-    **`-Out` を必ず明示する。**省略すると出力先が prefab のファイル名だけで
-    決まり(`work\<name>_export`)、
-      * Agyo / Jinbe の `flatVer2.prefab` 同士が衝突する
-      * さらに既存検体 `work\flatVer2_export`(fbx_flat_ma の実体)を上書きする
-    という二重事故になる。検査が検体を壊すのは論外なので、
-    本スイートはケースごとに独立した out_dir を渡す
-    (その衝突自体は test_prefab.py::test_prefab_name_collision が別途 static に見る)。
+    テストごとに独立した出力先を明示し、GUIの作業フォルダを使わない。
     """
     os.makedirs(out_dir, exist_ok=True)
     script = os.path.join(REPO_ROOT, "pipeline", "cli", "export_from_unity.ps1")
-    cmd = ["pwsh", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
+    cmd = [shutil.which("pwsh") or "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
            "-Prefab", prefab_path, "-Out", out_dir]
     try:
         proc = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True,
@@ -301,6 +307,8 @@ def gate_ma_bake_executed(name, unity_log, expected=True):
     if not unity_log:
         detail["note"] = "unity_export.log が無い(輸出自体が走っていない)"
         return _gate("SKIP", name, **detail)
+    if baked and skipped:
+        return _gate("FAIL", name, note="ベイク実行とスキップの記録が混在", **detail)
     if not baked and not skipped:
         detail["note"] = ("ベイクの実行痕も未導入の痕跡も無い。Exporter の"
                           "ログ文言が変わった可能性(probes の目印を更新すること)")
@@ -318,6 +326,24 @@ def materials_only_runner():
 def _read_entry_bytes(f, e):
     f.seek(e["data_offset"])
     return f.read(e["csize"] if e["compression"] != 0 else e["size"])
+
+
+
+def distinct_base_textures(paths):
+    """Read the base-color payload, not avatar-name-dependent PAK metadata."""
+    hashes = {}
+    for name, path in paths.items():
+        textures = [entry for key, entry in pak_entries(path).items()
+                    if key.endswith("/Textures/T_Base.uexp")]
+        if len(textures) != 1:
+            return _gate("FAIL", "distinct_base_textures", case=name, count=len(textures))
+        with open(path, "rb") as stream:
+            payload = _read_entry_bytes(stream, textures[0])
+        if not payload or len(payload) != textures[0]["csize"]:
+            return _gate("FAIL", "distinct_base_textures", case=name, note="Incomplete texture")
+        hashes[name] = hashlib.sha256(payload).hexdigest()
+    ok = len(paths) >= 2 and len(set(hashes.values())) == len(paths)
+    return _gate("PASS" if ok else "FAIL", "distinct_base_textures", sha256=hashes)
 
 
 def pak_entries(pak_path):
@@ -353,16 +379,13 @@ def pak_entry_hashes(pak_path, use_cache=True):
 
 
 def game_path_to_pak_rels(game_path, mount_suffix="Player/"):
-    """`/Game/Pal/Model/Character/Player/Outfit/X/v01/MI_Y` → pak 内相対パス2件。
-
-    本パイプラインの pak のマウントは
-    `../../../Pal/Content/Pal/Model/Character/` 固定(実測)なので、
-    `Player/` 以降がそのまま pak 内相対パスになる。
-    """
-    idx = game_path.find("/" + mount_suffix.rstrip("/") + "/")
-    if idx < 0:
+    """Characterからの相対パスを返す。専用MIはPlayerと同階層のUchinokoに置かれる。"""
+    prefix = "/Game/Pal/Model/Character/"
+    if not game_path.startswith(prefix):
         return []
-    rel = game_path[idx + 1:]
+    rel = game_path[len(prefix):]
+    if not rel.startswith((mount_suffix.rstrip("/") + "/", "Uchinoko/")):
+        return []
     return [rel + ".uasset", rel + ".uexp"]
 
 
@@ -393,13 +416,17 @@ def live_reference_sets(pak_path, use_cache=True):
 
     import live_template as lt
     import vp_exclusions
+    import outfit_sway
+    import vp_core
 
-    entries = pak_entries(pak_path)
+    # 揺れ用ABPを含むPAKは1階層上にマウントする。差分ハッシュと同じキーを保つ。
+    mount, entries = vp_core.read_pak_entries(pak_path)
+    prefix = outfit_sway.BODY if mount == outfit_sway.COMMON else ""
+    roots = tuple(prefix + "Player/" + name + "/" for name in ("Outfit", "Head", "Hair", "HeadEquip"))
     sk_rels = sorted(
         r for r in entries
         if r.endswith(".uasset")
-        and (r.startswith("Player/Outfit/") or r.startswith("Player/Head/")
-             or r.startswith("Player/Hair/") or r.startswith("Player/HeadEquip/"))
+        and r.startswith(roots)
         and "/MI_" not in r
     )
 
@@ -450,8 +477,8 @@ def live_reference_sets(pak_path, use_cache=True):
         s = set()
         for p in paths:
             for rel in game_path_to_pak_rels(p):
-                if rel in entries:
-                    s.add(rel)
+                if prefix + rel in entries:
+                    s.add(prefix + rel)
         return s
 
     material_entries = _to_entries(live_mi_paths)
@@ -462,7 +489,7 @@ def live_reference_sets(pak_path, use_cache=True):
     dead_entries = {
         r for r in entries
         if r not in referenced
-        and (r.startswith("Player/ModelMaterials/") or "/MI_" in r)
+        and (r.startswith(prefix + "Player/ModelMaterials/") or "/MI_" in r)
     }
 
     result = {
@@ -489,6 +516,50 @@ def live_reference_sets(pak_path, use_cache=True):
 # --- ゲート: 設定フリップが「生きている資産」を動かしたか ------------------------
 
 DIFF_KINDS = ("material", "mesh", "any")
+
+
+def _live_payloads(hashes, live, kind):
+    """Compare actual referenced exports, ignoring only the per-job folder in the key."""
+    payloads = {}
+    for group in ("material", "mesh"):
+        if kind not in ("any", group):
+            continue
+        entries = live[group + "_entries"]
+        stems = {os.path.splitext(p)[0] for p in entries}
+        if not stems:
+            raise ValueError("Missing referenced " + group)
+        for stem in stems:
+            header, body = stem + ".uasset", stem + ".uexp"
+            if not {header, body} <= entries or not hashes.get(header) or not hashes.get(body):
+                raise ValueError("Incomplete referenced package: " + stem)
+            key = re.sub(r"(^|/)Uchinoko/[^/]+/", r"\1Uchinoko/<avatar>/", body, count=1)
+            if key in payloads:
+                raise ValueError("Ambiguous referenced package: " + key)
+            payloads[key] = hashes[body]
+    return payloads
+
+
+def gate_two_sided(on_pak, off_pak):
+    """The fork control FBX declares four single-sided materials."""
+    import vp_matparam
+    name = "referenced_mi_two_sided"
+    bodies = []
+    for path in (on_pak, off_pak):
+        live = live_reference_sets(path)["material_entries"]
+        refs = [p for p in live if p.endswith("/Materials/MI_Body.uexp")]
+        if len(refs) != 1:
+            return _gate("FAIL", name, referenced=sorted(refs))
+        with open(path, "rb") as stream:
+            bodies.append(_read_entry_bytes(stream, pak_entries(path)[refs[0]]))
+    values = [vp_matparam.two_sided_override(body) for body in bodies]
+    # Both states explicitly encode bOverride_TwoSided. Only the bool value
+    # should change, not the mask, scalar/texture parameters or shader data.
+    on, off = bodies
+    same_size = len(on) == len(off)
+    changes = sum(a != b for a, b in zip(on, off))
+    ok = values == [True, False] and same_size and changes == 1
+    return _gate("PASS" if ok else "FAIL", name, values=values,
+                 same_size=same_size, changed_bytes=changes)
 
 
 def gate_live_diff(name, baseline_pak, flip_pak, kind="material",
@@ -531,6 +602,19 @@ def gate_live_diff(name, baseline_pak, flip_pak, kind="material",
         "live_hit_sample": sorted(hits)[:10],
         "dead_hit_sample": sorted(dead_hits)[:10],
     }
+    # 移動した参照名と .uasset のみの差では設定が効いた証拠にならない。
+    if any("Uchinoko/" in p for p in all_paths):
+        try:
+            before = _live_payloads(base, live, kind)
+            after = _live_payloads(flip, live_fn(flip_pak), kind)
+        except ValueError as error:
+            return _gate("FAIL", name, **detail, note=str(error))
+        if before.keys() != after.keys():
+            return _gate("FAIL", name, **detail, note="描画対象の対応関係が変化した")
+        changes = sorted(k for k in before if before[k] != after[k])
+        detail.update(n_payload_hits=len(changes), payload_sample=changes[:5])
+        if len(changes) < min_live_hits:
+            return _gate("FAIL", name, **detail, note="参照先の .uexp 本体に必要な差分がない")
     if not diff:
         detail["note"] = "差分ゼロ。この設定は出力に一切届いていない"
         return _gate("FAIL", name, **detail)
@@ -560,6 +644,59 @@ def gate_no_diff(name, pak_a, pak_b, scope_entries=None, hasher=pak_entry_hashes
         detail["note"] = "対象範囲が空。判定不能"
         return _gate("SKIP", name, **detail)
     return _gate("PASS" if not diff else "FAIL", name, **detail)
+
+
+def gate_excluded_source_materials(name, job_path, paks):
+    """フォークは除外SKも省くため、元の衣装から保護すべきMIを逆引きする。"""
+    import live_template
+    import vp_core
+    import vp_exclusions
+
+    probe = live_template.probe_live_template(vp_core.load_job(job_path))
+    if not probe["fresh"]:
+        return _gate("SKIP", name, note="一致する抽出元テンプレートがない")
+    folder = probe["cache_dir"]
+    protected = set()
+    sources = []
+    for base, _, files in os.walk(os.path.join(folder, "Player", "Outfit")):
+        for fn in sorted(files):
+            if not fn.startswith("SK_") or not fn.endswith(".uasset"):
+                continue
+            asset = os.path.join(base, fn)
+            rel = os.path.relpath(asset, folder).replace(os.sep, "/")
+            if not vp_exclusions.is_excluded(rel):
+                continue
+            sources.append(rel)
+            paths = live_template.find_outfit_material_paths_all(
+                asset, os.path.splitext(asset)[0] + ".uexp", limit=0)
+            if not paths:
+                return _gate("FAIL", name, note="除外衣装の参照元を確認できない", asset=rel)
+            protected.update(paths)
+    return _check_omitted_materials(name, sources, protected, paks)
+
+
+def _check_omitted_materials(name, sources, protected, paks):
+    """通常装備との共有を含め、除外衣装が使う元MIを上書きしていないか。"""
+    import outfit_sway
+
+    if not sources or not protected or len(paks) != 2:
+        return _gate("FAIL", name, note="比較に必要な衣装、参照MI、またはPAKが不足")
+    paths = set()
+    for package in protected:
+        rels = game_path_to_pak_rels(package)
+        if not rels:
+            return _gate("FAIL", name, note="マウント範囲外の参照MI", package=package)
+        paths.update(rel.casefold() for rel in rels)
+    errors = {}
+    for label, pak in paks.items():
+        entries = {p.replace("\\", "/").casefold() for p in pak_entry_hashes(pak)}
+        prefix = outfit_sway.BODY.casefold()
+        entries = {p[len(prefix):] if p.startswith(prefix) else p for p in entries}
+        unexpected = sorted(paths.intersection(entries))
+        if unexpected or not any(p.endswith("/sk_player_male_outfit_cloth001.uasset") for p in entries):
+            errors[label] = unexpected or ["対照の布の服なし"]
+    return _gate("FAIL" if errors else "PASS", name, n_excluded_sk=len(sources),
+                 protected_packages=sorted(protected), unexpected=errors)
 
 
 def gate_exclusions_untouched(name, baseline_pak, flip_pak,
@@ -617,43 +754,8 @@ def gate_exclusions_untouched(name, baseline_pak, flip_pak,
     return res
 
 
-# --- ゲート: preflight(shipcheck の gate C は古くなっている) --------------------
-#
-# `shipcheck_gates.gate_c_preflight_from_log` は **ゲート数がちょうど 9 件**である
-# ことを要求する(`ok = total == 9 and not fails`)。ところが 2026-07-25 の
-# コミット 7ac3d7b で preflight に G10/G11 が足され、G5b と合わせて実測 **12件**
-# 出るようになった。よってあの関数は**健全なビルドでも必ず FAIL する**
-# (2026-07-26 実測: 12 PASS / 0 FAIL なのに gate C は FAIL)。
-#
-# ここでは件数を固定しない。判定材料は
-#   * `[FAIL] G*` が1件も無いこと
-#   * `[WARN] G*` が1件も無いこと(G10/G11 は soft_gate なので NG は WARN で出る。
-#     「ソフト」はパイプライン側の都合であって、出荷検査で見逃してよい理由ではない)
-#   * 最低ライン G1〜G9 が全部揃っていること(preflight が途中で死んでいない)
-PREFLIGHT_CORE_GATES = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9")
-
-
-def _preflight_lines(log_text, kind):
-    return re.findall(r"\[{}\] (G\d+\w*)".format(kind), log_text)
-
-
 def gate_preflight(name, log_text):
-    passes = _preflight_lines(log_text, "PASS")
-    fails = _preflight_lines(log_text, "FAIL")
-    warns = _preflight_lines(log_text, "WARN")
-    total = len(passes) + len(fails)
-    if total == 0:
-        return _gate("SKIP", name,
-                     note="ログに preflight の [PASS]/[FAIL] 行が無い(変換が preflight まで届いていない)")
-    seen = {p.split()[0] for p in passes}
-    missing_core = [g for g in PREFLIGHT_CORE_GATES if g not in seen]
-    detail = {
-        "n_pass": len(passes), "n_fail": len(fails), "n_warn": len(warns),
-        "failed": fails, "warned": warns, "missing_core": missing_core,
-        "gates_seen": sorted(seen),
-    }
-    ok = not fails and not warns and not missing_core
-    return _gate("PASS" if ok else "FAIL", name, **detail)
+    return shipcheck_gates.gate_c_preflight_from_log(log_text, name=name)
 
 
 # --- ゲート: UE 非依存 --------------------------------------------------------
@@ -763,6 +865,9 @@ def gate_atlas_patch_ncc(name, job_dir, blender_exe):
     import atlas_compare
     result = atlas_compare.compare_case(job_dir, blender_exe, patch=ATLAS_PATCH_SIZE)
     genders = result.get("genders", {})
+    invalid = {g: e["reason"] for g, e in genders.items() if "reason" in e}
+    if invalid:
+        return _gate("FAIL", name, invalid=invalid)
     comparable = {g: e for g, e in genders.items() if e.get("comparable")}
     if not comparable:
         skip_notes = {g: (e.get("skipped") or e.get("reason") or "不明")
@@ -771,7 +876,8 @@ def gate_atlas_patch_ncc(name, job_dir, blender_exe):
                      "アトラス不要、または参照レンダーが無い)", genders=skip_notes)
     worst_gender, worst_entry = min(
         comparable.items(), key=lambda kv: kv[1]["tile_min_ncc"])
-    ok = worst_entry["tile_min_ncc"] >= ATLAS_PATCH_MIN_NCC
+    ok = (worst_entry["tile_min_ncc"] >= ATLAS_PATCH_MIN_NCC
+          and all(e["global_ncc"] >= 0.95 for e in comparable.values()))
     detail = {
         "threshold": ATLAS_PATCH_MIN_NCC, "patch": ATLAS_PATCH_SIZE,
         "worst_gender": worst_gender,
@@ -813,6 +919,101 @@ def avatar_texture_profile(path):
     n = max(n_img, 1)
     return {"n_images": n_img, "n_materials": n_mat,
             "atlas_rows_estimate": int(math.ceil(math.sqrt(n)))}
+
+
+def gate_atlas_rows(measured, strict=False):
+    """単体検査やキャッシュが一部だけのとき、行数の網羅を合格扱いしない。"""
+    rows = sorted(set(measured.values()))
+    if len(measured) < 3 and not strict:
+        status = "SKIP"
+        note = "実測できた検体が{}件のため、3種類の行数を比較できません".format(len(measured))
+    else:
+        status = "PASS" if len(rows) >= 3 and max(rows) >= 3 else "FAIL"
+        note = "行数が3種類以上、かつ3行以上のケースが1件以上必要です"
+    return _gate(status, "atlas_rows_axis_swept", rows_measured=rows,
+                 per_specimen=dict(measured), note=note)
+
+
+def gate_direct_texture(job_dir, pak_path):
+    """For a non-atlased conversion, compare every block of the private base mip."""
+    import numpy as np
+    from PIL import Image
+    import vp_core
+    import vp_tex
+
+    name = "direct_texture_payload"
+    try:
+        with open(os.path.join(job_dir, "converted", "avatar_meta.json"), encoding="utf-8-sig") as f:
+            slots = json.load(f)["slots"]
+        sources = {slot["texture"] for slot in slots.values()}
+        if len(sources) != 1:
+            raise ValueError("単一の入力画像を特定できません")
+        texture = sources.pop()
+        if not texture or os.path.basename(texture) != texture or not texture.lower().endswith(".png"):
+            raise ValueError("入力画像名が不正です")
+        entries = [e for path, e in pak_entries(pak_path).items() if path.endswith("/Textures/T_Base.uexp")]
+        if len(entries) != 1 or entries[0]["compression"] != 0:
+            raise ValueError("非圧縮の専用ベーステクスチャが1個必要です")
+        with open(pak_path, "rb") as f:
+            payload = _read_entry_bytes(f, entries[0])
+        if len(payload) != entries[0]["size"]:
+            raise ValueError("テクスチャが途中で切れています")
+        layout = vp_core.parse_texture2d(payload)
+        mip = layout["mips"][0]
+        w, h = layout["size_x"], layout["size_y"]
+        if not (0 < w <= 8192 and 0 < h <= 8192 and (w, h) == (mip["w"], mip["h"])):
+            raise ValueError("最上位ミップの寸法が不正です")
+        with Image.open(os.path.join(job_dir, "textures", texture)) as image:
+            rgba = np.asarray(image.convert("RGBA"))
+        # Independent PNG decoder and nearest-neighbour sampling. Align the
+        # strips with DXT's four-pixel blocks to bound working memory.
+        xs = np.arange(w) * rgba.shape[1] // w
+        offset = mip["offset"]
+        for top in range(0, h, 128):
+            ys = np.arange(top, min(top+128, h)) * rgba.shape[0] // h
+            expected = vp_tex.encode(rgba[ys[:, None], xs], layout["pixel_format"])
+            if payload[offset:offset+len(expected)] != expected:
+                raise ValueError("元画像とPAK内の最上位ミップが一致しません (y={})".format(top))
+            offset += len(expected)
+        if offset - mip["offset"] != mip["size"]:
+            raise ValueError("最上位ミップのデータ長が一致しません")
+    except (AttributeError, KeyError, IndexError, OSError, RuntimeError, TypeError, ValueError, struct.error) as exc:
+        return _gate("FAIL", name, note=str(exc))
+    return _gate("PASS", name, texture=texture, width=w, height=h, checked_bytes=mip["size"])
+
+
+def gate_built_atlas_grid(job_dir, log_text):
+    """Read the UV grid used by the bake, including non-square and shared cells."""
+    from PIL import Image
+
+    name = "atlas_rows_measured"
+    n_slots = built_slot_count(job_dir)
+    if not n_slots:
+        return _gate("FAIL", name, note="変換済みのマテリアルスロットがありません")
+    if all("##ATLAS_VISUAL_CHECK## NOT_APPLICABLE gender={} reason=no_atlas".format(g)
+           in (log_text or "") for g in ("female", "male")):
+        # A cached single-texture run can leave an older atlas in this directory.
+        return _gate("SKIP", name, n_slots=n_slots, no_atlas=True, note="単一テクスチャのためアトラス不要")
+    folder = os.path.join(job_dir, "build", "atlas")
+    try:
+        with open(os.path.join(folder, "slot_transform.json"), encoding="utf-8") as f:
+            transforms = json.load(f)
+        scales = {(su, sv) for su, sv, _, _ in transforms.values()}
+        if len(scales) != 1:
+            raise ValueError("全スロット共通のセル寸法を特定できません")
+        su, sv = scales.pop()
+        if not (0 < su <= 1 and 0 < sv <= 1):
+            raise ValueError("セル寸法が範囲外です")
+        rows, cols = round(1 / sv), round(1 / su)
+        with Image.open(os.path.join(folder, "atlas_body.png")) as image:
+            width, height = image.size
+        if not (math.isclose(rows * sv, 1) and math.isclose(cols * su, 1)
+                and width % cols == height % rows == 0 and width // cols == height // rows):
+            raise ValueError("UVのセル寸法とアトラス画像のサイズが一致しません")
+    except (AttributeError, OSError, TypeError, ValueError, OverflowError) as exc:
+        return _gate("FAIL", name, n_slots=n_slots, note=str(exc))
+    return _gate("PASS", name, n_slots=n_slots, rows_measured=rows, cols_measured=cols,
+                 cell_px=width // cols)
 
 
 def built_slot_count(job_dir):

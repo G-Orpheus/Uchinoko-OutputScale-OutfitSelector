@@ -1,0 +1,14 @@
+# Stable byte representation of the fixed inputs in devtools/runtime_attestation.json.
+pipeline/job.example.json text eol=lf
+pipeline/py/*.json text eol=lf
+pipeline/py/noue_master/*.json text eol=lf
+pipeline/py/sway_abp_templates/specs/*.json text eol=crlf
+pipeline/py/**/*.uasset -text
+pipeline/py/**/*.uexp -text
+pipeline/py/noue_master/*.bin -text
+third_party/** -text
+third_party/**/*.txt text eol=lf
+third_party/**/*.md text eol=lf
+third_party/**/LICENSE text eol=lf
+assets/blender_patch/** -text
+assets/blender_patch/**/METADATA text eol=crlf

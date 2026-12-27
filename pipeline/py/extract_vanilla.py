@@ -124,10 +124,15 @@ def compute_manifest(vanilla_dir):
     return {"algo": "sha256", "files": files, "combined_hash": combined.hexdigest()}
 
 
-def write_manifest(vanilla_dir):
+def write_manifest(vanilla_dir, pak=None):
     """compute_manifest()の結果をvanilla_dir直下へ書く。呼び出し側が
     read-only施錠(共有キャッシュ)の解除/再施錠を担当すること。"""
     manifest = compute_manifest(vanilla_dir)
+    if pak:
+        stat_info = os.stat(pak)
+        manifest["pak_size"] = stat_info.st_size
+        # Windows FILETIME (100ns since 1601), as text to avoid double rounding.
+        manifest["pak_filetime"] = str(stat_info.st_mtime_ns // 100 + 116444736000000000)
     with open(os.path.join(vanilla_dir, MANIFEST_NAME), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=1)
     print(f"[{TAG}] vanilla manifest: combined_hash={manifest['combined_hash']} "
@@ -578,13 +583,8 @@ def _sync_job_local_copy(job, cache_dir, fingerprint):
     従来どおり書き込み可能なファイルとして置く(そちらを直接書き換える
     工程は無い読み取り専用の消費者だけなので実害はない)。
 
-    **鮮度判定はfingerprint一致ではなくファイル単位の実在+サイズ一致で行う**
-    (引数fingerprintは呼び出し元の互換のため残すが判定には使わない)。
-    理由: fingerprintはstage(blender/full)に依存せず同一のため、
-    「blender段だけ複製済み」の状態で後からfull段が共有キャッシュへ
-    追加されても、fingerprint一致だけを見ていると複製が更新されない
-    (実測で発覚: dup_*.csv/sk_inventory.json/pak_entries.txt.gz/version.txtが
-    job_dir側に反映されないバグになっていた)。"""
+    同じサイズでも骨格やマニフェストの中身が変わり得るため、
+    各ファイルの内容を比較する。blender段からfull段への追加分も検出する。"""
     job_local = _job_local_vanilla_dir(job)
     cache_files = [fn for fn in os.listdir(cache_dir)
                    if fn != STAMP_NAME and os.path.isfile(os.path.join(cache_dir, fn))]
@@ -593,7 +593,8 @@ def _sync_job_local_copy(job, cache_dir, fingerprint):
         for fn in cache_files:
             dst = os.path.join(job_local, fn)
             src = os.path.join(cache_dir, fn)
-            if not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(src):
+            if (not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(src)
+                    or _sha256_file(dst) != _sha256_file(src)):
                 need_copy = True
                 break
     if not need_copy:
@@ -687,7 +688,7 @@ def _extract_body(job, vanilla_dir, stage, have):
     # dev#91: full段が実際に揃った直後(まだ呼び出し側がロックを再施錠する前)に
     # マニフェストを書く。ここで書けば共有キャッシュ経路でも通常のunlock/relockの
     # 外側に追加処理を作らずに済む
-    write_manifest(vanilla_dir)
+    write_manifest(vanilla_dir, job["paths"]["palworld_pak"])
     _write_stamp(vanilla_dir, job, STAGE_FULL)
     print(f"[{TAG}] done (version {VANILLA_VERSION})")
 

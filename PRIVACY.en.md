@@ -18,4 +18,4 @@ The download is checked against a pinned SHA-256 value. No mirror operated by th
 
 ## Unofficial edition
 
-This is an unofficial modified edition and is not supported by the original developer. Do not ask the original developer for help with this edition. Report problems through the [modified edition's GitHub Issues](https://github.com/Guldin-Orpheus/Uchinoko-OutputScale-OutfitSelector/issues). Review logs for personal information before posting them publicly.
+This is an unofficial modified edition and is not supported by the original developer. Do not ask the original developer for help with this edition. Report problems through the [modified edition's GitHub Issues](https://github.com/G-Orpheus/Uchinoko-OutputScale-OutfitSelector/issues). Review logs for personal information before posting them publicly.

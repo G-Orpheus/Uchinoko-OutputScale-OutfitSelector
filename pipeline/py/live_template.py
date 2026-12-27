@@ -241,7 +241,8 @@ TAG = "live_template"
 # (stub_skeletal_mesh.build_stub_files)。uassetはバイト完全一致、uexpは
 # bind pose等をライブ抽出バニラ値へ置換(旧同梱比 約2.2KBの差、
 # work\wp_stub\REPORT.md参照)。テンプレート内容が変わるため更新。
-TEMPLATE_BUILD_VERSION = 25
+# Resolve optional 1.1 outfit / headgear pairs before assembly.
+TEMPLATE_BUILD_VERSION = 26
 
 MVP_PACKAGE_PREFIX = "/Game/Pal/Model/Character/Player/ModelMaterials/MainShader"
 _MATERIAL_CLASS_NAMES = ('Material', 'MaterialInstanceConstant')
@@ -1853,6 +1854,8 @@ def collect_unified_mi_targets(dst_dir, manifest, limit=2):
         rel for rel in manifest["vanilla"]
         if rel.startswith("Player/Outfit/") and rel.endswith(".uasset"))
     for rel in outfit_uassets:
+        if rel in manifest.get("optional_outfits", []):
+            continue
         # U50: 非対応(コラボ系)のSKはMIも差し替えない=バニラの装備がそのまま出る
         if vp_exclusions.is_excluded(rel):
             excluded.append(rel)
@@ -2128,7 +2131,8 @@ def build_shadow_mi_overrides(job, dst_dir, out_dir, pak=None, manifest=None):
     if pak is None:
         pak = job["paths"]["palworld_pak"]
     if manifest is None:
-        manifest = _load_manifest()
+        manifest = _include_optional_meshes(
+            _load_manifest(), lambda rel: os.path.isfile(os.path.join(dst_dir, rel)))
     targets, _skipped = collect_unified_mi_targets_cached(dst_dir, manifest)
     if not targets:
         raise _OutfitMaterialPatchError("no MI path found to unify")
@@ -2178,20 +2182,28 @@ def _mic_clone_patch_package_name(data, new_package_path):
 
     new_data = bytearray(data[:P1] + new_encoded + data[old_end:])
 
+    _shift_package_offsets(new_data, h, delta, package_renamed=True)
+    return new_data, old_value, delta
+
+
+def _shift_package_offsets(new_data, h, delta, *, package_renamed):
+    """Shift absolute offsets after resizing the package string or its NameMap."""
+    field_shift = delta if package_renamed else 0
     old_ths = struct.unpack_from("<i", new_data, h.total_header_size_off)[0]
     struct.pack_into("<i", new_data, h.total_header_size_off, old_ths + delta)
 
     def patch_i32_value(old_off, add):
-        new_off = old_off + delta
+        new_off = old_off + field_shift
         old_val = struct.unpack_from("<i", new_data, new_off)[0]
         struct.pack_into("<i", new_data, new_off, old_val + add)
 
     def patch_i64_value(old_off, add):
-        new_off = old_off + delta
+        new_off = old_off + field_shift
         old_val = struct.unpack_from("<q", new_data, new_off)[0]
         struct.pack_into("<q", new_data, new_off, old_val + add)
 
-    patch_i32_value(h.name_offset_off, delta)
+    if package_renamed:
+        patch_i32_value(h.name_offset_off, delta)
     patch_i32_value(h.soft_object_paths_offset_off, delta)
     patch_i32_value(h.export_offset_off, delta)
     patch_i32_value(h.import_offset_off, delta)
@@ -2219,8 +2231,6 @@ def _mic_clone_patch_package_name(data, new_package_path):
         entry, eoff = puh.parse_export_entry(new_data, eoff)
         old_so = struct.unpack_from("<q", new_data, entry["serial_size_offset"] + 8)[0]
         struct.pack_into("<q", new_data, entry["serial_size_offset"] + 8, old_so + delta)
-
-    return new_data, old_value, delta
 
 
 def _mic_clone_rename_export0(data, new_name, force_insert=False):
@@ -2375,6 +2385,10 @@ def _inject_outfit_body_parka_textures(dst_dir, pak, manifest, job=None):
     # 実測(work\u50_purepy\analyze_excluded_mi.py): 除外SKが参照するMI 6件は
     # **どれも非除外SKと共有されていない**ため、外しても他の統一に影響しない。
     import vp_exclusions
+    # Boss MIs have a different texture layout. Their SKs are rewired to
+    # the same avatar-private MI at pack time, never override their originals.
+    outfit_uassets = [rel for rel in outfit_uassets
+                      if rel not in manifest.get("optional_outfits", [])]
     _n_excluded_sk = 0
     for rel in list(outfit_uassets):
         if vp_exclusions.is_excluded(rel):
@@ -2683,6 +2697,20 @@ def _load_manifest():
         return json.load(f)
 
 
+def _include_optional_meshes(manifest, available):
+    """1.1 meshes are absent on older installs. Never accept half a package."""
+    result = dict(manifest)
+    for key, group in (("optional_outfits", "vanilla"), ("optional_headgear", "project")):
+        result[group] = list(manifest[group])
+        for ua in manifest.get(key, []):
+            ue = ua[:-7] + ".uexp"
+            if available(ua) != available(ue):
+                raise RuntimeError("Incomplete Palworld package: " + ua)
+            if available(ua):
+                result[group].extend((ua, ue))
+    return result
+
+
 def _live_template_fingerprint(pak, manifest, job):
     """build_live_template()のfingerprint計算部分だけを取り出したもの
     (probe_live_template()と共有するため、dev#226で分離)。副作用なし。
@@ -2748,7 +2776,7 @@ def probe_live_template(job):
         try:
             with open(marker_path, encoding="utf-8") as f:
                 old = json.load(f)
-            fresh = (old == fingerprint)
+            fresh = (old == fingerprint and os.path.isdir(dst_dir))
         except (OSError, ValueError):
             fresh = False
     return {"fingerprint": fingerprint, "cache_dir": dst_dir,
@@ -2791,10 +2819,13 @@ def build_live_template(job, dst_dir=None):
     marker_path = dst_dir.rstrip("\\/") + ".fingerprint.json"
 
     def _reuse_if_fresh(note):
-        if not os.path.exists(marker_path):
+        if not os.path.isdir(dst_dir) or not os.path.exists(marker_path):
             return False
-        with open(marker_path, encoding="utf-8") as f:
-            old = json.load(f)
+        try:
+            with open(marker_path, encoding="utf-8") as f:
+                old = json.load(f)
+        except (OSError, ValueError):
+            return False
         if old != fingerprint:
             return False
         print(f"[{TAG}] live template: reusing existing (pak/manifest unchanged{note}) "
@@ -2803,6 +2834,11 @@ def build_live_template(job, dst_dir=None):
 
     if _reuse_if_fresh(""):
         return dst_dir
+
+    # Probe only when rebuilding. Use the actual index, including non-Steam installs.
+    if manifest.get("optional_outfits") or manifest.get("optional_headgear"):
+        entries = set(core.read_pak_index(pak)[1])
+        manifest = _include_optional_meshes(manifest, lambda rel: PAK_PREFIX + rel in entries)
 
     if explicit_dst:
         # dst_dir明示指定(テスト/デバッグ用途): 共有キャッシュ機構(ロック/

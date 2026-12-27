@@ -106,6 +106,10 @@ import sys
 import bmesh
 import bpy
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp_atlas
+import vp_sidedness
+
 argv = sys.argv[sys.argv.index("--") + 1:]
 blend_path, gender, out_path = argv[0], argv[1], argv[2]
 max_influences = int(argv[3]) if len(argv) > 3 else 8
@@ -114,6 +118,10 @@ avatar_meta_path = argv[4] if len(argv) > 4 else os.path.join(
 output_scale = float(argv[5]) if len(argv) > 5 else 1.0
 if not (0.01 <= output_scale <= 100.0):
     raise ValueError(f"output_scaleは0.01〜100.0で指定してください: {output_scale}")
+
+# The standalone diagnostic dump still describes the source surface by default.
+back_slots = set(json.loads(argv[6])) if len(argv) > 6 else set()
+back_indices = {}
 
 ROUND = 6
 
@@ -228,8 +236,13 @@ for obj in sorted(mesh_objs, key=lambda o: o.name):
     eo = obj.evaluated_get(deps)
     mesh = eo.to_mesh()
     if not mesh.uv_layers:
-        eo.to_mesh_clear()
-        raise RuntimeError(f"{obj.name}: UVレイヤーが無い")
+        # 単色1色だけの場合は、アトラス焼き込みを経由しない。
+        try:
+            vp_atlas.ensure_solid_uv(mesh, obj_slot_names, _avatar_meta.get("slots", {}))
+        except Exception:
+            eo.to_mesh_clear()
+            raise
+        print(f"[dump_avatar_mesh] {obj.name}: 単色の面にUVを補完")
     # calc_tangents()はn-gon(5角形以上)を含むメッシュでは動作しない
     # (Blender API制約: tris/quadsのみ)。Heon実測(jacketメッシュ)で発覚。
     # 既存メッシュ(toto等、既にtris/quadsのみ)への影響を避けるため、
@@ -247,11 +260,13 @@ for obj in sorted(mesh_objs, key=lambda o: o.name):
         mesh.update()
         print(f"[dump_avatar_mesh] {obj.name}: n-gon {len(ngon_faces)}面を三角形分割")
     uvmap_name = mesh.uv_layers[0].name
-    try:
-        mesh.calc_tangents(uvmap=uvmap_name)
-    except Exception as e:
-        eo.to_mesh_clear()
-        raise RuntimeError(f"{obj.name}: calc_tangents失敗: {e}")
+    solid_uv = mesh.get(vp_atlas.SOLID_UV_MARKER) == uvmap_name
+    if not solid_uv:
+        try:
+            mesh.calc_tangents(uvmap=uvmap_name)
+        except Exception as e:
+            eo.to_mesh_clear()
+            raise RuntimeError(f"{obj.name}: calc_tangents失敗: {e}")
 
     mesh.calc_loop_triangles()
     uv_layer = mesh.uv_layers[0].data
@@ -283,8 +298,13 @@ for obj in sorted(mesh_objs, key=lambda o: o.name):
                 )
             uv = uv_layer[li].uv
             n = (rot @ loop.normal).normalized()
-            t = (rot @ loop.tangent).normalized()
-            bsign = loop.bitangent_sign
+            if solid_uv:
+                # 全面が一点UVのため、MikkTSpaceでは法線と平行な接線にもなり得る。
+                t = n.orthogonal().normalized()
+                bsign = 1.0
+            else:
+                t = (rot @ loop.tangent).normalized()
+                bsign = loop.bitangent_sign
             key = (obj.name, vi,
                    round(pos.x, ROUND), round(pos.y, ROUND), round(pos.z, ROUND),
                    round(uv.x, ROUND), round(uv.y, ROUND),
@@ -315,6 +335,9 @@ for obj in sorted(mesh_objs, key=lambda o: o.name):
         tri_idx.append(material)
         triangles.append(tri_idx)
         total_material_tri_counts[material] += 1
+        if slot_name in back_slots:
+            triangles.append(vp_sidedness.back_face(vertices, back_indices, tri_idx))
+            total_material_tri_counts[material] += 1
         obj_tri_count += 1
 
     total_src_tris += obj_tri_count

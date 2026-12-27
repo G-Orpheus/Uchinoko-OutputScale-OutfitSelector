@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""テクスチャ処理: PNGデコード(stdlib+numpy)・ミップ生成・DXT1/DXT5エンコード/デコード。
+r"""テクスチャ処理: PNGデコード(stdlib+numpy)・ミップ生成・DXT1/DXT5エンコード/デコード。
 
 sanitizedpakのsanitize(ピクセルハッシュ記録)とrestore(PNG→DXT注入)の共通部品。
 numpyはBlender同梱Pythonのsite-packagesにあるものを使う(pip禁止の範囲内)。

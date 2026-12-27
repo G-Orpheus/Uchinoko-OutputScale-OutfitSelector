@@ -33,6 +33,8 @@ import re
 import subprocess
 import time
 
+import gates
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS_DIR = os.path.dirname(HERE)
 REPO_ROOT = os.path.dirname(TESTS_DIR)
@@ -63,7 +65,6 @@ def _resolve_addon_zip():
 
 
 # --- ミューテックス衝突時のリトライ(probes.py::run_convert と同じ設計) --------
-MUTEX_BUSY_MARKER = "別の変換が実行中です"
 MUTEX_RETRY_INTERVAL_SEC = 45
 # 出荷ゲート全体が20分予算なので、1ケースが際限なく待ち続けないよう
 # 上限を控えめに置く(45秒 x 20 = 最大15分待ち)。呼び出し側(ship_smoke.py)が
@@ -176,8 +177,8 @@ def _run_convert(job_path, log_path, timeout=CONVERT_TIMEOUT_SEC,
             with open(log_path, "a", encoding="utf-8") as f:
                 f.write("\n##EARLY_STOP## マーカー確認後に打ち切り(高速化)\n")
             return rc, text, True
-        if MUTEX_BUSY_MARKER in text.rsplit("=== attempt {} ".format(attempt), 1)[-1] \
-                and attempt < max_retries:
+        attempt_text = text.rsplit(attempt_header, 1)[-1]
+        if gates.converter_busy(rc, attempt_text) and attempt < max_retries:
             sleep(retry_interval)
             continue
         return rc, text, False

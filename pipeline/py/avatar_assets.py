@@ -198,11 +198,16 @@ def _rel_from_game_path(path):
     return path[len(GAME_PREFIX):]
 
 
-def _write_clone(source_uasset, source_uexp, target_game_path, out_root):
+def _write_clone(source_uasset, source_uexp, target_game_path, out_root, *, two_sided=None):
     with open(source_uasset, "rb") as f:
         ua = f.read()
     with open(source_uexp, "rb") as f:
         ue = f.read()
+    if two_sided is not None:
+        try:
+            ua, ue = vp_matparam.set_two_sided(ua, ue, two_sided)
+        except vp_matparam.MatParamError as exc:
+            raise AvatarAssetError(f"両面表示を設定できません: {exc}") from exc
     new_ua, new_ue = lt._clone_mvp_mic_as(ua, ue, target_game_path)
     rel = _rel_from_game_path(target_game_path)
     out = os.path.join(out_root, *rel.split("/"))
@@ -216,7 +221,7 @@ def _write_clone(source_uasset, source_uexp, target_game_path, out_root):
 
 
 def build_private_assets(job, template_dir, selected_outfits, variant_dir,
-                         injected_base_uexp, mi_override, out_root):
+                         injected_base_uexp, mi_override, out_root, *, two_sided):
     """Patch selected SKs and build one private MI + Base/Normal/ORM textures."""
     paths = package_paths(job)
     if not injected_base_uexp or not os.path.exists(injected_base_uexp):
@@ -224,17 +229,18 @@ def build_private_assets(job, template_dir, selected_outfits, variant_dir,
     os.makedirs(out_root, exist_ok=True)
 
     sk_reports = []
-    source_mi_paths = []
+    # All template MIs are unified. Always clone from the same known
+    # two-slot SK, even for a selection consisting solely of 1.1 boss outfits.
+    donor = "SK_Player_Female_Outfit_OldCloth001"
+    donor_path = os.path.join(template_dir, "Player", "Outfit", donor, donor)
+    source_mi_paths = lt.find_outfit_material_paths_all(
+        donor_path + ".uasset", donor_path + ".uexp")
     for asset_id in sorted(selected_outfits):
         ua = os.path.join(variant_dir, *asset_id.split("/")) + ".uasset"
         ue = ua[:-7] + ".uexp"
         if not (os.path.exists(ua) and os.path.exists(ue)):
             raise AvatarAssetError(f"注入済みOutfit SKが無い: {asset_id}")
         sk_reports.append(patch_outfit_sk_materials(ua, ue, paths["mi"]))
-        source_ua = os.path.join(template_dir, *asset_id.split("/")) + ".uasset"
-        source_ue = source_ua[:-7] + ".uexp"
-        source_mi_paths.extend(
-            lt.find_outfit_material_paths_all(source_ua, source_ue))
     if not source_mi_paths:
         raise AvatarAssetError("選択Outfitから複製元MIを特定できない")
 
@@ -272,7 +278,8 @@ def build_private_assets(job, template_dir, selected_outfits, variant_dir,
         paths["base"], paths["base"].rsplit("/", 1)[-1],
         normal_full_path=paths["normal"],
         orm_full_path=paths["orm"])
-    files += _write_clone(patched_ua, patched_ue, paths["mi"], out_root)
+    files += _write_clone(patched_ua, patched_ue, paths["mi"], out_root, two_sided=two_sided)
+    print(f"[avatar_assets] MI_Body TwoSided={two_sided}")
 
     # The temporary source package must never enter the PAK.
     for path in (patched_ua, patched_ue):

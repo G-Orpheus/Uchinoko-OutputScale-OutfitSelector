@@ -296,7 +296,7 @@ def detect_hair_chains(avatar_arm, pal_map, explicit_roots, spring_roots,
       1. job.hair_bones(明示指定)
       2. VRM定義のSpringBoneルートのうち**頭の子孫**のもの(自動)。
          尻尾・スカート等の頭外springは除外(頭基準駆動で壊れるため)
-      3. フォールバック: 頭の子で非Humanoidかつ子を持つボーン
+      3. 旧形式の非VRM入力のみ: 頭の子で非Humanoidかつ子を持つボーン
     """
     mapped = set(pal_map.values())
     head = avatar_arm.data.bones.get(pal_map.get("head", ""))
@@ -952,7 +952,8 @@ def main():
     # バニラ共有骨格の服揺れチェーン(OldCloth001_04..07、pelvis直下)へ
     # 指定アバターボーンのウェイトを載せ替える。ゲームのアニメがこのボーンを
     # 動かすなら差し替えメッシュでも揺れるはず(実機検証待ちの仮説)
-    sway_cloth = job.get("sway_cloth_bones") or []
+    import outfit_sway
+    legacy_hair, sway_cloth = outfit_sway.legacy_sway_options(job, meta)
     cloth_chain = []
     build_bones = common
     if sway_cloth:
@@ -1017,6 +1018,9 @@ def main():
         b.name: [b.head_local.x, -b.head_local.y, b.head_local.z]
         for b in pal_arm.data.bones
     }
+    sway_heads, sway_support = outfit_sway.evaluate_springs(
+        job, avatar_arm, meshes, meta, group_targets, dz)
+    _chibi_bone_world_head.update(sway_heads)
     _chibi_dump_path = os.path.join(
         conv, f"chibi_bone_world_head_{gender.lower()}.json")
     with open(_chibi_dump_path, "w", encoding="utf-8") as f:
@@ -1028,7 +1032,7 @@ def main():
     hair_obj = None
     hair_assignment = {}
     hair_refskel = os.path.join(vanilla, "refskel_hair.json")
-    if job.get("hair_sway", True):
+    if legacy_hair:
         if not os.path.exists(hair_refskel):
             print(f"[{TAG}][WARN] refskel_hair.jsonが無い — 揺れ髪は無効"
                   "(バニラ抽出のやり直しが必要)")
@@ -1099,6 +1103,12 @@ def main():
     out = os.path.join(conv, f"step02_{gender.lower()}.blend")
     bpy.ops.wm.save_as_mainfile(filepath=out)
     print(f"[{TAG}] saved: {out}")
+    # The GUI previews Male even when only female outfits are selected.
+    # Expose the diagnostic independently of the physical bones in the output.
+    if gender == "Male":
+        with open(os.path.join(conv, "sway_support.txt"), "w", encoding="ascii") as f:
+            f.write(sway_support)
+        print(f"[{TAG}] SpringBone support: {sway_support}")
 
 
 main()

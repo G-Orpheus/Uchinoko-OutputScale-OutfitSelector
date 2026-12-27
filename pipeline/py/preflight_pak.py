@@ -58,11 +58,15 @@ import vp_core as core
 # 注入もMI差し替えもされずバニラのままpakへ入る/入らないので、検品側も
 # 同じ正本を見て検査対象から外す必要がある(pakの欠陥ではない)。
 import vp_exclusions  # noqa: E402
+import vp_pakwrite
+import outfit_sway
+import boss_sway
 import outfit_selection  # noqa: E402
 import live_template  # noqa: E402
 import vp_matparam  # noqa: E402
 import vp_tex  # noqa: E402
 import avatar_assets  # noqa: E402
+import vp_sidedness  # noqa: E402
 # U18: G5/G5b用(pakに実際に同梱されたRenderSectionsのBoneMapを読むため)。
 # U51(research\ue_exit→pipeline\py移設): parse_sk_structure.pyは元research\ue_exit\
 # から無改変のままpipeline\py\へコピーされた(research\ue_exit\側は開発参照用に
@@ -85,7 +89,7 @@ def gate(name, ok, detail=""):
 
 def _neutral_material_check(mod_pak, job):
     """置換MIの非Base Color入力と中立テクスチャ実体を検査する。"""
-    _mount, pak_entries = core.read_pak_entries(mod_pak)
+    pak_entries = outfit_sway.body_entries(mod_pak)
 
     def read_entry(rel):
         entry = pak_entries.get(rel)
@@ -114,6 +118,11 @@ def _neutral_material_check(mod_pak, job):
             ue_bytes = read_entry(ue_rel)
             params = vp_matparam.list_texture_parameters(ua_bytes, ue_bytes)
             scalars = vp_matparam.list_scalar_parameters(ua_bytes, ue_bytes)
+            atlas = os.path.join(job["job_dir"], "build", "atlas")
+            expected_sides, _ = vp_sidedness.for_atlas(atlas, job)
+            actual_sides = vp_matparam.two_sided_override(ue_bytes)
+            if actual_sides is not expected_sides:
+                bad.append(f"MI_Body:TwoSided={actual_sides} (期待値={expected_sides})")
         except (OSError, ValueError, vp_matparam.MatParamError) as e:
             bad.append(f"{os.path.basename(ua_rel)}:解析失敗({e})")
             continue
@@ -171,7 +180,7 @@ def _neutral_material_check(mod_pak, job):
 
 def _alpha_mask_check(mod_pak, job_dir, conv, job):
     """元PNG・最終t00・統一MIのAlpha/Masked接続を照合する。"""
-    _mount, pak_entries = core.read_pak_entries(mod_pak)
+    pak_entries = outfit_sway.body_entries(mod_pak)
 
     def read_entry(rel):
         e = pak_entries.get(rel)
@@ -258,7 +267,7 @@ def _private_wiring_check(mod_pak, job, selected_outfits):
         key: value[len(avatar_assets.GAME_PREFIX):]
         for key, value in private.items() if key in ("mi", "base", "normal", "orm")
     }
-    _mount, pak_entries = core.read_pak_entries(mod_pak)
+    pak_entries = outfit_sway.body_entries(mod_pak)
     pak_set = set(pak_entries)
     expected_private = {
         rels[key] + ext
@@ -634,7 +643,13 @@ def main():
         raw_job_dir = os.path.join(os.path.dirname(job_path), raw_job_dir)
     job_dir = os.path.abspath(raw_job_dir)
     job["job_dir"] = job_dir
-    known_outfits = outfit_selection.catalog()
+    vanilla_dir = os.path.join(job_dir, "vanilla")
+    with gzip.open(os.path.join(vanilla_dir, "pak_entries.txt.gz"), "rt",
+                   encoding="utf-8") as f:
+        vanilla_entries = f.read().splitlines()
+    vanilla_set = set(vanilla_entries)
+    known_outfits = outfit_selection.catalog(
+        available=lambda rel: "Pal/Content/Pal/Model/Character/" + rel in vanilla_set)
     try:
         selected_outfits = outfit_selection.selected(job, known_outfits)
     except ValueError as e:
@@ -648,7 +663,6 @@ def main():
         if key in ("mi", "base", "normal", "orm")
     }
     mod_pak, extract, cook_log = sys.argv[2], sys.argv[3], sys.argv[4]
-    vanilla_dir = os.path.abspath(os.path.join(job_dir, "vanilla"))
     conv = os.path.abspath(os.path.join(job_dir, "converted"))
 
     print("=== preflight: MOD pakオフライン検品 ===")
@@ -657,6 +671,15 @@ def main():
         return finish()
 
     mount, entries = core.read_pak_index(mod_pak)
+    active = outfit_sway.plans(job, selected_outfits)
+    donors = outfit_sway.read_donors(job["paths"]["palworld_pak"]) if active else {}
+    gate("G0b 揺れABPと選択防具の整合",
+         outfit_sway.check_animations(mod_pak, mount, entries, active,
+                                      job.get("paths", {}).get("palworld_pak")),
+         f"{sum(e.startswith(outfit_sway.ABP) and e.endswith('.uasset') for e in entries)} animation blueprints")
+    full = [mount.replace("../../../", "") + e for e in entries]
+    if mount == outfit_sway.COMMON:
+        entries = [e[len(outfit_sway.BODY):] for e in entries if e.startswith(outfit_sway.BODY)]
     pak_outfit_files = {p for p in entries
                         if p.startswith("Player/Outfit/")
                         and os.path.basename(p).startswith("SK_")
@@ -671,10 +694,6 @@ def main():
                 if expected_outfit_files - pak_outfit_files else "")
              + (f" 余分{sorted(pak_outfit_files - expected_outfit_files)[:2]}"
                 if pak_outfit_files - expected_outfit_files else ""))
-    with gzip.open(os.path.join(vanilla_dir, "pak_entries.txt.gz"), "rt",
-                   encoding="utf-8") as f:
-        vanilla_entries = f.read().splitlines()
-    vanilla_set = set(vanilla_entries)
     # G4 and G10 share this inventory and the same policy predicate.  Loading
     # it once also prevents the two gates from observing different fallbacks.
     try:
@@ -685,21 +704,22 @@ def main():
 
     # G1: マウントポイント
     gate("G1 マウントポイント",
-         mount == "../../../Pal/Content/Pal/Model/Character/", mount)
+         mount == (outfit_sway.COMMON if active else vp_pakwrite.DEFAULT_MOUNT), mount)
 
     # G2: パス整合(平坦化検知)。新規アセット(ModelMaterials)とアンカー以外は
     # バニラに同一パスが存在しなければならない(=正しく上書きされる証拠)
-    full = [mount.replace("../../../", "") + e for e in entries]
     new_asset_ok = re.compile(r".*/ModelMaterials/MainShader/[^/]+$")
     # 新称(_divetopalworld_anchor.txt)/旧称(_vrm2palworld_anchor.txt、改名前に
     # 生成された既存pak向け)の両方を許容する(2026-07-22昼発覚。過去に生成済みの
     # pakの検品を壊さないため。生成側は改名コミット02f1f24で既に新称に統一済み)
     anchor_ok = re.compile(r".*_(?:divetopalworld|vrm2palworld)_anchor\.txt$")
     private_full = {
-        mount.replace("../../../", "") + rel + ext
+        "Pal/Content/Pal/Model/Character/" + rel + ext
         for rel in private_rels.values()
         for ext in (".uasset", ".uexp")
     }
+    if boss_sway.routes(active)[1]:
+        private_full.update("Pal/Content/Pal/" + rel for rel in boss_sway.PRIVATE_PATHS)
     bad = [p for p in full
            if not (p in vanilla_set or p in private_full
                    or new_asset_ok.match(p) or anchor_ok.match(p))]
@@ -780,7 +800,6 @@ def main():
         gate("FATAL CSV対象一覧の読み込み", False, str(e))
         return finish()
     n_mat = len(meta["slots"])
-    n_tex = len({s["texture"] for s in meta["slots"].values() if s["texture"]})
     # U19(2026-07-23、U54(2026-07-26)で式を訂正):
     # counts[4]/counts[5]が数えているのは、avatar_meta.json由来のスロット数
     # (n_mat/n_tex)から導いた「何バケツに丸められるか」ではなく、
@@ -808,7 +827,8 @@ def main():
     # 防ぐ専用中立テクスチャVP_FlatNormal/VP_FlatORMの計4件。
     # (=注入すら起きていない=過小収録の検知は維持)」。
     n_mat_expect = 1 if n_mat >= 1 else 0
-    n_tex_expect = 3 if n_tex >= 1 else 0
+    # Solid-color VRMs also receive a baked Base Color and both neutral textures.
+    n_tex_expect = 3 if n_mat >= 1 else 0
     csv_expect4 = ((len(selected_outfits) if has_outfit_selection
                     else n_out_m + n_out_f),
                    n_head, n_hair, n_he)
@@ -896,7 +916,7 @@ def main():
         with open(os.path.join(vanilla_dir, f"refskel_{g}.json"),
                   encoding="utf-8") as f:
             vanilla_ref[g] = json.load(f)
-    _, pak_entries_full = core.read_pak_entries(mod_pak)
+    pak_entries_full = outfit_sway.body_entries(mod_pak)
     # U40(T3設計転換): 上のG4と同じ理由で、MI_*(バニラMI差し替え、SkeletalMesh
     # ではない)をG5/G5bのRefSkeleton/ボーン検査対象から除外する
     # (MI_*にはRefSkeletonが存在せずcore.find_refskeletonが例外送出する)。
@@ -966,12 +986,20 @@ def main():
             used_idx = set()
             for sec in struct_info["sections"]:
                 used_idx.update(sec["bone_map"])
+            sway_names = active.get(outfit_sway.family(base), set())
+            if sway_names:
+                actual = {name: bones[parent][0] for name, parent in bones if parent >= 0}
+                for name in sway_names:
+                    if name not in donors or actual.get(name) != donors[name]["parent"]:
+                        unknown_bones.add(f"{base}:invalid sway bone {name}")
+                if not any(bones[i][0] in sway_names for i in used_idx):
+                    unknown_bones.add(f"{base}:no sway weights")
             for i, ((bname, _p), t) in enumerate(zip(bones, transforms)):
                 if i not in used_idx:
                     continue  # 実際のRenderSectionsが参照しない(=描画に無関係な)ボーン
                 vb = ref.get(bname)
                 if vb is None:
-                    if bname in native_bones:
+                    if bname in native_bones or bname in sway_names:
                         continue
                     # メッシュ名とボーン名の衝突でUEがボーンをリネームすると
                     # (例: head→head1)実行時スケルトンに対応が無くなり非追従になる。
@@ -1101,7 +1129,7 @@ def main():
     tex_sizes = {os.path.basename(p): os.path.getsize(p) for p in glob.glob(
         os.path.join(extract, "Player", "ModelMaterials", "MainShader", "*.uexp"))
         if "M_VP_" not in os.path.basename(p)}
-    ok_tex = (not n_tex) or (tex_sizes and min(tex_sizes.values()) > 100_000)
+    ok_tex = (not n_tex_expect) or (tex_sizes and min(tex_sizes.values()) > 100_000)
     gate("G8 テクスチャ実体(NeverStream焼き込み)", bool(ok_tex),
          f"最小={min(tex_sizes.values()) // 1024 if tex_sizes else 0}KB / {len(tex_sizes)}枚")
 

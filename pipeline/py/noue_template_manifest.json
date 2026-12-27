@@ -1,5 +1,28 @@
 {
  "_comment": "U18: noueテンプレ(pak_extract相当)の内訳。vanilla=Palworld本体pakからpak_live_extractでその場抽出するファイル(著作物、配布物に同梱しない)。project=DiveToPalworld独自資産(pipeline/py/noue_master/pak_extract_extraに同梱)。docs/REPORT_U18_2026-07-23.md参照。 / U50(2026-07-25): vanillaのOutfit一覧をextract_vanilla.enumerate_vanilla_sk()の場所依存の全数列挙で作り直した(60SK->62SK。SK_Player_Male_Outfit_Octavia001の v01/v02 が1階層深く、旧来の命名の形に依存した列挙から静かに漏れていた=V1/V2アーマーにメッシュ注入が起きなかった)。再生成: work/u50_enum/update_manifest.py",
+ "optional_outfits": [
+  "Player/Outfit/SK_Player_Female_Outfit_DesertBoss001/SK_Player_Female_Outfit_DesertBoss001.uasset",
+  "Player/Outfit/SK_Player_Female_Outfit_ElectricBoss001/SK_Player_Female_Outfit_ElectricBoss001.uasset",
+  "Player/Outfit/SK_Player_Female_Outfit_ForestBoss001/SK_Player_Female_Outfit_ForestBoss001.uasset",
+  "Player/Outfit/SK_Player_Female_Outfit_GrassBoss001/SK_Player_Female_Outfit_GrassBoss001.uasset",
+  "Player/Outfit/SK_Player_Female_Outfit_SakurajimaBoss001/SK_Player_Female_Outfit_SakurajimaBoss001.uasset",
+  "Player/Outfit/SK_Player_Female_Outfit_SnowBoss001/SK_Player_Female_Outfit_SnowBoss001.uasset",
+  "Player/Outfit/SK_Player_Female_Outfit_SorajimaBoss001/SK_Player_Female_Outfit_SorajimaBoss001.uasset",
+  "Player/Outfit/SK_Player_Female_Outfit_VikingBoss001/SK_Player_Female_Outfit_VikingBoss001.uasset",
+  "Player/Outfit/SK_Player_Female_Outfit_WorldTreeBoss001/SK_Player_Female_Outfit_WorldTreeBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_DesertBoss001/SK_Player_Male_Outfit_DesertBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_ElectricBoss001/SK_Player_Male_Outfit_ElectricBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_ForestBoss001/SK_Player_Male_Outfit_ForestBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_GrassBoss001/SK_Player_Male_Outfit_GrassBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_SakurajimaBoss001/SK_Player_Male_Outfit_SakurajimaBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_SnowBoss001/SK_Player_Male_Outfit_SnowBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_SorajimaBoss001/SK_Player_Male_Outfit_SorajimaBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_VikingBoss001/SK_Player_Male_Outfit_VikingBoss001.uasset",
+  "Player/Outfit/SK_Player_Male_Outfit_WorldTreeBoss001/SK_Player_Male_Outfit_WorldTreeBoss001.uasset"
+],
+ "optional_headgear": [
+  "Player/HeadEquip/HeadEquip049/unique01/SK_HeadEquip049_unique01.uasset"
+ ],
  "vanilla": [
   "Player/Outfit/SK_Player_Female_Outfit_Ancient001/SK_Player_Female_Outfit_Ancient001.uasset",
   "Player/Outfit/SK_Player_Female_Outfit_Ancient001/SK_Player_Female_Outfit_Ancient001.uexp",

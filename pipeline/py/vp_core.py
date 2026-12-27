@@ -72,7 +72,7 @@ def load_job(job_json_path):
     # (OldCloth001_04..07)へ載せ替える。docs\sway_design.md参照
     job.setdefault("sway_cloth_bones", [])
     job.setdefault("unlit", False)
-    # 全マテリアルを強制両面にする(裏面が透けるモデル対策)。
+    # 片面の輪郭を除き、裏面も表示する。オフなら元の材質ごとの指定に従う。
     # 既定ON(2026-07-21ぱん裁定): 透け事故ゼロを優先。負荷増はプレイヤー1体分なので実害なし
     job.setdefault("force_two_sided", True)
     # 影の持ち上げ量 k = 0.0(=影そのまま)〜1.0(=実質アンリット)。
@@ -609,7 +609,7 @@ def read_names(uasset_path):
     return names
 
 
-def find_refskeleton(uexp_path, names, with_offset=False, min_bones=40):
+def find_refskeleton(uexp_path, names, with_offset=False, min_bones=40, max_bones=400):
     """uexp内のFMeshBoneInfo配列+FTransform配列をフィンガープリントで探す。
     返り値: (bones[(name,parent_idx)], transforms[10要素], tsize)
     with_offset=True なら (data, bones名のみ, transform先頭オフセット) も返す。
@@ -620,7 +620,7 @@ def find_refskeleton(uexp_path, names, with_offset=False, min_bones=40):
 
     for off in range(0, len(data) - 16):
         (count,) = struct.unpack_from("<i", data, off)
-        if not (min_bones <= count <= 400):
+        if not (min_bones <= count <= max_bones):
             continue
         pos = off + 4
         if pos + count * 12 > len(data):

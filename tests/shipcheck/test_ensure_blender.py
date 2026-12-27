@@ -31,27 +31,24 @@ import subprocess
 import sys
 import tempfile
 
+import pytest
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
 ENSURE_BLENDER_PS1 = os.path.join(REPO_ROOT, "pipeline", "cli", "ensure_blender.ps1")
-CACHED_ZIP = os.path.join(REPO_ROOT, "work", "u54_unbundle", "cache", "blender-4.3.2-windows-x64.zip")
-
-# make_dist.ps1と同じ解決先(開発機のpyooz/python3.dll実体、build\make_dist.ps1参照)。
-OOZ_SITE_PKG_SRC = os.path.join(os.environ.get("APPDATA", ""), "Python", "Python313", "site-packages")
-PYTHON311_DLL = os.environ.get("D2P_PYTHON311_DLL") or os.path.join(
-    os.environ.get("LOCALAPPDATA", ""), "Programs", "Python", "Python311", "python3.dll")
+CACHED_ZIP = os.environ.get("D2P_TEST_BLENDER_ZIP") or os.path.join(
+    REPO_ROOT, "work", "u54_unbundle", "cache", "blender-4.3.2-windows-x64.zip")
+OOZ_SITE_PKG_SRC = os.path.join(REPO_ROOT, "assets", "blender_patch")
+PYTHON311_DLL = os.path.join(OOZ_SITE_PKG_SRC, "python3.dll")
 
 
 def _skip_reason_if_prereqs_missing():
-    if not os.path.isfile(ENSURE_BLENDER_PS1):
-        return "ensure_blender.ps1が無い: {}".format(ENSURE_BLENDER_PS1)
-    if not os.path.isfile(CACHED_ZIP):
+    assert os.path.isfile(ENSURE_BLENDER_PS1)
+    if not os.path.isfile(CACHED_ZIP) and not os.environ.get("D2P_TEST_BLENDER_ZIP"):
         return ("キャッシュ済みBlender zipが無い(4.7の実DL検証で作成される想定): {}"
                  .format(CACHED_ZIP))
-    if not os.path.isfile(os.path.join(OOZ_SITE_PKG_SRC, "ooz.pyd")):
-        return "ooz.pydが無い(pip install pyoozが必要): {}".format(OOZ_SITE_PKG_SRC)
-    if not os.path.isfile(PYTHON311_DLL):
-        return "python3.dll(Python 3.11)が無い: {}".format(PYTHON311_DLL)
+    if "D2P_TEST_BLENDER_ZIP" in os.environ:
+        assert os.path.isfile(CACHED_ZIP)
     return None
 
 
@@ -92,8 +89,7 @@ def test_normal_path_with_cached_sourcezip():
     ダウンロード/展開なしで即PASS)も併せて確認する。"""
     skip = _skip_reason_if_prereqs_missing()
     if skip:
-        print("SKIP: test_normal_path_with_cached_sourcezip: {}".format(skip))
-        return
+        pytest.skip(skip)
     tmp = tempfile.mkdtemp(prefix="d2p_ensure_blender_")
     try:
         app_root = _make_app_root(tmp)
@@ -129,15 +125,15 @@ def test_normal_path_with_cached_sourcezip():
 def test_negative_sha256_mismatch_fails_closed():
     """負の対照(4.6b相当): SourceZipを1バイト改竄すると、SHA不一致でfail-closed
     すること(最終位置にディレクトリを残さないことも確認)。"""
-    skip = _skip_reason_if_prereqs_missing()
-    if skip:
-        print("SKIP: test_negative_sha256_mismatch_fails_closed: {}".format(skip))
-        return
     tmp = tempfile.mkdtemp(prefix="d2p_ensure_blender_")
     try:
         app_root = _make_app_root(tmp)
         corrupt_zip = os.path.join(tmp, "corrupt.zip")
-        shutil.copy(CACHED_ZIP, corrupt_zip)
+        if os.path.isfile(CACHED_ZIP):
+            shutil.copy(CACHED_ZIP, corrupt_zip)
+        else:
+            with open(corrupt_zip, "wb") as f:
+                f.write(b"PK" + bytes(2048))
         with open(corrupt_zip, "r+b") as f:
             f.seek(1000)
             b = f.read(1)
@@ -154,18 +150,13 @@ def test_negative_sha256_mismatch_fails_closed():
 
 
 def test_negative_invalid_url_fails_closed_with_marker():
-    """負の対照(4.6a相当): SourceZip省略+無効URL注入では、実ネットワーク越しに
-    失敗し[D2P_BLENDER_SETUP_FAIL]マーカー付きで案内が出て非0終了すること。"""
-    skip = _skip_reason_if_prereqs_missing()
-    if skip:
-        print("SKIP: test_negative_invalid_url_fails_closed_with_marker: {}".format(skip))
-        return
+    """不正なURLスキームを使い、通信せずにダウンロード失敗時の後片付けを検証する。"""
     tmp = tempfile.mkdtemp(prefix="d2p_ensure_blender_")
     try:
         app_root = _make_app_root(tmp)
         rc, out = _run(app_root, [
             "-DownloadUrlOverride",
-            "https://download.blender.org/release/Blender4.3/does-not-exist-12345.zip",
+            "invalid-scheme://offline/blender.zip",
         ])
         assert rc != 0
         assert "[D2P_BLENDER_SETUP_FAIL]" in out
@@ -177,9 +168,9 @@ def test_negative_missing_patch_materials_fails_closed():
     """負の対照: assets\\blender_patch\\が無い(配布物が壊れている想定)場合、
     展開までは進んでも差し込みの段で検知してfail-closedすること
     (「展開はできたので成功扱い」のような無言の格下げをしないことの確認)。"""
-    if not os.path.isfile(ENSURE_BLENDER_PS1) or not os.path.isfile(CACHED_ZIP):
-        print("SKIP: test_negative_missing_patch_materials_fails_closed: 前提ファイル無し")
-        return
+    reason = _skip_reason_if_prereqs_missing()
+    if reason:
+        pytest.skip(reason)
     tmp = tempfile.mkdtemp(prefix="d2p_ensure_blender_")
     try:
         app_root = _make_app_root(tmp, with_patch_materials=False)
@@ -221,8 +212,7 @@ def test_ps51_parses_clean():
     """再発防止(WP-A2): ensure_blender.ps1はWindows PowerShell 5.1のパーサで
     構文エラー0件であること(BOM欠落・PS7専用構文混入の再発を機械的に守る)。"""
     if shutil.which("powershell.exe") is None:
-        print("SKIP: test_ps51_parses_clean: powershell.exeが無い環境")
-        return
+        pytest.skip("powershell.exeが無い環境")
     assert os.path.isfile(ENSURE_BLENDER_PS1), "ensure_blender.ps1が無い"
     count, out = _ps51_parse_error_count(ENSURE_BLENDER_PS1)
     assert count == 0, "PS5.1パースエラーが{}件検出された:\n{}".format(count, out[-3000:])
@@ -233,8 +223,7 @@ def test_ps51_parse_negative_control_no_bom_fails():
     赤(構文エラー>0件)になること。これが緑のままだと上のtest_ps51_parses_clean
     自体が「たまたま通っただけ」の疑いが晴れないため、検査能力そのものを確認する。"""
     if shutil.which("powershell.exe") is None:
-        print("SKIP: test_ps51_parse_negative_control_no_bom_fails: powershell.exeが無い環境")
-        return
+        pytest.skip("powershell.exeが無い環境")
     assert os.path.isfile(ENSURE_BLENDER_PS1), "ensure_blender.ps1が無い"
     with open(ENSURE_BLENDER_PS1, "rb") as f:
         data = f.read()
@@ -270,10 +259,12 @@ if __name__ == "__main__":
         try:
             t()
             print("PASS: {}".format(t.__name__))
+        except pytest.skip.Exception as e:
+            print("SKIP: {}: {}".format(t.__name__, e))
         except Exception as e:  # noqa: BLE001
             failures.append(t.__name__)
             print("FAIL: {}: {}".format(t.__name__, e))
     if failures:
         print("\n{} failed: {}".format(len(failures), ", ".join(failures)))
         sys.exit(1)
-    print("\nall {} tests passed".format(len(_TESTS)))
+    print("\nAll executed tests passed")

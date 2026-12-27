@@ -35,6 +35,7 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
 PIPELINE_PY_DIR = os.path.join(REPO_ROOT, "pipeline", "py")
+OOZ_PATCH_PATH = os.path.join(REPO_ROOT, "assets", "blender_patch")
 if PIPELINE_PY_DIR not in sys.path:
     sys.path.insert(0, PIPELINE_PY_DIR)
 
@@ -47,25 +48,28 @@ import convert_noue  # noqa: E402
 def _find_real_pak():
     try:
         import palworld_locate
-        p = palworld_locate.find_palworld_pak()
+        p = palworld_locate.find_palworld_pak(explicit=os.getenv("D2P_TEST_PAK"))
         return p if p and os.path.isfile(p) else None
     except Exception:
         return None
 
 
-REAL_PAK = _find_real_pak()
-_TESTROOT_PREFIX = "d2p_shared_cache_test_"
+@pytest.fixture(scope="module", autouse=True)
+def _cache_work(tmp_path_factory):
+    # Never remove an earlier run's (or another worker's) cache tree.
+    global _cache_root
+    _cache_root = tmp_path_factory.mktemp("shared_cache")
+    with pytest.MonkeyPatch.context() as isolated:
+        isolated.delenv("D2P_SHARED_CACHE", raising=False)
+        try:
+            yield
+        finally:
+            core._set_tree_readonly(str(_cache_root), False)
+            _cache_root = None
 
 
 def _fresh_work_root(name):
-    """孤立したwork_root(=work\\相当)を用意する。前回の残骸があれば
-    (read-only施錠込みで)まず片付ける。"""
-    d = os.path.join(tempfile.gettempdir(), _TESTROOT_PREFIX + name)
-    if os.path.isdir(d):
-        core._set_tree_readonly(d, False)  # noqa: SLF001 (テスト側からの意図的な内部ヘルパ利用)
-        shutil.rmtree(d, ignore_errors=True)
-    os.makedirs(d, exist_ok=True)
-    return d
+    return tempfile.mkdtemp(prefix=name + "_", dir=_cache_root)
 
 
 def _cache_subdirs(work_root, kind):
@@ -191,11 +195,17 @@ def test_replace_dir_atomic_removes_old_content():
 # ============================================================================
 
 @pytest.fixture(scope="module")
-def real_pak():
-    if not REAL_PAK:
-        pytest.skip("Palworldのpakが見つからない環境のため実warm試験をskip"
-                     "(palworld_locate.find_palworld_pak()が解決できなかった)")
-    return REAL_PAK
+def real_pak(request):
+    if not request.config.getoption("allow_game_data"):
+        pytest.skip("実PAKの読み取り検査は --allow-game-data で実行")
+    path = _find_real_pak()
+    if not path:
+        pytest.fail("要求されたPalworldのPAKが見つかりません")
+    # The Oodle worker runs in a separate Python process and cannot see
+    # pytest.ini's pythonpath. Pass only the checked-in runtime patch.
+    with pytest.MonkeyPatch.context() as worker:
+        worker.setenv("PYTHONPATH", OOZ_PATCH_PATH)
+        yield path
 
 
 @pytest.fixture(scope="module")
@@ -252,8 +262,8 @@ def test_warm_cache_second_call_is_fast_cache_hit(warm_base, real_pak):
     """warm_baseで既に1回構築済みの状態から、もう一度呼ぶと即終了し
     (キャッシュ内ファイルのmtimeが変化しない=再構築されていない)。"""
     work_root = warm_base["work_root"]
-    vdir = _cache_subdirs(work_root, "vanilla")[0]
-    ltdir = _cache_subdirs(work_root, "live_template")[0]
+    vdir, = _cache_subdirs(work_root, "vanilla")
+    ltdir, = _cache_subdirs(work_root, "live_template")
 
     mtimes_before = {}
     for root, _dirs, files in os.walk(vdir):
@@ -277,11 +287,15 @@ def test_warm_cache_second_call_is_fast_cache_hit(warm_base, real_pak):
     assert os.path.getmtime(lt_sample) == mtime_lt_before, "live_templateのファイルmtimeが変化した(再構築された疑い)"
 
 
-def test_fingerprint_mismatch_triggers_new_cache_dir(warm_base, real_pak):
+def test_fingerprint_mismatch_triggers_new_cache_dir(real_pak):
     """鍵の一部(VANILLA_VERSION相当)を変えて注入すると、fp12が変わり
     別ディレクトリで再構築される(=既存の共有キャッシュを汚さず作り直す)こと。"""
-    work_root = warm_base["work_root"]
+    # A second version must not pollute the shared fixture or its job-local copy.
+    work_root = _fresh_work_root("version")
+    job = convert_noue._warm_job(real_pak, work_root)
+    extract_vanilla.run(job, extract_vanilla.STAGE_BLENDER)
     before_dirs = set(_cache_subdirs(work_root, "vanilla"))
+    assert before_dirs == {extract_vanilla.resolve_vanilla_dir(job)}
 
     orig_version = extract_vanilla.VANILLA_VERSION
     try:
@@ -302,21 +316,27 @@ def test_corrupt_stamp_triggers_rebuild(warm_base, real_pak):
     """負の対照: extract_stamp.json(共有キャッシュ内マーカー)を破損させると、
     次回実行時に(read-only解除→)再構築され、正しいスタンプへ復元されること。"""
     work_root = warm_base["work_root"]
-    vdir = _cache_subdirs(work_root, "vanilla")[0]
+    job = convert_noue._warm_job(real_pak, work_root)
+    vdir = extract_vanilla.resolve_vanilla_dir(job)
+    assert vdir in _cache_subdirs(work_root, "vanilla")
     stamp_path = os.path.join(vdir, "extract_stamp.json")
+    with open(stamp_path, encoding="utf-8") as f:
+        expected = json.load(f)
+    assert expected["fingerprint"] == extract_vanilla.build_fingerprint(job)
 
     core.unlock_cache_dir_for_write(vdir)
     with open(stamp_path, "w", encoding="utf-8") as f:
         f.write("{ this is not valid json")
     core.lock_cache_dir_readonly(vdir)
 
-    job = convert_noue._warm_job(real_pak, work_root)
+    assert not extract_vanilla.is_cache_fresh(job, extract_vanilla.STAGE_FULL)
     extract_vanilla.run(job, extract_vanilla.STAGE_FULL)
 
     with open(stamp_path, encoding="utf-8") as f:
         stamp = json.load(f)  # 壊れていれば例外→テスト失敗。ここに来た時点で修復成功
     assert stamp["stage"] == "full"
-    assert stamp["fingerprint"]["vanilla_version"] == extract_vanilla.VANILLA_VERSION
+    assert stamp["fingerprint"] == expected["fingerprint"]
+    assert extract_vanilla.is_cache_fresh(job, extract_vanilla.STAGE_FULL)
 
 
 def _hash_tree(root_dir):
@@ -380,8 +400,8 @@ def test_write_into_readonly_shared_cache_fails(warm_base):
     """共有キャッシュ(vanilla/live_template どちらも)完成後は、直接の書き込み
     試行がread-onlyで失敗すること(4.4の要件そのものの実機確認)。"""
     work_root = warm_base["work_root"]
-    vdir = _cache_subdirs(work_root, "vanilla")[0]
-    ltdir = _cache_subdirs(work_root, "live_template")[0]
+    vdir, = _cache_subdirs(work_root, "vanilla")
+    ltdir, = _cache_subdirs(work_root, "live_template")
 
     for target in (os.path.join(vdir, "common_bones.json"),
                    os.path.join(ltdir, "Player", "ModelMaterials", "MainShader", "t00.uexp")):

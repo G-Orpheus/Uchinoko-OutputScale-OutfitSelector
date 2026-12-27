@@ -15,7 +15,6 @@ work_root(job_dirの親、relgateなら--workの値そのもの)配下の_shared
 組み立てるdict/os.environを見るだけの純粋関数テスト)。
 """
 import os
-import shutil
 import sys
 
 import pytest
@@ -62,7 +61,7 @@ def test_build_convert_env_preserves_rest_of_environment(monkeypatch):
     assert "PATH" in env or "Path" in env  # Windowsは大文字小文字の揺れがある
 
 
-def test_run_convert_passes_env_to_subprocess(monkeypatch):
+def test_run_convert_passes_env_to_subprocess(monkeypatch, tmp_path):
     """run_convert()が実際にsubprocess.run呼び出しへenv=を渡していること
     (配線の実体テスト。pwsh/convert.ps1は実行しない — subprocess.runを
     モックして呼び出し引数だけを検証する)。"""
@@ -85,13 +84,7 @@ def test_run_convert_passes_env_to_subprocess(monkeypatch):
         def log(self, *_args, **_kwargs):
             pass
 
-    tmp_job_dir = os.path.join(REPO_ROOT, "work", "_test_shared_cache_env_dummy")
-    tmp_job_path = os.path.join(tmp_job_dir, "job.json")
-    os.makedirs(tmp_job_dir, exist_ok=True)
-    try:
-        rc, _elapsed = relgate.run_convert(tmp_job_path, _FakeReport(), "test")
-    finally:
-        shutil.rmtree(tmp_job_dir, ignore_errors=True)
+    rc, _elapsed = relgate.run_convert(str(tmp_path / "job.json"), _FakeReport(), "test")
 
     assert rc == 0
     assert "env" in captured["kwargs"], "subprocess.run呼び出しにenv=が渡されていない"

@@ -40,6 +40,9 @@ REPO_DIR = os.path.dirname(PIPELINE_DIR)                 # リポジトリルー
 sys.path.insert(0, HERE)
 import vp_core as core  # noqa: E402
 import build_pak_from_avatar  # noqa: E402
+import boss_sway
+import outfit_selection
+import outfit_sway
 import extract_vanilla  # noqa: E402 (U54: 抽出のキャッシュ判定を共有する)
 import live_template  # noqa: E402 (U18: ライブテンプレ組み立て)
 import vp_atlas  # noqa: E402 (U16: マテリアルアトラス化コア)
@@ -127,6 +130,21 @@ def resolve_vanilla_source(job):
         f"Palworldのpakが見つからない: {pak}\n"
         "job.jsonのpaths.palworld_pakを設定してください")
     die(detail)
+
+
+def repack_inputs(job, template):
+    """Invalidate cached mesh variants on a game update or a later preview."""
+    result = {"template": os.path.basename(os.path.normpath(template)),
+              "sidedness_version": 1, "force_two_sided": job.get("force_two_sided", True)}
+    if job.get("sway_intensity") == "normal":
+        for sex in ("male", "female"):
+            path = os.path.join(job["job_dir"], "converted", f"chibi_bone_world_head_{sex}.json")
+            result[sex] = core.sha256_file(path)
+        # Invalidate pre-boss variants even when the output paths are identical.
+        selected = outfit_selection.selected(job)
+        if selected.intersection(boss_sway.boss_ids().values()):
+            result["boss_split"] = sorted(boss_sway.routes(outfit_sway.plans(job, selected))[1])
+    return result
 
 
 def resolve_noue_assets(job):
@@ -244,7 +262,7 @@ def ensure_vanilla(job, assets, job_json, stage=extract_vanilla.STAGE_FULL):
             shutil.copy(src, os.path.join(vanilla_dir, fn))
 
 
-def resolve_textures(job, meta):
+def resolve_textures(job, plan, skipped_non_png, reports):
     """avatar_meta.jsonのslots(m00, m01, ...)から body/parka 用PNGを解決する。
 
     U16改訂: 以前は各ラベル(body/parka)につき「代表スロット1枚」だけを
@@ -267,10 +285,6 @@ def resolve_textures(job, meta):
     スキップする(vp_atlas.plan_avatar内でPNG判定・除外)。
 
     戻り値: (tex: {"body":path, "parka":path}(存在するラベルのみ),
-             slot_transform: {slot_id: (su,sv,ou,ov)}
-             アトラス化によりUV変換が必要なスロットのみを含む。
-             空dictなら全ラベルともアトラス不要=Blender UV焼き込み工程を
-             スキップしてよい合図,
              tex_alpha_mask: {"body":bool, "parka":bool}
              そのラベルにMASK/BLENDスロットがある、または生成PNGにAlpha<255
              がある場合True。`vp_tex.make_mips`のAlphaカバレッジ保存と、
@@ -280,7 +294,6 @@ def resolve_textures(job, meta):
     tex_dir = os.path.join(job["job_dir"], "textures")
     atlas_dir = core.job_subdir(job, "build", "atlas")
 
-    plan, skipped_non_png = vp_atlas.plan_avatar(meta)
     for slot_id, fn in skipped_non_png:
         if fn.startswith("<no-texture-no-basecolor:"):
             # 2026-07-26追加: texture=nullかつbase_colorも取得できない
@@ -300,8 +313,9 @@ def resolve_textures(job, meta):
     result = {}
     tex_alpha_mask = {}
 
-    def log_alpha(label, path, phase):
-        _w, _h, rgba = vp_tex.decode_png(path)
+    def log_alpha(label, path, phase, rgba=None):
+        if rgba is None:
+            _w, _h, rgba = vp_tex.decode_png(path)
         st = vp_tex.alpha_stats(rgba)
         print(f"[{TAG}] Alpha {phase} {label}: {os.path.basename(path)} "
               f"min={st['min']} max={st['max']} 透明={st['transparent']} "
@@ -336,10 +350,14 @@ def resolve_textures(job, meta):
         # 効かなくなり、存在しないパスとして decode_png に渡って壊れる)。
         paths = [fn if vp_atlas.is_solid_color_key(fn) else os.path.join(tex_dir, fn)
                  for fn in order]
-        for p in paths:
-            if not vp_atlas.is_solid_color_key(p):
-                log_alpha(label, p, "step01出力")
-        canvas, rows, cols, cs = vp_atlas.build_atlas_from_paths(paths)
+        try:
+            windows = vp_atlas.cell_windows(info, reports)
+        except ValueError as exc:
+            die(str(exc))
+        # 高解像度PNGをAlpha集計のためだけにもう一度展開しない。
+        canvas, rows, cols, cs = vp_atlas.build_atlas_from_paths(
+            paths, windows=windows,
+            on_decode=lambda path, pixels: log_alpha(label, path, "step01出力", pixels))
         out_png = os.path.join(atlas_dir, f"atlas_{label}.png")
         vp_tex.encode_png(out_png, canvas)
         atlas_alpha = log_alpha(label, out_png, "atlas生成後")
@@ -363,8 +381,7 @@ def resolve_textures(job, meta):
             tex_alpha_mask[label] = (tex_alpha_mask.get(label, False)
                                      or st["min"] < 255)
 
-    slot_xf = vp_atlas.slot_transforms(plan)
-    return result, slot_xf, tex_alpha_mask
+    return result, tex_alpha_mask
 
 
 def apply_atlas_uv_bake(job, slot_xf, blender_exe, step02_female, step02_male):
@@ -381,6 +398,12 @@ def apply_atlas_uv_bake(job, slot_xf, blender_exe, step02_female, step02_male):
     戻り値: (step02_female_path, step02_male_path, reports)
       reports = {"female": {slot: {...}}, "male": {...}} (vp_atlas_uvbake.pyの
       report.json。タイリング除外スロットの警告ログにも使う)"""
+    # Retain the exact source slot flags for preflight and fast repack,
+    # including single-texture models where Blender skips the UV bake.
+    atlas_dir = core.job_subdir(job, "build", "atlas")
+    src_meta = os.path.join(job["job_dir"], "converted", "avatar_meta.json")
+    shutil.copy(src_meta, os.path.join(atlas_dir, "avatar_meta.json"))
+
     if not slot_xf:
         # 検証官F3(公開issue #5の4経路目、2026-07-28): アトラス不要
         # (distinctテクスチャ≦1)の検体は _render_atlas_visual_check まで
@@ -396,18 +419,9 @@ def apply_atlas_uv_bake(job, slot_xf, blender_exe, step02_female, step02_male):
               "(NOT_APPLICABLE。無言スキップではない)")
         return step02_female, step02_male, {}
 
-    atlas_dir = core.job_subdir(job, "build", "atlas")
     xf_json = os.path.join(atlas_dir, "slot_transform.json")
     with open(xf_json, "w", encoding="utf-8") as f:
         json.dump(slot_xf, f)
-
-    # research\ue_exit\dump_avatar_mesh.py(無改変・書き込み許可対象外)は
-    # avatar_meta_pathの既定値を「blend_pathと同じディレクトリのavatar_meta.json」
-    # としてハードコードしている。焼き込み後のblendはconverted\ではなく
-    # build\atlas\に置くため、同ディレクトリへavatar_meta.jsonを複製して
-    # そのデフォルト解決を満たす(dump_avatar_mesh.py自体は無改変のまま)。
-    src_meta = os.path.join(job["job_dir"], "converted", "avatar_meta.json")
-    shutil.copy(src_meta, os.path.join(atlas_dir, "avatar_meta.json"))
 
     out_blend = {}
     reports = {}
@@ -438,24 +452,10 @@ def apply_atlas_uv_bake(job, slot_xf, blender_exe, step02_female, step02_male):
         if tiling_slots:
             print(f"[{TAG}][WARN] {gender}: タイリングUV検出によりアトラス対象から"
                   f"除外(見た目崩れを許容): {tiling_slots}")
-        # 2026-07-26追加(オーナー裁定): 面がUVタイル境界をまたいでいて整数
-        # シフトでは[0,1]に収めきれなかったスロット(vp_atlas_uvbake.py Pass2、
-        # excluded_reason=="overshoot")。閾値を緩めて通すのではなく、タイリング
-        # 除外と同じ思想でアトラス対象から除外して完走させ、エンドユーザーへ
-        # 警告する。ログだけでなくGUI(app\DiveToPalworld.cs)が拾える
-        # ##AVATAR_WARNING## マーカーも出す(ログ欄に流れるだけでは見落とされる
-        # ため、完了ダイアログで明示提示する)。
-        overshoot_excluded = {k: v for k, v in report.items()
-                               if v.get("excluded_reason") == "overshoot"}
-        if overshoot_excluded:
-            detail = ", ".join(
-                f"{k}(overshoot={v.get('overshoot_after_shift', 0):.3f})"
-                for k, v in overshoot_excluded.items())
-            print(f"[{TAG}][WARN] {gender}: UVタイル境界をまたぐ面によりアトラス"
-                  f"対象から除外(見た目崩れを許容): {detail}")
-            print("##AVATAR_WARNING## このアバターは特殊なUV構造をしているので"
-                  "正しく表示されない可能性があります"
-                  f"(該当マテリアル: {gender} {detail})")
+        repeated = [k for k, v in report.items() if v.get("repeat_window")]
+        if repeated:
+            print(f"[{TAG}] {gender}: UV境界をまたぐ模様をセル内に繰り返して合成 "
+                  f"({', '.join(repeated)})")
         # U50-single(受入ゲート): 焼き込み後のUVが意図したセルの外へ出ていたら
         # ビルドを止める。2026-07-25の実機NG(行方向のセル取り違え、
         # vp_atlas.to_blender_transform のdocstring参照)はこれで捕まる。
@@ -470,7 +470,6 @@ def apply_atlas_uv_bake(job, slot_xf, blender_exe, step02_female, step02_male):
                 f"{detail}\n  レポート: {report_json}")
         out_blend[gender] = blend_out
         reports[gender] = report
-        _render_atlas_visual_check(job, gender, blend_out, blender_exe, atlas_dir)
     return out_blend["female"], out_blend["male"], reports
 
 
@@ -770,6 +769,11 @@ def main():
         print("##D2P_STOP_BEFORE_NOUE## OK")
         return
     assets = resolve_noue_assets(job)
+    # A failed full conversion may have replaced only part of the reusable files.
+    incomplete = os.path.join(job_dir, "build", ".noue-incomplete")
+    os.makedirs(os.path.dirname(incomplete), exist_ok=True)
+    with open(incomplete, "w"):
+        pass
     if not os.path.exists(assets["template"]):
         die(f"noueテンプレートが無い(ライブ抽出/開発機フォールバック: "
             f"{DEV_BUILD_DIR}): {assets['template']}")
@@ -792,14 +796,16 @@ def main():
     if not os.path.exists(blender_exe):
         die(f"Blenderが無い: {blender_exe}")
 
-    # U16: マテリアルアトラス化。tex解決(画像合成)→アトラス使用時のみ
-    # Blender headlessでUV焼き込み(step02_{female,male}.blendの新版を作る。
-    # 元ファイルは無改変)。slot_xfが空(distinctテクスチャ<=1のラベルのみ)
-    # ならapply_atlas_uv_bakeはBlenderを起動せず元のパスをそのまま返す
-    # (G4無退行)
-    tex, slot_xf, tex_alpha_mask = resolve_textures(job, meta)
-    step02_female, step02_male, _atlas_reports = apply_atlas_uv_bake(
+    # 先に男女のUVを確認し、同じ繰り返し範囲で共有アトラスを1回だけ合成する。
+    plan, skipped_non_png = vp_atlas.plan_avatar(meta)
+    slot_xf = vp_atlas.slot_transforms(plan)
+    step02_female, step02_male, reports = apply_atlas_uv_bake(
         job, slot_xf, blender_exe, step02_female, step02_male)
+    tex, tex_alpha_mask = resolve_textures(job, plan, skipped_non_png, reports)
+    if slot_xf:
+        atlas_dir = core.job_subdir(job, "build", "atlas")
+        for gender, blend in (("female", step02_female), ("male", step02_male)):
+            _render_atlas_visual_check(job, gender, blend, blender_exe, atlas_dir)
 
     mat_override_dir = prepare_material_overrides(job, meta, assets["variants"])
 
@@ -906,12 +912,16 @@ def main():
     # 「差分が shadow_lift / unlit だけなら中間成果は再利用してよい」と判定する
     # (mtime だけで見ると影の濃さを1文字変えただけで停止してしまうため)。
     try:
-        with open(os.path.join(out_dir, "job_snapshot.json"), "w",
-                  encoding="utf-8") as f:
-            json.dump({k: v for k, v in job.items() if k != "job_dir"},
-                      f, ensure_ascii=False, indent=2, sort_keys=True, default=str)
-    except Exception as e:  # 控えの失敗でビルドを落とさない(fast_repackはmtimeへ退避する)
-        print(f"[{TAG}][WARN] job_snapshot.json を書けなかった: {e}")
+        snapshot = {k: v for k, v in job.items() if k != "job_dir"}
+        snapshot["_repack_inputs"] = repack_inputs(job, assets["template"])
+        snapshot["_built_head_sway"] = outfit_sway.built_head_sway(job)
+        path = os.path.join(out_dir, "job_snapshot.json")
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(snapshot, f, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+        os.replace(path + ".tmp", path)
+        os.remove(incomplete)
+    except Exception as e:
+        die(f"変換設定を保存できません。再度フル変換を実行してください: {e}")
 
     print(f"[{TAG}] done: {out_pak}")
 

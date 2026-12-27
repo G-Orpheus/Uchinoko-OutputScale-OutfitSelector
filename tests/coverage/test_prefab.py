@@ -35,6 +35,10 @@ VRM / FBX 検体は「ファイル → convert.ps1 → pak」の1段だが、pre
 ------------------------------------------------------------------------
 """
 import os
+from pathlib import Path
+import subprocess
+
+import fork_assets
 
 import pytest
 
@@ -52,7 +56,7 @@ def pytest_generate_tests(metafunc):
 # 静的検査(Unity 不要 = 既定モードでも走る)
 # ---------------------------------------------------------------------------
 
-def test_prefab_specimen_inventory(prefab_specimen, gate):
+def test_prefab_specimen_inventory(prefab_specimen, gate, require_specimen):
     """prefab 検体が実在し、Unity プロジェクトが逆算できること。
 
     `export_from_unity.ps1` は prefab から `Assets` の親を遡ってプロジェクトを
@@ -60,6 +64,7 @@ def test_prefab_specimen_inventory(prefab_specimen, gate):
     **Unity を起動する前に**ここで落とす。
     """
     spec = matrix.PREFAB_SPECIMENS[prefab_specimen]
+    require_specimen(spec["path"], prefab_specimen)
     path = spec["path"]
     exists = os.path.isfile(path)
     proj = matrix.prefab_unity_project(path) if exists else None
@@ -72,6 +77,10 @@ def test_prefab_specimen_inventory(prefab_specimen, gate):
                     ver = line.split(":", 1)[1].strip()
                     break
     ok = bool(exists and proj and ver)
+    if matrix.SUITE == "fork":
+        name = matrix.FORK_CASES[spec["scenario"]]
+        model = Path(matrix.FORK_DIR) / "models" / ("Red" if name == "Red" else "Blue")
+        fork_assets.check_project(Path(path), name, model)
     gate(probes._gate("PASS" if ok else "FAIL", "prefab_specimen_exists",
                       path=path, exists=exists, unity_project=proj,
                       editor_version=ver, why=spec["why"],
@@ -81,7 +90,7 @@ def test_prefab_specimen_inventory(prefab_specimen, gate):
          case=prefab_specimen, axis="入力形式:prefab")
 
 
-def test_prefab_project_has_ma(prefab_specimen, gate):
+def test_prefab_project_has_ma(prefab_specimen, gate, require_specimen):
     r"""検体の Unity プロジェクトに MA(と NDMF)が導入されていること。
 
     NDMF が無いと `DiveToPalworldExporter.BakeNdmf` は例外を投げず
@@ -90,6 +99,7 @@ def test_prefab_project_has_ma(prefab_specimen, gate):
     そのすり抜けを起こしうる構成かどうかを、起動前に静的に見る。
     """
     spec = matrix.PREFAB_SPECIMENS[prefab_specimen]
+    require_specimen(spec["path"], prefab_specimen)
     proj = matrix.prefab_unity_project(spec["path"])
     if not proj:
         pytest.skip("Unity プロジェクトが解決できない(inventory 側で FAIL 済み)")
@@ -97,102 +107,112 @@ def test_prefab_project_has_ma(prefab_specimen, gate):
     installed = sorted(os.listdir(pkg_dir)) if os.path.isdir(pkg_dir) else []
     need = ["nadena.dev.modular-avatar", "nadena.dev.ndmf"]
     missing = [n for n in need if n not in installed]
+    if matrix.SUITE == "fork" and not missing:
+        fork_assets.check_packages(Path(proj), Path(matrix.FORK_DIR) / "downloads")
     gate(probes._gate("PASS" if not missing else "FAIL", "prefab_project_has_ma",
                       unity_project=proj, missing=missing,
                       installed=[p for p in installed if not p.endswith(".json")],
                       expects_bake=spec.get("ma_expected", True)),
-         case=prefab_specimen, axis="MA(Modular Avatar)対応")
+         case=prefab_specimen, axis="Unityパッケージの静的検査")
 
 
 def test_prefab_name_collision(gate):
-    r"""**同名 prefab は同じ出力先・同じ作業域を指す**(責任者指定の試験)。
+    """Use two different inputs with the same filename and keep fixtures isolated."""
+    pair = [s["path"] for s in matrix.PREFAB_SPECIMENS.values() if s.get("collision_group")]
+    assert len(pair) == 2 and len(set(map(os.path.basename, pair))) == 1
+    assert len(set(map(os.path.abspath, pair))) == 2
+    if matrix.SUITE == "fork" and all(os.path.isfile(p) for p in pair):
+        assert len({fork_assets.digest(p) for p in pair}) == 2
+        assert len({fork_assets.digest(Path(p).with_suffix(".fbx")) for p in pair}) == 2
 
-    `C:\UnityP\Agyo\Assets\flatVer2.prefab` と
-    `C:\UnityP\Jinbe\Assets\flatVer2.prefab` は**別物**(1.5MB と 190KB)。
-    しかし出力先を決めているのは**ファイル名だけ**:
-
-      * `export_from_unity.ps1:79-80` … `work\<prefab名>_export`
-      * `app\DiveToPalworld.cs:982`   … 同じ規則で GUI も組み立てる
-
-    したがって素直に2体続けて輸出すると、後の1体が前の1体を上書きする。
-    **さらに悪いことに、その衝突先 `work\flatVer2_export` は既存検体
-    `fbx_flat_ma` の実体そのもの**(matrix.FLAT_EXPORT_DIR)であり、
-    検査が検体を壊す形になる。
-
-    このテストは「衝突しないこと」を要求しない(実装がそうなっていないため)。
-    要求するのは **衝突の事実が記録に残ること**と、
-    **本スイートがその既定を使っていないこと**の2点。
-    """
-    findings = collision_findings()
-
-    # **本スイートが既定の出力先を使っていないこと**が合否。
-    # 「衝突しないこと」を合否にはしない(実装は衝突する。既知の欠陥として
-    # test_prefab_collision_is_declared が毎回申告する)。
-    # ここで見るのは、検査が検体を壊さない構造になっているか。
-    uses_default = os.path.normcase(probes.EXPORTS_DIR).startswith(
-        os.path.normcase(os.path.join(matrix.REPO_ROOT, "work", "u53_cov")))
-    clobbers = os.path.normcase(probes.EXPORTS_DIR) == os.path.normcase(
-        matrix.FLAT_EXPORT_DIR)
-    gate(probes._gate("PASS" if (uses_default and not clobbers) else "FAIL",
+    suite = Path(probes.EXPORTS_DIR).resolve()
+    legacy = Path(matrix.FLAT_EXPORT_DIR).resolve()
+    defaults = [Path(matrix.prefab_default_export_dir(p)).resolve() for p in pair]
+    isolated = ((Path(matrix.REPO_ROOT) / "work" / "u53_cov").resolve() in suite.parents
+                and all(suite != p and suite not in p.parents and p not in suite.parents
+                        for p in defaults + [legacy]))
+    gate(probes._gate("PASS" if isolated and legacy not in defaults else "FAIL",
                       "prefab_export_isolated_from_default",
-                      suite_export_dir=probes.EXPORTS_DIR,
-                      default_would_be=[matrix.prefab_default_export_dir(s["path"])
-                                        for s in matrix.PREFAB_SPECIMENS.values()],
-                      existing_specimen_dir=matrix.FLAT_EXPORT_DIR,
-                      collisions=findings,
-                      note=("本スイートは -Out を明示してケース別ディレクトリへ出す。"
-                            "既定に任せると同名 prefab 同士が衝突し、かつ既存検体 "
-                            "work\\flatVer2_export を上書きする")),
+                      suite_export_dir=str(suite), default_would_be=list(map(str, defaults)),
+                      existing_specimen_dir=str(legacy)),
          case="prefab_collision", axis="入力形式:prefab(同名衝突)")
 
 
-def collision_findings():
-    r"""検体表のうち、既定の `-Out` が衝突する組み合わせを算出する。
-
-    テストの実行順に依存しないよう、状態を持たず毎回数え直す。
-    """
-    groups = {}
-    for name, spec in matrix.PREFAB_SPECIMENS.items():
-        g = spec.get("collision_group")
-        if g:
-            groups.setdefault(g, []).append((name, spec["path"]))
-
-    findings = []
-    for g, members in groups.items():
-        paths = dict(members)
-        outs = {}
-        for name, path in members:
-            outs.setdefault(matrix.prefab_default_export_dir(path), []).append(name)
-        for out_dir, names in outs.items():
-            if len(names) > 1:
-                findings.append({
-                    "group": g, "shared_default_out": out_dir, "specimens": names,
-                    "sizes": {n: (os.path.getsize(paths[n])
-                                  if os.path.isfile(paths[n]) else None)
-                              for n in names},
-                    "also_clobbers_existing_specimen":
-                        os.path.normcase(out_dir) == os.path.normcase(
-                            matrix.FLAT_EXPORT_DIR),
-                })
-    return findings
+def test_prefab_collision_is_declared(gate):
+    """A shared default export folder is now a failure."""
+    outputs = {key: matrix.prefab_default_export_dir(spec["path"])
+               for key, spec in matrix.PREFAB_SPECIMENS.items()}
+    unique = len({os.path.normcase(p) for p in outputs.values()}) == len(outputs)
+    gate(probes._gate("PASS" if unique else "FAIL", "prefab_default_out_collides",
+                      outputs=outputs), case="prefab_collision", axis="入力形式:prefab(同名衝突)")
 
 
-def test_prefab_collision_is_declared(recorder):
-    """同名衝突の実在を、実行のたびに明示的に申告する。
+def test_prefab_export_folder_matches_gui_and_cli(tmp_path):
+    """Check the real output paths without starting Unity or touching user projects."""
+    csc = Path(os.environ.get("WINDIR", "")) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    if os.name != "nt" or not csc.is_file():
+        pytest.skip("Requires Windows PowerShell and the .NET Framework C# compiler")
+    root = Path(matrix.REPO_ROOT)
+    runner = tmp_path / "Probe.cs"
+    runner.write_text("""
+using System;
+using System.IO;
+using System.Text;
+using System.Runtime.Serialization;
+namespace DiveToPalworld
+{
+    public partial class MainForm
+    {
+        public static void Probe(string[] args)
+        {
+            var form = (MainForm)FormatterServices.GetUninitializedObject(typeof(MainForm));
+            form.workRoot = args[0];
+            foreach (string path in new[] { args[1], args[2], args[1], args[2] })
+            {
+                string dir = PrefabExportFolder(form.workRoot, path);
+                string fbx = Path.Combine(dir, "Pilot.fbx");
+                string job = Path.Combine(form.workRoot, form.AvatarWorkName(fbx));
+                Directory.CreateDirectory(job);
+                File.WriteAllText(Path.Combine(job, "job.json"),
+                    "{\\"vrm_path\\":\\"" + form.J(fbx) + "\\"}");
+                Console.WriteLine(Path.GetFileName(dir) + "/" + Path.GetFileName(job));
+            }
+        }
+    }
+    class ProbeProgram { static void Main(string[] args) { MainForm.Probe(args); } }
+}
+""", encoding="utf-8")
+    exe = tmp_path / "Probe.exe"
+    subprocess.run([str(csc), "/nologo", "/codepage:65001", "/out:" + str(exe),
+                    "/main:DiveToPalworld.ProbeProgram", "/r:System.Drawing.dll",
+                    "/r:System.Windows.Forms.dll", str(root / "app/DiveToPalworld.cs"), str(runner)],
+                   cwd=tmp_path, check=True, timeout=40)
+    pair = [tmp_path / p / "Pilot.prefab" for p in ("青 [A]", "赤 B")]
+    for path in pair:
+        path.parent.mkdir()
+        path.touch()
+    workspace = tmp_path / "temporary work"
+    result = subprocess.check_output([str(exe), str(workspace), *map(str, pair)],
+                                     cwd=tmp_path, timeout=30).decode("ascii").splitlines()
+    assert len(result) == 4 and result[:2] == result[2:]
+    dirs, jobs = zip(*(line.split("/") for line in result[:2]))
+    assert len(set(dirs)) == len(set(jobs)) == 2
 
-    「衝突する実装のままである」ことを毎回目に入れるための記録であって、
-    合否ではない(直ったら findings が空になり、この行は PASS へ変わる)。
-    """
-    findings = collision_findings()
-    recorder.record(probes._gate(
-        "SKIP" if findings else "PASS",
-        "prefab_default_out_collides",
-        findings=findings,
-        note=("既定の出力先(work\\<prefab名>_export)は prefab のファイル名だけで"
-              "決まるため、別プロジェクトの同名 prefab が同じ場所へ出る。"
-              "GUI(DiveToPalworld.cs:982)も同じ規則。**未修正**"
-              if findings else "衝突する組み合わせが検体表に無い")),
-        case="prefab_collision", axis="入力形式:prefab(同名衝突)")
+    def resolve(path, *options):
+        script = root / "pipeline/cli/export_from_unity.ps1"
+        output = subprocess.check_output(["powershell.exe", "-NoProfile", "-ExecutionPolicy",
+                                          "Bypass", "-File", str(script), "-Prefab", str(path),
+                                          "-ResolveOutOnly", *options], cwd=tmp_path, timeout=30)
+        folder, = [s.split("=", 1)[1] for s in output.decode("utf-8").splitlines()
+                   if s.startswith("D2P_OUT=")]
+        return Path(folder)
+
+    for path, folder in zip(pair, dirs):
+        expected = Path(matrix.prefab_default_export_dir(path))
+        assert resolve(path) == expected == root / "work" / folder
+    explicit = tmp_path / "custom [folder]"
+    assert resolve(pair[0], "-Out", str(explicit)) == explicit
+    assert not explicit.exists()
 
 
 def test_prefab_path_wiring(gate):
@@ -274,6 +294,9 @@ def test_prefab_end_to_end(prefab_specimen, unity_export, build, allow_convert,
     # 既知の限界: prefab_flatver2_agyo のような bindポーズ自体のズレは
     # パッキング前後で同じように壊れるため、このゲートでは検出できない。
     job_dir = os.path.dirname(res.job_path)
+    if matrix.SUITE == "fork":
+        import fork_assets
+        fork_assets.check_pilot_arms(job_dir)
     blender_exe = (res.job_dict or {}).get("paths", {}).get("blender_exe")
     gate(probes.gate_atlas_patch_ncc("atlas_patch_ncc", job_dir, blender_exe),
          case=case, axis="入力形式:prefab")
@@ -281,14 +304,10 @@ def test_prefab_end_to_end(prefab_specimen, unity_export, build, allow_convert,
 
 @pytest.mark.unity
 @pytest.mark.slow
-def test_same_name_prefabs_produce_different_paks(build, allow_convert, gate):
+def test_same_name_prefabs_produce_different_paks(build, allow_convert, gate, unity_export):
     r"""**同名 prefab 2体が、本当に別物として最後まで通ること。**
 
-    Agyo / Jinbe の `flatVer2.prefab` は名前だけ同じで中身は別。
-    どこか1箇所でもファイル名を鍵にしてキャッシュ・共有していれば、
-    2つの pak が同一になる(= 片方が他方に化ける)。
-    `test_prefab_name_collision` が静的に示した危険が、
-    **本スイートの独立化で実際に回避できているか**の実測版。
+    同名の別モデルを個別に変換し、最終的なPAKでの取り違えを検出する。
 
     前段の輸出・変換は `test_prefab_end_to_end` が済ませているので、
     ここはキャッシュされたビルド結果を突き合わせるだけ(追加の Unity 起動なし)。
@@ -296,28 +315,26 @@ def test_same_name_prefabs_produce_different_paks(build, allow_convert, gate):
     import hashlib
 
     group = [n for n, s in matrix.PREFAB_SPECIMENS.items()
-             if s.get("collision_group") == "flatVer2"]
-    if len(group) < 2:
-        pytest.skip("同名グループが2体そろっていない")
+             if s.get("collision_group")]
+    assert len(group) == 2, "同名グループが2体そろっていない"
 
     paks = {}
     for name in group:
         case = name   # 検体キーがそのままケース名(end_to_end 側と一致させること)
-        out_dir = os.path.join(probes.EXPORTS_DIR, case)
-        if not os.path.isdir(out_dir):
-            pytest.skip("輸出物が無い({})。--allow-unity 付きで先に "
-                        "test_prefab_end_to_end を通すこと".format(out_dir))
+        rc, _, log, out_dir = unity_export(case, name)
+        assert rc == 0 and probes.gate_ma_bake_executed("bake", log).status == "PASS"
         fbx = sorted(f for f in os.listdir(out_dir) if f.lower().endswith(".fbx"))
-        if not fbx:
-            pytest.skip("FBX が無い: {}".format(out_dir))
+        assert len(fbx) == 1, fbx
         res = build(case, name, allow_convert=allow_convert,
                     path_override=os.path.join(out_dir, fbx[0]),
                     humanoid_override=os.path.join(out_dir, "humanoid.json"))
-        if not (res.pak_path and os.path.isfile(res.pak_path)):
-            pytest.skip("pak が無い({})。先に end_to_end が通ること".format(case))
+        assert res.exit_code == 0 and res.pak_path and os.path.isfile(res.pak_path)
         with open(res.pak_path, "rb") as f:
             paks[name] = (hashlib.sha1(f.read()).hexdigest(), res.pak_path)
 
+    if matrix.SUITE == "fork":
+        gate(probes.distinct_base_textures({k: p[1] for k, p in paks.items()}),
+             case="prefab_collision", axis="入力形式:prefab(同名衝突)")
     digests = {v[0] for v in paks.values()}
     gate(probes._gate("PASS" if len(digests) == len(paks) else "FAIL",
                       "same_name_prefabs_are_distinct",

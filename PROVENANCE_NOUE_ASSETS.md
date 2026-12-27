@@ -124,3 +124,19 @@ real game assets, rather than passing everything indiscriminately.
 Both the regeneration check and the structural analysis are covered by the automated
 regression test `tests/test_noue_asset_provenance.py`. That test is also included only
 in the separate source/development ZIP, not in the general-user release ZIP.
+
+## v2.2.13.2 — 物理揺れの試験対応
+
+[pandrabox/Uchinoko v2.13.0](https://github.com/pandrabox/Uchinoko/releases/tag/v2.13.0) の配布物（ZIP SHA-256 `6c941a3acc41dc3f0d47c50b4cbb3c301ee28729f3310b297531ba2fbc7837fc`）を参照。Copyright (c) 2026 pandrabox、MIT。ライセンス全文はルートの LICENSE に収録。
+
+- `pipeline/py/sway_abp_templates/` は元作者が独自生成したアニメーションブループリント20組と構造定義。由来と生成手順は同ディレクトリの原文READMEを参照。そこに記載された開発用UEプロジェクトは本フォークには含まれません。
+- `sway_abp_patcher.py`、`vp_refskel_extend.py` の装備メッシュ拡張処理、`sway_abp_build.py` の標準設定を利用。装備選択とボーンの割り当てはこのフォーク用に実装。
+- 追加衣装、頭装備および骨の親子関係は利用者のインストールから変換時に読み取ります。ゲーム本体の共有骨格は配布物にも出力PAKにも含めません。
+
+## v2.2.13.3 — ボス衣装の揺れ
+
+`boss_sway.py` は上記の自作テンプレートのうち `ABP_M_OldCloth001_Implimentation` を基に、ボス用のパッケージ名とクラスを変換時に生成します。ボス用にゲームから取得したアニメーションは同梱しません。片側の揺れだけを有効にした場合、利用者のゲームから読み取った装備テーブルの対象側を参照変更したコピーが、その利用者の出力PAKに含まれます。ツール配布ZIPにゲームの装備テーブルは含めません。
+
+## v2.2.13.4 — 自分専用の試験モード
+
+`pipeline/ue4ss/UchinokoLocal.lua` は本フォークのスクリプトです。適用時に変換済みの衣装と揺れ用資産を専用パスへ移し、個別素材と一緒に再梱包します。UE4SS本体、ゲーム資産、アバターおよび生成済みPAKは配布物に含めません。

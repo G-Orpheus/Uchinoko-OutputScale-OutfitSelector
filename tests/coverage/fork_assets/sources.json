@@ -1,0 +1,51 @@
+{
+  "vrm": {
+    "vrm_kate": {
+      "file": "collected/100Avatars_038_Kate.vrm",
+      "sha256": "d857bca56a26730b4f78872ffa322d11b6f427580e3224d1b1cd43368b50f9de",
+      "url": "https://raw.githubusercontent.com/PolygonalMind/100Avatars/ff07c2ad0017819c4e5366656ee1e5bcc4029bd4/100Avatars_038/100Avatars_038_Kate.vrm"
+    },
+    "vrm_robothead": {
+      "file": "collected/100Avatars_017_Voxel_Robothead.vrm",
+      "sha256": "c0b3da64ca4b8f75a067909385c012764a4b78d1c95d88c495b0f2a2cd55e05a",
+      "url": "https://raw.githubusercontent.com/PolygonalMind/100Avatars/ff07c2ad0017819c4e5366656ee1e5bcc4029bd4/100Avatars_017/100Avatars_017_Voxel/017_Robothead.vrm"
+    },
+    "vrm_alicia051": {
+      "file": "AliciaSolid_vrm-0.51.vrm",
+      "sha256": "237bb02efadf8c13a114af91dd8e860173081457dee87017e51011c448d05dc2",
+      "url": "https://raw.githubusercontent.com/vrm-c/UniVRM/0c9d3359e661af860938ec250eec79a0ac92df46/Tests/Models/Alicia_vrm-0.51/AliciaSolid_vrm-0.51.vrm"
+    },
+    "vrm_no_texture": {
+      "file": "collected/EmissionMigration_v0.107.0.vrm",
+      "sha256": "6c0b6e3ee314ad2c2b45d1b7dfa2e79f0e1403cbd013bd2729ba3e3b44374054",
+      "url": "https://raw.githubusercontent.com/vrm-c/UniVRM/0c9d3359e661af860938ec250eec79a0ac92df46/Tests/Models/Materials/EmissionMigration_v0.107.0.vrm"
+    },
+    "vrm_sample_b": {
+      "file": "collected/AvatarSample_B.vrm",
+      "sha256": "4a271bd3b5a3d19e054fd113ee154635b72e7141f4a8ccbcdba3c7f9cea6ee8d",
+      "url": "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/stable/AvatarSample_B.vrm"
+    },
+    "vrm_seed": {
+      "file": "Seed-san.vrm",
+      "sha256": "624d0d554bc205bbdc33e22a68a2c3c20edebb3e573011ead8878a65e5329b23",
+      "url": "https://raw.githubusercontent.com/vrm-c/vrm-specification/94e82dd346fa6cf0337c4421728640e5252dd38e/samples/Seed-san/vrm/Seed-san.vrm"
+    },
+    "vrm_vita": {
+      "file": "VitaVRM1.0.vrm",
+      "sha256": "f4b03bd8a9c2a3675a0b3c8e6844d0530a91923735f03ceac604c233dae58b60",
+      "url": "https://raw.githubusercontent.com/1048Toppy-jpg/mixed-presence/caa66c0518ca6b61bdf81d9140c0aea85a43dbe8/unity-client/Assets/VRM/Vita%20vrm1.0/Vita.vrm"
+    }
+  },
+  "packages": {
+    "nadena.dev.modular-avatar": {
+      "url": "https://github.com/bdunderscore/modular-avatar/releases/download/1.20.1/nadena.dev.modular-avatar-1.20.1.zip",
+      "file": "nadena.dev.modular-avatar-1.20.1.zip",
+      "sha256": "ea6610f7599ee9a6466effa35c99acf6519e96af045c2afc7eee9e220e287732"
+    },
+    "nadena.dev.ndmf": {
+      "url": "https://github.com/bdunderscore/ndmf/releases/download/1.15.4/nadena.dev.ndmf-1.15.4.zip",
+      "file": "nadena.dev.ndmf-1.15.4.zip",
+      "sha256": "fcb6c4c4a7ab9730e10906caebd7b91df81311e4da5939be9983a15aa41ee521"
+    }
+  }
+}

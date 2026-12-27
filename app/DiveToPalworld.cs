@@ -50,6 +50,112 @@ namespace DiveToPalworld
             { "BtnBlenderRetry", new[] { "Blenderを再取得", "Retry Blender Setup", "Blender 다시 받기", "重新取得 Blender", "重新获取 Blender" } },
             { "TipBlenderRetry", new[] { "Blenderの初回セットアップをもう一度試みます", "Retries the first-time Blender setup", "Blender 초기 설정을 다시 시도합니다", "重新嘗試 Blender 的首次設定", "重新尝试 Blender 的首次设置" } },
             { "LabelKodawari", new[] { "こだわり設定", "Advanced Settings", "세부 설정", "進階設定", "高级设置" } },
+            // Palworld 1.1.1 equipment rows and item names. Keys use exact mesh variants.
+            { "OutfitFemale", new[] { "女性用", "Female", "여성용", "女性用", "女性用" } },
+            { "OutfitMale", new[] { "男性用", "Male", "남성용", "男性用", "男性用" } },
+            { "Outfit.Ancient001", new[] { "エンシェントアーマー", "Ancient Armor", "고대 갑옷", "遠古盔甲", "远古盔甲" } },
+            { "Outfit.Ancient001_v02", new[] { "耐熱エンシェントアーマー", "Heat Resistant Ancient Armor", "내열 고대 갑옷", "耐熱遠古盔甲", "耐热远古盔甲" } },
+            { "Outfit.Ancient001_v03", new[] { "耐寒エンシェントアーマー", "Cold Resistant Ancient Armor", "내한 고대 갑옷", "耐寒遠古盔甲", "耐寒远古盔甲" } },
+            { "Outfit.Ancient001_v04", new[] { "軽量エンシェントアーマー", "Lightweight Ancient Armor", "경량 고대 갑옷", "輕便遠古盔甲", "轻便远古盔甲" } },
+            { "Outfit.Bronze001", new[] { "金属アーマー", "Metal Armor", "금속 갑옷", "金屬盔甲", "金属盔甲" } },
+            { "Outfit.Bronze001_v02", new[] { "耐熱金属アーマー", "Heat Resistant Metal Armor", "내열 금속 갑옷", "耐熱金屬盔甲", "耐热金属盔甲" } },
+            { "Outfit.Bronze001_v03", new[] { "耐寒金属アーマー", "Cold Resistant Metal Armor", "내한 금속 갑옷", "耐寒金屬盔甲", "耐寒金属盔甲" } },
+            { "Outfit.Cloth001", new[] { "布の服", "Cloth Outfit", "천 옷", "布衣", "布衣服" } },
+            { "Outfit.Cloth001_v02", new[] { "熱帯地の民族服", "Tropical Outfit", "열대 지방 민속 의상", "熱帶地區民族服裝", "热带地区民族服饰" } },
+            { "Outfit.Cloth001_v03", new[] { "寒冷地の民族服", "Tundra Outfit", "한랭 지방 민속 의상", "寒冷地區民族服裝", "寒冷地区民族服饰" } },
+            { "Outfit.DesertBoss001", new[] { "マーカスのなりきり衣装", "Marcus Outfit", "마커스 흉내 의상", "馬庫斯的服裝", "马库斯的服装" } },
+            { "Outfit.ElectricBoss001", new[] { "アクセルのなりきり衣装", "Axel Outfit", "액슬 흉내 의상", "阿克塞爾的服裝", "阿克塞尔的服装" } },
+            { "Outfit.ForestBoss001", new[] { "リリィのなりきり衣装", "Lily Outfit", "릴리 흉내 의상", "莉莉的服裝", "莉莉的服装" } },
+            { "Outfit.GrassBoss001", new[] { "ゾーイのなりきり衣装", "Zoe Outfit", "조이 흉내 의상", "佐伊的服裝", "佐伊的服装" } },
+            { "Outfit.Hunter001", new[] { "毛皮アーマー", "Pelt Armor", "가죽 갑옷", "毛皮盔甲", "毛皮盔甲" } },
+            { "Outfit.Hunter001_v02", new[] { "耐熱毛皮アーマー", "Heat Resistant Pelt Armor", "내열 모피 갑옷", "耐熱毛皮盔甲", "耐热毛皮盔甲" } },
+            { "Outfit.Hunter001_v03", new[] { "耐寒毛皮アーマー", "Cold Resistant Pelt Armor", "내한 모피 갑옷", "耐寒毛皮盔甲", "耐寒毛皮盔甲" } },
+            { "Outfit.Iron001", new[] { "精錬金属アーマー", "Refined Metal Armor", "제련 금속 갑옷", "精煉金屬盔甲", "精炼金属盔甲" } },
+            { "Outfit.Iron001_v02", new[] { "耐熱精錬金属アーマー", "Heat Resistant Refined Metal Armor", "내열 제련 금속 갑옷", "耐熱精煉金屬盔甲", "耐热精炼金属盔甲" } },
+            { "Outfit.Iron001_v03", new[] { "耐寒精錬金属アーマー", "Cold Resistant Refined Metal Armor", "내한 제련 금속 갑옷", "耐寒精煉金屬盔甲", "耐寒精炼金属盔甲" } },
+            { "Outfit.Kigurumi001", new[] { "なりきりンダコアラアーマー", "Depresso Armor", "뚱코알라 흉내 갑옷", "瞅什魔玩偶裝", "瞅什魔玩偶装" } },
+            { "Outfit.OldCloth001", new[] { "初期服（胴防具なし）", "Default clothes (no armor)", "기본 복장 (갑옷 없음)", "初始服裝（未裝備盔甲）", "初始服装（未装备盔甲）" } },
+            { "Outfit.Plastic001_v01", new[] { "プラスチールアーマー", "Plasteel Armor", "플라스틸 갑옷", "塑鋼盔甲", "塑钢盔甲" } },
+            { "Outfit.Plastic001_v02", new[] { "耐熱プラスチールアーマー", "Heat Resistant Plasteel Armor", "내열 플라스틸 갑옷", "耐熱塑鋼盔甲", "耐热塑钢盔甲" } },
+            { "Outfit.Plastic001_v03", new[] { "耐寒プラスチールアーマー", "Cold Resistant Plasteel Armor", "내한 플라스틸 갑옷", "耐寒塑鋼盔甲", "耐寒塑钢盔甲" } },
+            { "Outfit.Plastic001_v04", new[] { "軽量プラスチールアーマー", "Lightweight Plasteel Armor", "경량 플라스틸 갑옷", "輕便塑鋼盔甲", "轻便塑钢盔甲" } },
+            { "Outfit.Plastic002_v01", new[] { "ヘクソライトアーマー", "Hexolite Armor", "헥소라이트 갑옷", "六稜晶盔甲", "六棱晶盔甲" } },
+            { "Outfit.Plastic002_v02", new[] { "耐熱ヘクソライトアーマー", "Heat Resistant Hexolite Armor", "내열 헥소라이트 갑옷", "耐熱六稜晶盔甲", "耐热六棱晶盔甲" } },
+            { "Outfit.Plastic002_v03", new[] { "耐寒ヘクソライトアーマー", "Cold Resistant Hexolite Armor", "내한 헥소라이트 갑옷", "耐寒六稜晶盔甲", "耐寒六棱晶盔甲" } },
+            { "Outfit.Plastic002_v04", new[] { "軽量ヘクソライトアーマー", "Lightweight Hexolite Armor", "경량 헥소라이트 갑옷", "輕便六稜晶盔甲", "轻便六棱晶盔甲" } },
+            { "Outfit.Platinum001", new[] { "パルメタルアーマー", "Pal Metal Armor", "팰 금속 갑옷", "帕魯金屬盔甲", "帕鲁金属盔甲" } },
+            { "Outfit.Platinum001_v02", new[] { "耐熱パルメタルアーマー", "Heat Resistant Pal Metal Armor", "내열 팰 금속 갑옷", "耐熱帕魯金屬盔甲", "耐热帕鲁金属盔甲" } },
+            { "Outfit.Platinum001_v03", new[] { "耐寒パルメタルアーマー", "Cold Resistant Pal Metal Armor", "내한 팰 금속 갑옷", "耐寒帕魯金屬盔甲", "耐寒帕鲁金属盔甲" } },
+            { "Outfit.SakurajimaBoss001", new[] { "サヤのなりきり衣装", "Saya Outfit", "사야 흉내 의상", "紗夜的服裝", "纱夜的服装" } },
+            { "Outfit.SnowBoss001", new[] { "ヴィクターのなりきり衣装", "Victor Outfit", "빅터 흉내 의상", "維克托的服裝", "维克托的服装" } },
+            { "Outfit.SorajimaBoss001", new[] { "アウリのなりきり衣装", "Auri Outfit", "아우리 흉내 의상", "蒼璃的服裝", "苍璃的服装" } },
+            { "Outfit.VikingBoss001", new[] { "ビョルンのなりきり衣装", "Bjorn Outfit", "비에른 흉내 의상", "比約恩的服裝", "比约恩的服装" } },
+            { "Outfit.WorldTreeBoss001", new[] { "ゼナーラのなりきり衣装", "Zenara Outfit", "제날라 흉내 의상", "澤娜拉的服裝", "泽娜拉的服装" } },
+            { "GroupSelected", new[] { "選択中の行", "Selected row", "선택한 행", "選取的列", "选中的行" } },
+            { "GroupInstall", new[] { "チェックしたMODを直接適用", "Install checked MODs", "체크한 MOD 직접 적용", "直接套用勾選的 MOD", "直接应用勾选的 MOD" } },
+            { "DeleteCountFormat", new[] { "{0}件を削除", "Delete ({0})", "{0}개 삭제", "刪除 {0} 個", "删除 {0} 个" } },
+            { "DeleteUnsafe", new[] { "削除範囲を確認できません。一覧を更新し、作業フォルダに別のMODや元ファイルが入っていないか確認してください。", "Cannot verify deletion scope. Refresh the list and check the work folders for other MODs or source files.", "삭제 범위를 확인할 수 없습니다. 목록을 새로 고치고 작업 폴더에 다른 MOD나 원본이 있는지 확인하세요.", "無法確認刪除範圍。請重新整理清單，檢查工作資料夾是否含有其他 MOD 或原始檔。", "无法确认删除范围。请刷新列表，检查工作文件夹中是否有其他 MOD 或原始文件。" } },
+            { "BtnOpenOutput", new[] { "出力フォルダを開く", "Open output folder", "출력 폴더 열기", "開啟輸出資料夾", "打开输出文件夹" } },
+            { "TipOpenOutput", new[] { "選択したMODの通常PAKがあるフォルダを開きます。", "Open the folder containing the selected MOD's normal PAK.", "선택한 MOD의 일반 PAK가 있는 폴더를 엽니다.", "開啟所選 MOD 的一般 PAK 所在資料夾。", "打开所选 MOD 的普通 PAK 所在文件夹。" } },
+            { "ColTargets", new[] { "対象防具", "Target outfits", "대상 방어구", "目標防具", "目标防具" } },
+            { "BtnOutfitDetails", new[] { "対象防具を確認", "View outfits", "대상 방어구 확인", "查看目標防具", "查看目标防具" } },
+            { "UnknownTargets", new[] { "記録なし（旧版）", "No record (legacy)", "기록 없음 (이전 버전)", "無記錄（舊版）", "无记录（旧版）" } },
+            { "OutfitSummary", new[] { "{0}件（{1} ほか）", "{0} incl. {1}", "{0}개 ({1} 등)", "{0} 件（{1} 等）", "{0} 件（{1} 等）" } },
+            { "AllTargets", new[] { "全防具（{0}件）", "All outfits ({0})", "모든 방어구 ({0}개)", "全部防具（{0} 件）", "全部防具（{0} 件）" } },
+            { "BundleHelp", new[] { "列名をクリックすると、その補正をまとめて切り替えられます。灰色の項目は使えません。\n髪や頭飾りの揺れ抑制は、揺れ方が不自然なときに使ってください。", "Click an option heading to toggle all available cells in its column. Grey cells are unavailable.\nUse hair and head accessory damping only for unnatural motion.", "열 제목을 클릭하면 해당 보정을 일괄 전환합니다. 회색 항목은 사용할 수 없습니다.\n머리카락이나 머리 장식이 부자연스럽게 흔들릴 때만 억제 기능을 사용하세요.", "按欄名可一次切換該選項。灰色項目無法使用。\n僅在頭髮或頭飾擺動不自然時使用減少擺動功能。", "单击列名可批量切换该选项。灰色项目不可用。\n仅在头发或头饰摆动不自然时使用减小摆动功能。" } },
+            { "BundleScale", new[] { "倍率", "Scale", "배율", "倍率", "倍率" } },
+            { "BundleGliders", new[] { "滑空装備", "Gliders", "활공 장비", "滑翔裝備", "滑翔装备" } },
+            { "BundleWeapons", new[] { "武器", "Weapons", "무기", "武器", "武器" } },
+            { "BundleSeat", new[] { "椅子の高さ", "Seat height", "의자 높이", "座椅高度", "座椅高度" } },
+            { "BundleHair", new[] { "髪の揺れ抑制", "Dampen hair", "머리카락 보정", "減少頭髮擺動", "减小头发摆动" } },
+            { "BundleRoot", new[] { "Root Builder用に配置する（使わない場合はオフ）", "Use the Root Builder layout (uncheck for standard installation)", "Root Builder용으로 배치 (사용하지 않으면 해제)", "使用 Root Builder 配置（不使用時取消勾選）", "使用 Root Builder 布局（不使用时取消勾选）" } },
+            { "BundleOverlap", new[] { "同じ性別・防具が重複しています。重複した防具では元の姿に戻ります。", "Overlapping outfits keep their original appearance.", "성별과 방어구가 겹치는 경우 해당 방어구는 원래 모습으로 표시됩니다.", "性別和防具重複時，該防具會維持原貌。", "性别和防具重复时，该防具会保持原貌。" } },
+            { "BundleShowOverlap", new[] { "重複を確認…", "View overlaps…", "중복 확인…", "檢查重複…", "检查重复…" } },
+            { "BtnZipExport", new[] { "MO2用ZIP出力…", "Export ZIP for MO2…", "MO2용 ZIP 내보내기…", "匯出 MO2 用 ZIP…", "导出 MO2 用 ZIP…" } },
+            { "TipZipExport", new[] { "左端でチェックしたアバターをまとめて1つのZIPに出力します。", "Check avatars on the left to export them in a single ZIP.", "왼쪽에서 체크한 아바타를 ZIP 하나로 내보냅니다.", "將左側勾選的虛擬形象匯出為一個 ZIP。", "将左侧勾选的虚拟形象导出为一个 ZIP。" } },
+            { "ZipContent", new[] { "出力内容", "Contents", "내보낼 항목", "匯出內容", "导出内容" } },
+            { "ZipSet", new[] { "UE4SS版", "UE4SS", "UE4SS 버전", "UE4SS 版", "UE4SS 版" } },
+            { "ZipSetHelp", new[] { "対象防具以外でも頭部が消えず、同じ防具を装備した他のプレイヤーの見た目も変わりません。", "Heads stay visible in other outfits. Other players in the same outfit keep their original appearance.", "다른 방어구에서도 머리가 사라지지 않고, 같은 방어구를 착용한 다른 플레이어의 모습도 바뀌지 않습니다.", "穿其他防具時頭部仍會顯示，穿著相同防具的其他玩家外觀也不會改變。", "穿其他防具时头部仍会显示，穿着相同防具的其他玩家外观也不会改变。" } },
+            { "ZipNeedsUE", new[] { "UE4SS本体が必要です。", "Requires UE4SS.", "UE4SS 본체가 필요합니다.", "需要 UE4SS 本體。", "需要 UE4SS 本体。" } },
+            { "ZipInstall", new[] { "チェックしたアバターと共通制御MODが入っています。UE4SS本体を別途用意し、このZIPをMO2に導入してください。", "Includes the checked avatars and controller. Install UE4SS separately and add this ZIP to MO2.", "체크한 아바타와 공통 제어 MOD가 포함되어 있습니다. UE4SS를 별도로 준비하고 ZIP을 MO2에 설치하세요.", "包含勾選的虛擬形象及共用控制 MOD。請另備 UE4SS 並將 ZIP 安裝到 MO2。", "包含勾选的虚拟形象及共用控制 MOD。请另备 UE4SS 并将 ZIP 安装到 MO2。" } },
+            { "ZipChecked", new[] { "チェックしたアバター　{0}件", "Checked avatars　{0}", "체크한 아바타 {0}개", "已勾選 {0} 個虛擬形象", "已勾选 {0} 个虚拟形象" } },
+            { "ZipNoChecks", new[] { "アバターを含めるには、一覧に戻って左端のチェックを入れてください。", "To include avatars, return to the list and check the boxes on the left.", "아바타를 포함하려면 목록으로 돌아가 왼쪽 상자를 체크하세요.", "要包含虛擬形象，請回到清單勾選左側方框。", "要包含虚拟形象，请返回列表勾选左侧方框。" } },
+            { "ZipShare", new[] { "配布前にモデルの利用条件を確認してください。", "Before sharing, check the models’ terms of use.", "배포 전에 모델 이용 조건을 확인하세요.", "分享前請確認模型的使用條款。", "分享前请确认模型的使用条款。" } },
+            { "GroupExport", new[] { "チェックしたMODを出力", "Export checked MODs", "체크한 MOD 내보내기", "匯出勾選的 MOD", "导出勾选的 MOD" } },
+            { "ZipNoInstall", new[] { "左端で対象をチェック", "Check avatars on the left", "왼쪽에서 대상 선택", "請勾選左側的目標", "请勾选左侧的目标" } },
+            { "CountMods", new[] { "チェック中　{0} / {1} 件", "Checked　{0} / {1}", "체크됨　{0} / {1}개", "已勾選　{0} / {1} 個", "已勾选　{0} / {1} 个" } },
+            { "ZipNormal", new[] { "通常版", "Standard", "일반 버전", "一般版", "普通版" } },
+            { "ZipNormalHelp", new[] { "対象防具以外では頭部が消え、同じ防具を装備したすべてのプレイヤーの見た目が変わります。", "Heads disappear in other outfits. Everyone wearing the target outfit changes appearance on your screen.", "대상 외 방어구에서는 머리가 사라지며, 같은 방어구를 착용한 모든 플레이어의 모습이 바뀝니다.", "穿其他防具時頭部會消失，穿著相同目標防具的所有玩家都會改變外觀。", "穿其他防具时头部会消失，穿着相同目标防具的所有玩家都会改变外观。" } },
+            { "FitGliders", new[] { "グライダーとウイングパックをアバターと同じ倍率に合わせる（試験版）", "Match glider and wing pack scale to the avatar (experimental)", "글라이더와 윙 팩을 아바타와 같은 배율로 조정 (실험 기능)", "將滑翔傘和滑翔翼背包調整為與虛擬形象相同的倍率（試驗版）", "将滑翔伞和滑翔翼背包调整为与虚拟形象相同的倍率（试验版）" } },
+            { "FitWeapons", new[] { "手に持つ武器・背中の武器をアバターと同じ倍率に合わせる（試験版）", "Match held and back-mounted weapons to the avatar's scale (experimental)", "손에 들거나 등에 멘 무기를 아바타와 같은 배율로 조정 (실험 기능)", "將手持與背上的武器調整為與虛擬形象相同的倍率（試驗版）", "将手持和背上的武器调整为与虚拟形象相同的倍率（试验版）" } },
+            { "FitWeaponNote", new[] { "武器の種類によっては、手の位置や発射位置、エフェクトがずれることがあります。", "Some weapons may show misaligned grips, firing positions or effects.", "무기에 따라 손 위치, 발사 위치 또는 효과가 어긋날 수 있습니다.", "部分武器的握持位置、發射位置或特效可能偏移。", "部分武器的握持位置、发射位置或特效可能偏移。" } },
+            { "FitSeat", new[] { "椅子・ベンチに座っている間だけ腰の高さを補正する（試験版）", "Adjust hip height while seated on chairs and benches (experimental)", "의자와 벤치에 앉아 있을 때만 허리 높이 조정 (실험 기능)", "只在坐上椅子或長椅時調整臀部高度（試驗版）", "仅在坐上椅子或长椅时调整臀部高度（试验版）" } },
+            { "FitUnavailable", new[] { "等倍で変換したMODや、変換時の倍率が不明なMODでは補正できません。", "Adjustments are unavailable at normal size or when the saved scale is unknown.", "원래 크기이거나 변환 배율을 알 수 없는 MOD는 조정할 수 없습니다.", "原始大小或無法確認轉換倍率的 MOD 無法調整。", "原始大小或无法确认转换倍率的 MOD 无法调整。" } },
+            { "ZipCalm", new[] { "髪や頭飾りの揺れを抑える（揺れ方が不自然なときに使用・頭部の揺れあり限定・試験版）", "Reduce unnatural hair or head accessory movement (requires head physics, experimental)", "머리카락이나 머리 장식이 부자연스럽게 흔들릴 때 줄이기 (머리 물리 효과 필요, 실험 기능)", "頭髮或頭飾擺動不自然時，減少擺動（需有頭部物理擺動，試驗版）", "头发或头饰摆动不自然时，减小摆动（需有头部物理摆动，试验版）" } },
+            { "ZipLegacy", new[] { "自分専用に必要な変換記録がありません。使うにはフル変換をやり直してください。", "No build record for local mode. Run a full conversion to enable it.", "전용 모드용 변환 기록이 없습니다. 전체 변환을 다시 실행하세요.", "缺少個人版所需的轉換記錄。請重新完整轉換。", "缺少个人版所需的转换记录。请重新完整转换。" } },
+            { "ZipSave", new[] { "保存先を選ぶ…", "Save as…", "저장 위치 선택…", "另存新檔…", "另存为…" } },
+            { "BtnDialogCancel", new[] { "キャンセル", "Cancel", "취소", "取消", "取消" } },
+            { "ZipDone", new[] { "ZIPを保存しました。ゲームには適用していません。", "ZIP saved. It has not been installed.", "ZIP을 저장했습니다. 게임에 적용되지 않았습니다.", "ZIP 已儲存，尚未套用至遊戲。", "ZIP 已保存，尚未应用到游戏。" } },
+            { "ZipError", new[] { "ZIPを作成できませんでした。保存先の空き容量と変換結果を確認してください。\n古いMODはフル変換をやり直してください。詳しくはログを確認してください。", "Unable to create ZIP. Check disk space and the build. Reconvert legacy MODs. See the log for details.", "ZIP을 만들 수 없습니다. 저장 공간과 변환 결과를 확인하세요. 이전 MOD는 다시 전체 변환하세요. 자세한 내용은 로그를 확인하세요.", "無法建立 ZIP。請檢查磁碟空間與轉換結果。舊版 MOD 請重新完整轉換。詳見記錄。", "无法创建 ZIP。请检查磁盘空间与转换结果。旧版 MOD 请重新完整转换。详见日志。" } },
+            { "ZipNoPhysics", new[] { "このPAKには揺れのデータがありません。「髪や頭飾りの揺れを抑える」をオフにしてください。", "No physics data in this PAK. Turn off gentler hair and head accessories.", "이 PAK에는 물리 데이터가 없습니다. 머리카락 흔들림 줄이기를 끄세요.", "此 PAK 沒有物理資料。請取消減少頭髮與頭飾擺動。", "此 PAK 没有物理数据。请取消减小头发与头饰摆动。" } },
+            { "TwoSidedOption", new[] { "両面表示（裏からも見せる）", "Show back faces", "뒷면도 표시", "也顯示背面", "也显示背面" } },
+            { "TwoSidedTip", new[] {
+                "髪や服が裏から透けるときにオンにします。片面の輪郭用素材は除きます。\nオフではモデルの材質ごとの設定に従います。変更後はフル変換してください。",
+                "Enable if hair or clothing disappears from behind. Single-sided outline shells are excluded.\nOff uses each source material's setting. Run a full conversion after changing this.",
+                "머리카락이나 옷이 뒤에서 보이지 않을 때 켜세요. 단면 윤곽선은 제외됩니다.\n끄면 원본 재질별 설정을 따릅니다. 변경 후 전체 변환을 실행하세요.",
+                "從背面看不見頭髮或衣服時開啟，單面輪廓材質除外。\n關閉時沿用模型各材質的設定。變更後請重新完整轉換。",
+                "从背面看不见头发或衣服时开启，单面轮廓材质除外。\n关闭时沿用模型各材质的设置。更改后请重新完整转换。" } },
+            { "SwayOption", new[] { "物理揺れ（VRM・試験版）", "Physics (VRM, experimental)", "물리 효과 (VRM, 실험 기능)", "物理擺動（VRM，實驗功能）", "物理摆动（VRM，实验功能）" } },
+            { "SwayTip", new[] { "対応する髪・尻尾などのSpringBoneを変換します。ボス衣装の片側選択時は装備テーブルを使用します。変更後はフル変換が必要です。", "Converts compatible hair and tail SpringBones. Selecting only one side of a boss outfit uses the equipment table. Run Full Convert after changes.", "머리카락과 꼬리 등의 SpringBone을 변환합니다. 보스 의상을 한쪽만 선택하면 장비 테이블을 사용합니다. 변경 후 전체 변환이 필요합니다.", "轉換相容的頭髮與尾巴等 SpringBone。首領服裝只選一方時會使用裝備表。更改後需完整轉換。", "转换兼容的头发和尾巴等 SpringBone。首领服装只选一方时会使用装备表。更改后需完整转换。" } },
+            { "SwayChecking", new[] { "物理揺れを確認中…", "Checking physics support…", "물리 효과 지원 확인 중…", "正在檢查物理擺動支援…", "正在检查物理摆动支持…" } },
+            { "SwayUnknown", new[] { "物理揺れは未確認です。プレビューを更新してください", "Physics not checked. Refresh the preview.", "물리 효과 미확인. 미리보기를 갱신하세요.", "尚未確認物理擺動。請更新預覽。", "尚未确认物理摆动。请更新预览。" } },
+            { "SwayEmpty", new[] { "物理揺れ未対応（SpringBoneの設定なし）", "Physics unsupported (no SpringBones found)", "물리 효과 미지원 (SpringBone 설정 없음)", "不支援物理擺動（未設定 SpringBone）", "不支持物理摆动（未设置 SpringBone）" } },
+            { "SwayIncompatible", new[] { "物理揺れ未対応（SpringBoneはありますが、変換できるボーン列がありません）", "Physics unsupported (SpringBones found, no compatible chains)", "물리 효과 미지원 (SpringBone은 있으나 변환 가능한 본 체인 없음)", "不支援物理擺動（有 SpringBone，但無可轉換的骨骼鏈）", "不支持物理摆动（有 SpringBone，但没有可转换的骨骼链）" } },
+            { "SwaySupportedOffFormat", new[] { "物理揺れ対応（{0}列）　こだわり設定でオンにできます", "Physics supported. Found {0} compatible chain(s). Enable in Advanced Settings.", "물리 효과 지원 ({0}개 체인). 세부 설정에서 켤 수 있습니다.", "支援物理擺動（{0} 條骨骼鏈）。可在進階設定開啟。", "支持物理摆动（{0} 条骨骼链）。可在高级设置中开启。" } },
+            { "SwaySupportedOnFormat", new[] { "物理揺れ対応（{0}列）　設定はオンです", "Physics supported. Found {0} compatible chain(s). Option enabled.", "물리 효과 지원 ({0}개 체인). 설정 켜짐.", "支援物理擺動（{0} 條骨骼鏈）。設定已開啟。", "支持物理摆动（{0} 条骨骼链）。设置已开启。" } },
+            { "SwayNotVrm", new[] { "物理揺れの対象外（VRMのみ対応）", "Physics requires a VRM file.", "물리 효과는 VRM만 지원합니다.", "僅 VRM 支援物理擺動。", "仅 VRM 支持物理摆动。" } },
+            { "MsgBossTableFailure", new[] { "ボス衣装の装備テーブルを確認できません。適用を中止しました。ログを確認し、現在のゲームでフル変換してください。", "Could not verify the boss equipment table. Installation stopped. Check the log and run Full Convert with the current game.", "보스 의상 장비 테이블을 확인할 수 없어 적용을 중지했습니다. 로그를 확인하고 현재 게임으로 전체 변환하세요.", "無法確認首領服裝的裝備表，已停止套用。請查看記錄並使用目前的遊戲完整轉換。", "无法确认首领服装的装备表，已停止应用。请查看日志并使用当前游戏完整转换。" } },
+            { "HintFullBuildChanged", new[] { "設定変更後はフル変換が必要です", "Run Full Convert after settings change", "설정 변경 후 전체 변환 필요", "更改設定後需完整轉換", "更改设置后需完整转换" } },
             { "LabelShadowStrength", new[] { "影の濃さ:", "Shadow Strength:", "그림자 농도:", "陰影濃度:", "阴影浓度:" } },
             { "TipShadowBar", new[] { "100%=ふつうの影 / 下げるほど影の中でも明るく見えます(既定30%)。\n反映は「フル変換」または「影のみ更新」の後、ゲーム内で確認できます", "100% = normal shadow / the lower the value, the brighter shadows appear (default 30%).\nCheck the result in-game after \"Full Convert\" or \"Update Shadow Only\".", "100%=일반 그림자 / 낮출수록 그림자 안도 밝게 보입니다(기본값 30%).\n적용 결과는 「전체 변환」 또는 「그림자만 업데이트」 후 게임에서 확인할 수 있습니다", "100%=一般陰影 / 數值越低,陰影內也會顯示得越亮(預設 30%)。\n套用後請在「完整轉換」或「僅更新陰影」執行後於遊戲內確認", "100%=一般阴影 / 数值越低,阴影内也会显示得越亮(默认 30%)。\n应用后请在「完整转换」或「仅更新阴影」执行后在游戏内确认" } },
             { "BtnMatsOnly", new[] { "影のみ更新(高速)", "Update Shadow Only (Fast)", "그림자만 업데이트(빠름)", "僅更新陰影(快速)", "仅更新阴影(快速)" } },
@@ -59,28 +165,37 @@ namespace DiveToPalworld
             { "HintDropBonesEmpty", new[] { "(通常は空欄でOK)", "(usually fine to leave blank)", "(보통 비워둬도 됩니다)", "(通常留空即可)", "(通常留空即可)" } },
             { "BtnPreviewUpdate", new[] { "プレビュー更新", "Update Preview", "미리보기 업데이트", "更新預覽", "更新预览" } },
             { "TipPreviewButton", new[] { "プレビュー画像を再生成します(削除ボーン設定の反映)", "Regenerates the preview image (reflects drop bone settings)", "미리보기 이미지를 다시 생성합니다(삭제 본 설정 반영)", "重新產生預覽圖(套用刪除骨骼設定)", "重新生成预览图(应用删除骨骼设置)" } },
-            { "LabelPakList", new[] { "作成済みMOD一覧:", "Created MODs:", "생성된 모드 목록:", "已建立的 MOD 清單:", "已创建的 MOD 列表:" } },
-            { "AppliedStatusChecking", new[] { "適用中: (確認中)", "Applied: (checking...)", "적용 중: (확인 중)", "套用中: (確認中)", "应用中: (确认中)" } },
-            { "AppliedStatusNoPaksDir", new[] { "適用中: (Paksフォルダ未設定)", "Applied: (Paks folder not set)", "적용 중: (Paks 폴더 미설정)", "套用中: (尚未設定 Paks 資料夾)", "应用中: (尚未设置 Paks 文件夹)" } },
-            { "AppliedStatusNone", new[] { "適用中: なし(元のパルワールド)", "Applied: none (original Palworld)", "적용 중: 없음(원본 팰월드)", "套用中: 無(原版幻獸帕魯)", "应用中: 无(原版幻兽帕鲁)" } },
+            { "LabelPakList", new[] { "作成済みMOD一覧", "Created MODs", "생성된 MOD 목록", "已建立的 MOD 清單", "已创建的 MOD 列表" } },
+            { "AppliedStatusChecking", new[] { "直接適用を確認中", "Checking direct installs", "직접 적용 확인 중", "檢查直接套用狀態", "检查直接应用状态" } },
+            { "AppliedStatusNoPaksDir", new[] { "直接適用先が未設定", "No Paks folder set", "직접 적용 경로 미설정", "未設定直接套用路徑", "未设置直接应用路径" } },
+            { "AppliedStatusNone", new[] { "直接適用なし", "No direct installs", "직접 적용 없음", "未直接套用", "未直接应用" } },
             { "AppliedStatusUnknownMod", new[] { "適用中: 内容不明のMODが入っています", "Applied: an unknown MOD is installed", "적용 중: 알 수 없는 모드가 설치되어 있습니다", "套用中: 已安裝內容不明的 MOD", "应用中: 已安装内容不明的 MOD" } },
             { "AppliedStatusCheckFailed", new[] { "適用中: (確認できませんでした)", "Applied: (could not verify)", "적용 중: (확인할 수 없었습니다)", "套用中: (無法確認)", "应用中: (无法确认)" } },
             { "AppliedStatusNamedFormat", new[] { "適用中: {0}", "Applied: {0}", "적용 중: {0}", "套用中: {0}", "应用中: {0}" } },
-            { "AppliedStatusCountFormat", new[] { "適用中: {0}件", "Applied: {0} MOD(s)", "적용 중: {0}개", "套用中: {0} 個", "应用中: {0} 个" } },
+            { "AppliedStatusCountFormat", new[] { "直接適用中 {0}件", "Direct installs ({0})", "직접 적용 {0}개", "直接套用 {0} 個", "直接应用 {0} 个" } },
             { "ColAvatar", new[] { "アバター", "Avatar", "아바타", "角色模型", "角色模型" } },
             { "ColFile", new[] { "ファイル", "File", "파일", "檔案", "文件" } },
             { "ColSize", new[] { "サイズ", "Size", "크기", "大小", "大小" } },
+            { "TipPakOrder", new[] { "列名をクリックで並べ替え、もう一度クリックで逆順。行をドラッグして好きな順に変更できます。", "Click a column to sort, click again to reverse. Drag rows to set a custom order.", "열 제목을 클릭하면 정렬되고 다시 클릭하면 역순이 됩니다. 행을 드래그해 순서를 바꿀 수 있습니다.", "點選欄名排序，再點一次反向排序。拖曳各列可自訂順序。", "点击列名排序，再次点击反向排序。拖动行可自定义顺序。" } },
             { "ColCreatedAt", new[] { "作成日時", "Created", "생성 일시", "建立時間", "创建时间" } },
-            { "BtnApply", new[] { "チェックしたMODを適用", "Apply checked MODs", "체크한 MOD 적용", "套用勾選的 MOD", "应用勾选的 MOD" } },
-            { "BtnRemoveMod", new[] { "全MODを解除", "Remove all MODs", "모든 MOD 해제", "解除所有 MOD", "解除所有 MOD" } },
-            { "BtnCheckAllMods", new[] { "すべて選択", "Check all", "모두 선택", "全部勾選", "全部勾选" } },
-            { "BtnClearModChecks", new[] { "選択を解除", "Clear checks", "선택 해제", "取消勾選", "取消勾选" } },
+            { "BtnApply", new[] { "通常適用（同じ服の全員）", "Normal (all wearers)", "일반 적용 (같은 옷 모두)", "一般套用（同裝玩家）", "普通应用（同装玩家）" } },
+            { "BtnLocal", new[] { "自分だけに適用（UE4SS）", "Local only (UE4SS)", "나에게만 적용 (UE4SS)", "僅套用至自己 (UE4SS)", "仅应用于自己 (UE4SS)" } },
+            { "TipLocal", new[] { "試験版。自分が選んだ防具を着ている間だけ頭・髪・頭装備を隠します。通常適用と併用できません。", "Experimental. Hide the head, hair and headgear only on your character in selected outfits. Use separately from normal mode.", "시험판. 선택한 방어구를 착용한 내 캐릭터의 머리, 머리카락, 머리 장비만 숨깁니다. 일반 적용과 함께 사용할 수 없습니다.", "試驗版。僅在自己穿著所選防具時隱藏頭部、頭髮和頭部裝備。不可與一般套用並用。", "试验版。仅在自己穿着所选防具时隐藏头部、头发和头部装备。不能与常规应用同时使用。" } },
+            { "LocalConfirm", new[] { "試験版です。専用PAKとUE4SSのLuaスクリプトをゲームに配置します。チェックしたMODで自分専用のセットを作り直します。\n\nまずソロで確認してください。マルチは未検証です。利用条件とサーバーの許可を確認してください。\n\n自分だけに適用しますか？", "Experimental. Install a private PAK and a UE4SS Lua script, replacing the local set with the checked MODs.\n\nTest solo first. Multiplayer is unverified. Check the terms and server permissions.\n\nApply to your character only?", "시험판입니다. 전용 PAK와 UE4SS Lua 스크립트를 설치하고 선택한 MOD로 전용 세트를 교체합니다.\n\n먼저 싱글에서 확인하세요. 멀티플레이는 미검증입니다. 이용 조건 및 서버 허가를 확인하세요.\n\n내 캐릭터에만 적용할까요?", "試驗版。安裝專用 PAK 與 UE4SS Lua 腳本，以勾選的 MOD 取代個人套用組合。\n\n請先在單人模式測試。多人尚未驗證，請確認使用條款和伺服器許可。\n\n僅套用至自己嗎？", "试验版。安装专用 PAK 和 UE4SS Lua 脚本，使用勾选的 MOD 替换个人应用组合。\n\n请先在单人模式测试。多人尚未验证，请确认使用条款及服务器许可。\n\n仅应用于自己吗？" } },
+            { "LocalConflict", new[] { "適用方法を切り替えるときは、先に「直接適用をすべて解除」を押してください。", "Use “Clear direct installs” before switching modes.", "모드를 전환하기 전에 「직접 적용 모두 해제」를 누르세요.", "切換前請先按「解除所有直接套用」。", "切换前请先按“解除所有直接应用”。" } },
+            { "LocalError", new[] { "自分専用の処理に失敗しました。ログで原因を確認してください。適用には対応するUE4SSと通常版PAKの解除が必要です。", "Local operation failed. Check the log. Applying requires a compatible UE4SS and removal of global PAKs.", "전용 작업 실패. 로그를 확인하세요. 적용하려면 호환되는 UE4SS가 필요하며 일반 PAK를 해제해야 합니다.", "個人模式操作失敗，請查看記錄。套用需要相容的 UE4SS，並先解除一般 PAK。", "个人模式操作失败，请查看日志。应用需要兼容的 UE4SS，并先解除常规 PAK。" } },
+            { "LocalInstalled", new[] { "自分専用の防具{0}件を配置しました。ゲーム内でご確認ください。", "Installed {0} local outfits. Check in game.", "전용 방어구 {0}개를 설치했습니다. 게임에서 확인하세요.", "已安裝 {0} 件個人防具。請在遊戲內確認。", "已安装 {0} 件个人防具。请在游戏内确认。" } },
+            { "LocalStatus", new[] { "自分専用ファイルあり（UE4SS）", "Local files (UE4SS)", "전용 파일 있음 (UE4SS)", "已有個人檔案 (UE4SS)", "已有个人文件 (UE4SS)" } },
+            { "LocalDelete", new[] { "自分専用の適用セットは残ります。解除には「直接適用をすべて解除」を使ってください。", "The local set stays installed. Use “Clear direct installs” to remove it.", "전용 세트는 유지됩니다. 「직접 적용 모두 해제」로 제거하세요.", "個人套用組合會保留。請用「解除所有直接套用」移除。", "个人应用组合会保留。请用“解除所有直接应用”移除。" } },
+            { "BtnRemoveMod", new[] { "直接適用をすべて解除", "Clear direct installs", "직접 적용 모두 해제", "解除所有直接套用", "解除所有直接应用" } },
+            { "BtnCheckAllMods", new[] { "すべてチェック", "Check all", "모두 체크", "全部勾選", "全部勾选" } },
+            { "BtnClearModChecks", new[] { "チェックを全解除", "Clear checks", "체크 모두 해제", "取消全部勾選", "取消全部勾选" } },
             { "BtnRefreshList", new[] { "一覧を更新", "Refresh List", "목록 새로고침", "重新整理清單", "刷新列表" } },
-            { "BtnDeleteResult", new[] { "変換結果を削除", "Delete Conversion Result", "변환 결과 삭제", "刪除轉換結果", "删除转换结果" } },
+            { "BtnDeleteResult", new[] { "チェックしたMODを削除…", "Delete checked MODs…", "체크한 MOD 삭제…", "刪除勾選的 MOD…", "删除勾选的 MOD…" } },
             { "BtnCopyLogManually", new[] { "診断ログをコピー", "Copy Diagnostic Log", "진단 로그 복사", "複製診斷紀錄", "复制诊断日志" } },
             { "TipApply", new[] { "チェックしたMODをまとめて適用します。同じ防具を上書きするMODは同時に使用できません。対象外の防具では頭部が表示されません。", "Applies all checked MODs. MODs that replace the same outfit cannot be used together. The head is hidden for outfits not assigned to a checked MOD.", "체크한 MOD를 함께 적용합니다. 같은 방어구를 덮어쓰는 MOD는 동시에 사용할 수 없습니다. 대상 외 방어구에서는 머리가 표시되지 않습니다.", "同時套用所有勾選的 MOD。替換相同防具的 MOD 不能同時使用。未分配的防具不會顯示頭部。", "同时应用所有勾选的 MOD。替换相同防具的 MOD 不能同时使用。未分配的防具不会显示头部。" } },
-            { "TipRemove", new[] { "MODを外して元のパルワールドに戻します", "Removes the MOD and restores the original Palworld", "모드를 제거하고 원본 팰월드로 되돌립니다", "移除 MOD 並還原成原版幻獸帕魯", "移除 MOD 并还原为原版幻兽帕鲁" } },
-            { "TipDelete", new[] { "選んだアバターのMODファイルと変換用プロジェクトを削除してディスクを空けます", "Deletes the selected avatar's MOD file and conversion project to free disk space", "선택한 아바타의 모드 파일과 변환용 프로젝트를 삭제하여 디스크 공간을 확보합니다", "刪除選取角色模型的 MOD 檔案與轉換用專案,以釋放磁碟空間", "删除选中角色模型的 MOD 文件与转换用工程,以释放磁盘空间" } },
+            { "TipRemove", new[] { "Uchinokoで直接適用したMODをすべて解除します。MO2のMODはそのままです。", "Clear all direct Uchinoko installs. MO2 mods are left intact.", "Uchinoko에서 직접 적용한 MOD를 모두 해제합니다. MO2의 MOD는 유지됩니다.", "解除所有由 Uchinoko 直接套用的 MOD。MO2 的 MOD 不受影響。", "解除所有由 Uchinoko 直接应用的 MOD。MO2 的 MOD 不受影响。" } },
+            { "TipDelete", new[] { "チェックしたMODの変換結果を作業フォルダごと削除します。削除前に対象を確認できます。", "Delete the work folders of checked MODs. You can review the list first.", "체크한 MOD의 작업 폴더를 삭제합니다. 삭제 전에 목록을 확인할 수 있습니다.", "刪除勾選 MOD 的工作資料夾。可先確認清單。", "删除勾选 MOD 的工作文件夹。可先确认列表。" } },
             { "TipCopyLog", new[] { "診断ログをクリップボードへコピーします", "Copies the diagnostic log to the clipboard", "진단 로그를 클립보드에 복사합니다", "將診斷紀錄複製到剪貼簿", "将诊断日志复制到剪贴板" } },
             { "ConfirmExitWhileRunningBody", new[] { "変換が実行中です。中止して閉じますか?", "A conversion is running. Cancel it and close?", "변환이 실행 중입니다. 중지하고 닫으시겠습니까?", "轉換正在執行中。要中止並關閉嗎?", "转换正在进行中。要中止并关闭吗?" } },
             { "WhatAvatarLoad", new[] { "アバターの読み込み", "Avatar loading", "아바타 불러오기", "讀取角色模型", "读取角色模型" } },
@@ -136,18 +251,18 @@ namespace DiveToPalworld
             { "StatusAppliedFormat", new[] { "適用しました: {0}", "Applied: {0}", "적용했습니다: {0}", "已套用: {0}", "已应用: {0}" } },
             { "StatusAppliedCountFormat", new[] { "{0}件のMODを適用しました", "Applied {0} MOD(s)", "MOD {0}개를 적용했습니다", "已套用 {0} 個 MOD", "已应用 {0} 个 MOD" } },
             { "MsgApplySuccessCountFormat", new[] { "{0}件のMODを適用しました。\nゲームを起動して確認してください。", "Applied {0} MOD(s).\nStart the game to check the result.", "MOD {0}개를 적용했습니다.\n게임을 실행하여 확인하세요.", "已套用 {0} 個 MOD。\n請啟動遊戲確認。", "已应用 {0} 个 MOD。\n请启动游戏确认。" } },
-            { "ConfirmDeleteAppliedMod", new[] { "このMODは現在Palworldへ適用されています。Palworld側の管理対象PAKも同時に削除します。", "This MOD is currently applied. Its Uchinoko-managed PAK will also be removed from Palworld.", "이 MOD는 현재 적용 중입니다. Palworld의 Uchinoko 관리 PAK도 함께 삭제됩니다.", "此 MOD 目前已套用。Palworld 中由 Uchinoko 管理的 PAK 也會一併刪除。", "此 MOD 当前已应用。Palworld 中由 Uchinoko 管理的 PAK 也会一并删除。" } },
-            { "HeadMeshWarning", new[] { "注意: MOD適用中、対象外の防具では頭部が表示されません。", "Warning: while a MOD is applied, the head is hidden for outfits not assigned to a MOD.", "주의: MOD 적용 중에는 대상 외 방어구에서 머리가 표시되지 않습니다.", "注意：套用 MOD 時，未分配的防具不會顯示頭部。", "注意：应用 MOD 时，未分配的防具不会显示头部。" } },
+            { "ConfirmDeleteAppliedMod", new[] { "下記の直接適用中のPAKも削除されます。", "Also removes the directly installed PAKs listed below.", "아래 직접 적용된 PAK도 삭제됩니다.", "也會刪除以下直接安裝的 PAK。", "也会删除以下直接安装的 PAK。" } },
+            { "HeadMeshWarning", new[] { "通常適用では対象外の防具でも頭が消えます。「自分だけに適用」は選択した防具だけが対象です。", "Normal mode hides heads even in unselected outfits. Local mode targets selected outfits only.", "일반 적용 시 선택하지 않은 방어구에서도 머리가 사라집니다. 전용 모드는 선택한 방어구만 대상으로 합니다.", "一般套用也會隱藏未選防具的頭部。個人模式僅影響所選防具。", "常规应用也会隐藏未选防具的头部。个人模式仅影响所选防具。" } },
             { "TitleApplySuccess", new[] { "適用完了", "Applied Successfully", "적용 완료", "套用完成", "应用完成" } },
-            { "ConfirmDeleteHeaderFormat", new[] { "{0} について、このツールが作ったものをすべて削除しますか?", "Delete everything this tool created for {0}?", "{0}에 대해 이 도구가 만든 모든 것을 삭제하시겠습니까?", "是否要刪除本工具為 {0} 建立的所有內容?", "是否要删除本工具为 {0} 创建的所有内容?" } },
+            { "ConfirmDeleteHeaderFormat", new[] { "チェックした {0} 件の変換結果を削除しますか？", "Delete the conversion results for {0} checked MOD(s)?", "체크한 MOD {0}개의 변환 결과를 삭제할까요?", "刪除已勾選的 {0} 個 MOD 轉換結果？", "删除已勾选的 {0} 个 MOD 转换结果？" } },
             { "LineModFileFormat", new[] { "・MODファイル: {0}", "- MOD file: {0}", "· 모드 파일: {0}", "‧MOD 檔案: {0}", "‧MOD 文件: {0}" } },
             { "LineWorkFolderFormat", new[] { "・設定・プレビュー等の作業フォルダ: {0}", "- Work folder (settings, previews, etc.): {0}", "· 설정·미리보기 등의 작업 폴더: {0}", "‧設定、預覽等工作資料夾: {0}", "‧设置、预览等工作文件夹: {0}" } },
             { "LineUeProjectFormat", new[] { "・変換用UEプロジェクト: {0}", "- Conversion UE project: {0}", "· 변환용 UE 프로젝트: {0}", "‧轉換用 UE 專案: {0}", "‧转换用 UE 工程: {0}" } },
-            { "NoteVrmNotDeleted", new[] { "元のVRMファイルは削除されません。", "The original VRM file will not be deleted.", "원본 VRM 파일은 삭제되지 않습니다.", "原始的 VRM 檔案不會被刪除。", "原始的 VRM 文件不会被删除。" } },
-            { "NoteReloadVrmToRedo", new[] { "また使う時はVRMを入れ直して最初からやり直しです。", "To use it again, you'll need to re-add the VRM and start over.", "다시 사용할 때는 VRM을 다시 넣고 처음부터 다시 진행해야 합니다.", "若之後要再次使用,需要重新放入 VRM 並從頭開始。", "若之后要再次使用,需要重新放入 VRM 并从头开始。" } },
+            { "NoteVrmNotDeleted", new[] { "元のVRM、MO2に導入したMOD、作業フォルダの外に保存したZIPは残ります。", "Original VRMs, MO2 installations and ZIPs outside these folders are kept.", "원본 VRM, MO2에 설치한 MOD와 작업 폴더 밖의 ZIP은 유지됩니다.", "保留原始 VRM、MO2 安裝的 MOD 及工作資料夾以外的 ZIP。", "保留原始 VRM、MO2 安装的 MOD 及工作文件夹以外的 ZIP。" } },
+            { "NoteReloadVrmToRedo", new[] { "一覧の作業フォルダ内をすべて削除します。PAK、設定、プレビュー、ここに保存したZIPも消えます。", "Deletes everything in the listed work folders, including PAKs, settings, previews and ZIPs saved there.", "아래 작업 폴더의 PAK, 설정, 미리보기, 저장한 ZIP을 포함하여 모두 삭제합니다.", "會刪除以下工作資料夾的所有內容，包含 PAK、設定、預覽及其中的 ZIP。", "会删除以下工作文件夹内的所有内容，包括 PAK、设置、预览和其中的 ZIP。" } },
             { "TitleConfirmDelete", new[] { "削除の確認", "Confirm Deletion", "삭제 확인", "確認刪除", "确认删除" } },
             { "MsgDeleteFailedFormat", new[] { "削除に失敗しました:\n{0}\n(変換が実行中でないか、エクスプローラ等で開いていないか確認してください)", "Deletion failed:\n{0}\n(Check that a conversion isn't running and that the folder isn't open in Explorer or elsewhere)", "삭제에 실패했습니다:\n{0}\n(변환이 실행 중이지 않은지, 탐색기 등에서 열려 있지 않은지 확인해주세요)", "刪除失敗:\n{0}\n(請確認轉換是否正在執行,或該資料夾是否在檔案總管等程式中開啟)", "删除失败:\n{0}\n(请确认转换是否正在进行,或该文件夹是否在资源管理器等程序中打开)" } },
-            { "StatusDeletedFormat", new[] { "{0} の生成物をすべて削除しました", "All generated files for {0} have been deleted", "{0}의 생성물을 모두 삭제했습니다", "已刪除 {0} 的所有產生內容", "已删除 {0} 的所有生成内容" } },
+            { "StatusDeletedFormat", new[] { "{0}件の変換結果を削除しました", "Deleted {0} conversion(s)", "변환 결과 {0}개 삭제됨", "已刪除 {0} 個轉換結果", "已删除 {0} 个转换结果" } },
             { "MsgLogCopiedBody", new[] { "ログをコピーしました。\n必要な場所に貼り付けてください。\n\nログにはファイルパスなど個人情報が含まれていることがあります。送付・公開前によく確認してください", "The log has been copied.\nPaste it wherever needed.\n\nThe log may contain personal information such as file paths. Please review it carefully before sending or posting it publicly.", "로그를 복사했습니다.\n필요한 곳에 붙여넣어 주세요.\n\n로그에는 파일 경로 등 개인정보가 포함될 수 있습니다. 전송·공개 전에 잘 확인해주세요", "已複製紀錄。\n請貼到需要的地方。\n\n紀錄中可能包含檔案路徑等個人資訊。傳送或公開前請務必仔細確認", "已复制日志。\n请粘贴到需要的地方。\n\n日志中可能包含文件路径等个人信息。发送或公开前请务必仔细确认" } },
             { "TitleLogCopied", new[] { "ログをコピー", "Log Copied", "로그 복사", "複製紀錄", "复制日志" } },
             { "MsgCopyFailedFormat", new[] { "コピーに失敗しました: {0}", "Copy failed: {0}", "복사에 실패했습니다: {0}", "複製失敗: {0}", "复制失败: {0}" } },
@@ -177,7 +292,7 @@ namespace DiveToPalworld
             { "MsgPreviewDoneBody", new[] { "プレビューを更新しました。\n見た目(特に腕まわり)を確認して、問題なければ「フル変換」へ進んでください。", "The preview has been updated.\nCheck the appearance (especially around the arms), and if it looks fine, proceed to \"Full Convert\".", "미리보기를 업데이트했습니다.\n외형(특히 팔 주변)을 확인하고, 문제가 없으면 「전체 변환」으로 진행해주세요.", "已更新預覽。\n請確認外觀(尤其是手臂周圍),若沒問題請繼續進行「完整轉換」。", "已更新预览。\n请确认外观(尤其是手臂周围),若没问题请继续进行「完整转换」。" } },
             { "TitlePreviewDone", new[] { "プレビュー完了", "Preview Complete", "미리보기 완료", "預覽完成", "预览完成" } },
             { "StatusConvertDone", new[] { "変換完了!", "Conversion complete!", "변환 완료!", "轉換完成!", "转换完成!" } },
-            { "MsgConvertDoneBody", new[] { "MODが完成しました!\n\nPalworldへの反映は必ず手動で行います。\nPalworldを閉じ、「作成済みMOD一覧」で使うMODをチェックして「チェックしたMODを適用」を押してください。", "The MOD is complete!\n\nChanges to Palworld are always applied manually. Close Palworld, check the MODs to use in \"Created MODs\", then press \"Apply checked MODs\".", "MOD가 완성되었습니다!\n\nPalworld 반영은 항상 수동으로 진행합니다. Palworld를 종료하고 사용할 MOD를 체크한 뒤 「체크한 MOD 적용」을 누르세요.", "MOD 已完成！\n\n必須手動將變更套用到 Palworld。請關閉 Palworld，勾選要使用的 MOD，再按「套用勾選的 MOD」。", "MOD 已完成！\n\n必须手动将更改应用到 Palworld。请关闭 Palworld，勾选要使用的 MOD，再点击“应用勾选的 MOD”。" } },
+            { "MsgConvertDoneBody", new[] { "MODが完成しました。まだゲームには適用されていません。\n\nMO2を使う場合は、作成済みMOD一覧でアバターにチェックを入れ、「MO2用ZIP出力…」を押します。初めて使うときは「UE4SS版」を選びます。\n\n直接適用する場合は、ゲームを閉じてMODにチェックを入れます。ほかの防具で頭が消えるのを防ぐには「自分だけに適用（UE4SS）」を使ってください。", "MOD created. It has not been installed.\n\nFor MO2, check the avatars in Created MODs and click Export ZIP for MO2. Choose UE4SS for a first install.\n\nFor direct installation, close Palworld and check the MOD. Use Local only (UE4SS) to keep heads visible in other outfits.", "MOD가 완성되었습니다. 아직 게임에 적용되지 않았습니다.\n\nMO2를 사용하려면 목록에서 아바타를 체크하고 MO2용 ZIP 내보내기를 누르세요. 처음에는 UE4SS 버전를 선택하세요.\n\n직접 적용하려면 게임을 종료하고 MOD에 체크하세요. 다른 방어구에서 머리가 사라지지 않게 하려면 나에게만 적용 (UE4SS)을 사용하세요.", "MOD 已完成，尚未套用至遊戲。\n\n使用 MO2 時，請在清單勾選虛擬形象後按「匯出 MO2 用 ZIP」。首次使用請選「UE4SS 版」。\n\n直接安裝時請關閉遊戲並勾選 MOD。若要避免其他防具隱藏頭部，請使用「僅套用至自己 (UE4SS)」。", "MOD 已完成，尚未应用到游戏。\n\n使用 MO2 时，请在列表勾选虚拟形象后点击“导出 MO2 用 ZIP”。首次使用请选择“UE4SS 版”。\n\n直接安装时请关闭游戏并勾选 MOD。若要避免其他防具隐藏头部，请使用“仅应用于自己 (UE4SS)”。" } },
             { "TitleConvertDone", new[] { "変換完了", "Conversion Complete", "변환 완료", "轉換完成", "转换完成" } },
             { "StatusAvatarLoading", new[] { "アバターを読み込み中...", "Loading avatar...", "아바타 불러오는 중...", "正在載入角色模型...", "正在加载角色模型..." } },
             { "StatusPromptVrmDnd", new[] { "VRMファイルを入れてください(D&DでOK)", "Please add a VRM file (drag & drop OK)", "VRM 파일을 넣어주세요(드래그 앤 드롭 가능)", "請放入 VRM 檔案(可拖放)", "请放入 VRM 文件(可拖放)" } },
@@ -185,7 +300,7 @@ namespace DiveToPalworld
             { "StatusReadyToConvert", new[] { "フル変換できます", "Ready for full conversion", "전체 변환이 가능합니다", "可以進行完整轉換", "可以进行完整转换" } },
             { "StatusBlenderSetupNeeded", new[] { "Blenderのセットアップが必要です(「Blenderを再取得」を押してください)", "Blender setup is required (press \"Retry Blender Setup\")", "Blender 설정이 필요합니다(「Blender 다시 받기」를 눌러주세요)", "需要設定 Blender(請按「重新取得 Blender」)", "需要设置 Blender(请点击「重新获取 Blender」)" } },
             { "HintNeedFullConvertFirst", new[] { "(先に「フル変換」が必要です)", "(requires \"Full Convert\" first)", "(먼저 「전체 변환」이 필요합니다)", "(需先執行「完整轉換」)", "(需先执行「完整转换」)" } },
-            { "MsgLicenseConfirmBody", new[] { "このアバターの利用規約は確認しましたか?\n\n・改変してよいこと\n・ゲーム内(MOD)で使用してよいこと\n\n確認と遵守は利用者の責任です。確認済みなら「はい」を押してください。\n(このアバターについて次回からは聞きません)\n\n---\n\nまた、Palworld側の利用条件についてもご確認ください。\n\n本ツールはシングルプレイ専用のクライアント側MODです。\nPalworldの規約はファイル改変を禁じる条項を含みますが、\n開発元は公式にMODを歓迎しており、\n明確な禁止はマルチプレイでの使用のみです。\nマルチプレイでは使用せず、セーブデータのバックアップを取った上で、\n自己責任でご利用ください。\n\n上記すべてに同意し、確認済みなら「はい」を押してください。", "Have you checked this avatar's terms of use?\n\n- That modification is allowed\n- That in-game (MOD) use is allowed\n\nChecking and complying with them is the user's responsibility. If you have confirmed this, press \"Yes\".\n(You won't be asked again for this avatar.)\n\n---\n\nPlease also check Palworld's own terms of use.\n\nThis tool is a single-player-only client-side MOD.\nPalworld's terms include a clause prohibiting file modification,\nbut the developer officially welcomes MODs;\nthe only explicit prohibition is use in multiplayer.\nDo not use it in multiplayer, back up your save data,\nand use it at your own risk.\n\nIf you agree to all of the above and have confirmed it, press \"Yes\".", "이 아바타의 이용약관을 확인하셨습니까?\n\n· 개조해도 되는지\n· 게임 내(모드)에서 사용해도 되는지\n\n확인과 준수는 이용자의 책임입니다. 확인했다면 「예」를 눌러주세요.\n(이 아바타에 대해서는 다음부터 묻지 않습니다)\n\n---\n\n또한 팰월드 측의 이용 조건도 확인해주세요.\n\n본 도구는 싱글 플레이 전용 클라이언트 측 모드입니다.\n팰월드의 약관에는 파일 개조를 금지하는 조항이 있지만,\n개발사는 공식적으로 모드를 환영하고 있으며,\n명확히 금지하는 것은 멀티플레이에서의 사용뿐입니다.\n멀티플레이에서는 사용하지 말고, 세이브 데이터를 백업한 후\n자기 책임 하에 이용해주세요.\n\n위 사항 모두에 동의하고 확인했다면 「예」를 눌러주세요.", "您是否已確認過這個角色模型的使用條款?\n\n‧是否允許進行改造\n‧是否允許在遊戲內(MOD)使用\n\n確認與遵守是使用者的責任。若已確認,請按「是」。\n(關於這個角色模型,下次將不會再次詢問)\n\n---\n\n此外,也請確認幻獸帕魯本身的使用條件。\n\n本工具是僅限單人遊玩的客戶端 MOD。\n幻獸帕魯的條款雖包含禁止修改檔案的條文,\n但開發商官方表示歡迎 MOD,\n明確禁止的僅限於多人遊戲中的使用。\n請勿在多人遊戲中使用,並在備份存檔資料後,\n自行承擔風險使用。\n\n若同意以上所有內容且已確認,請按「是」。", "您是否已确认过这个角色模型的使用条款?\n\n‧是否允许进行改造\n‧是否允许在游戏内(MOD)使用\n\n确认与遵守是用户的责任。若已确认,请点击「是」。\n(关于这个角色模型,下次将不再询问)\n\n---\n\n此外,也请确认幻兽帕鲁本身的使用条件。\n\n本工具是仅限单人游玩的客户端 MOD。\n幻兽帕鲁的条款虽包含禁止修改文件的条文,\n但开发商官方表示欢迎 MOD,\n明确禁止的仅限于多人游戏中的使用。\n请勿在多人游戏中使用,并在备份存档数据后,\n自行承担风险使用。\n\n若同意以上所有内容且已确认,请点击「是」。" } },
+            { "MsgLicenseConfirmBody", new[] { "このアバターの利用規約は確認しましたか?\n\n・改変してよいこと\n・ゲーム内(MOD)で使用してよいこと\n\n確認と遵守は利用者の責任です。確認済みなら「はい」を押してください。\n(このアバターについて次回からは聞きません)\n\n---\n\nまた、Palworld側の利用条件についてもご確認ください。\n\n通常の適用はシングルプレイ専用です。「自分だけに適用」は試験版で、マルチプレイでの動作は未確認です。ゲームの利用条件と参加先のルールを確認し、許可された環境に限って使用してください。セーブデータをバックアップし、自己責任でご利用ください。\n\n上記すべてに同意し、確認済みなら「はい」を押してください。", "Have you checked this avatar's terms of use?\n\n- That modification is allowed\n- That in-game (MOD) use is allowed\n\nChecking and complying with them is the user's responsibility. If you have confirmed this, press \"Yes\".\n(You won't be asked again for this avatar.)\n\n---\n\nPlease also check Palworld's own terms of use.\n\nNormal mode is for single player only. Local mode is experimental and unverified in multiplayer. Check game terms and server rules, use only where permitted, back up your save and proceed at your own risk.\n\nIf you agree to all of the above and have confirmed it, press \"Yes\".", "이 아바타의 이용약관을 확인하셨습니까?\n\n· 개조해도 되는지\n· 게임 내(모드)에서 사용해도 되는지\n\n확인과 준수는 이용자의 책임입니다. 확인했다면 「예」를 눌러주세요.\n(이 아바타에 대해서는 다음부터 묻지 않습니다)\n\n---\n\n또한 팰월드 측의 이용 조건도 확인해주세요.\n\n일반 적용은 싱글 전용입니다. 전용 모드는 시험판이며 멀티플레이에서 검증되지 않았습니다. 게임 약관과 서버 규칙을 확인하고 허용된 환경에서만 사용하세요. 저장 데이터를 백업하고 본인 책임하에 사용하세요.\n\n위 사항 모두에 동의하고 확인했다면 「예」를 눌러주세요.", "您是否已確認過這個角色模型的使用條款?\n\n‧是否允許進行改造\n‧是否允許在遊戲內(MOD)使用\n\n確認與遵守是使用者的責任。若已確認,請按「是」。\n(關於這個角色模型,下次將不會再次詢問)\n\n---\n\n此外,也請確認幻獸帕魯本身的使用條件。\n\n一般套用僅限單人。個人模式為試驗版，尚未驗證多人遊戲。請確認遊戲條款與伺服器規則，僅在允許的環境使用，備份存檔並自行承擔風險。\n\n若同意以上所有內容且已確認,請按「是」。", "您是否已确认过这个角色模型的使用条款?\n\n‧是否允许进行改造\n‧是否允许在游戏内(MOD)使用\n\n确认与遵守是用户的责任。若已确认,请点击「是」。\n(关于这个角色模型,下次将不再询问)\n\n---\n\n此外,也请确认幻兽帕鲁本身的使用条件。\n\n常规应用仅限单人。个人模式为试验版，尚未验证多人游戏。请确认游戏条款与服务器规则，仅在允许的环境中使用，备份存档并自行承担风险。\n\n若同意以上所有内容且已确认,请点击「是」。" } },
             { "TitleLicenseConfirm", new[] { "利用規約・使用条件の確認", "Confirm Terms of Use", "이용약관·사용 조건 확인", "確認使用條款與條件", "确认使用条款与条件" } },
             { "ErrBlenderSetupStartFailedFormat", new[] { "Blenderセットアップの起動に失敗しました: {0}", "Failed to start Blender setup: {0}", "Blender 설정 시작에 실패했습니다: {0}", "啟動 Blender 設定失敗: {0}", "启动 Blender 设置失败: {0}" } },
             { "MsgBlenderNotFoundDevFormat", new[] { "Blenderが見つかりません({0})。開発環境の場合は tools\\ の配置を確認してください。", "Blender was not found ({0}). If this is a development environment, check the layout under tools\\.", "Blender를 찾을 수 없습니다({0}). 개발 환경인 경우 tools\\ 배치를 확인해주세요.", "找不到 Blender({0})。若為開發環境,請確認 tools\\ 目錄的配置。", "找不到 Blender({0})。若为开发环境,请确认 tools\\ 目录的配置。" } },
@@ -384,6 +499,11 @@ namespace DiveToPalworld
         Label shoulderLabel;
         TrackBar shadowBar;
         Label shadowLabel;
+        Button outfitDetailsButton;
+        Button zipExportButton;
+        Label checkedModCount;
+        CheckBox swayCheck;
+        Label swayStatusLabel;
         NumericUpDown outputScaleBox;
         Button outfitSelectButton;
         Label outfitCountLabel;
@@ -405,6 +525,7 @@ namespace DiveToPalworld
         Button previewButton;
         Button cancelButton;
         Button applyButton;
+        Button localButton;
         Button removeButton;
         Button checkAllModsButton;
         Button clearModChecksButton;
@@ -674,7 +795,7 @@ namespace DiveToPalworld
         // 旧版で入れたMODを新版で確実に解除できるよう、両方とも対象に残す
         static readonly string[] LegacyInstallNames = { "DiveToPalworld_P.pak", "VRM2Palworld_P.pak" };
         const string ManagedPakPrefix = "Uchinoko_Multi_";
-        const string ToolVersion = "v2.2.13";
+        const string ToolVersion = "v2.2.13.24";
 
         sealed class AppliedModRecord
         {
@@ -829,12 +950,11 @@ namespace DiveToPalworld
             foreach (KeyValuePair<Control, string> kv in i18nTooltipControls)
                 tip.SetToolTip(kv.Key, T(kv.Value));
 
-            if (pakList != null && pakList.Columns.Count == 4)
+            if (pakList != null && pakList.Columns.Count == 5)
             {
-                pakList.Columns[0].Text = T("ColAvatar");
-                pakList.Columns[1].Text = T("ColFile");
-                pakList.Columns[2].Text = T("ColSize");
-                pakList.Columns[3].Text = T("ColCreatedAt");
+                foreach (ListViewItem item in pakList.Items) DescribeBuiltMod(item);
+                if (pakSortColumn >= 0) SortPakList(null);
+                else ShowPakSort();
             }
 
             kodawariToggle.Text = (kodawariPanel.Visible ? "▲" : "▼") + " " + T("LabelKodawari");
@@ -975,6 +1095,11 @@ namespace DiveToPalworld
 
             // ---- 3行目: こだわり設定(普段は畳んである) ----
             kodawariToggle = new Button { Left = 12, Top = 88, Width = 150, Height = 26, Text = "▼ " + T("LabelKodawari"), Name = "kodawariToggle" };
+            swayStatusLabel = new Label
+            {
+                Name = "swayStatusLabel", Left = 176, Top = 88, Width = 635, Height = 26,
+                TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, UseMnemonic = false
+            };
             kodawariToggle.Click += delegate
             {
                 kodawariPanel.Visible = !kodawariPanel.Visible;
@@ -987,7 +1112,6 @@ namespace DiveToPalworld
             shoulderLabel = new Label { Text = "0" };
             mergeFingersCheck = new CheckBox { Checked = false, Name = "mergeFingersCheck" };
             unlitCheck = new CheckBox { Checked = false, Name = "unlitCheck" };
-            twoSidedCheck = new CheckBox { Checked = true, Name = "twoSidedCheck" };
 
             kodawariPanel = new Panel
             {
@@ -1063,11 +1187,22 @@ namespace DiveToPalworld
             outfitSelectButton.Click += delegate { ShowOutfitSelectionDialog(); };
             RegisterI18nTip(outfitSelectButton, "HeadMeshWarning");
             outfitCountLabel = new Label { Left = 310, Top = 84, Width = 220 };
+            swayCheck = new CheckBox { Left = 535, Top = 81, AutoSize = true,
+                Name = "swayCheck", Text = T("SwayOption") };
+            RegisterI18nText(swayCheck, "SwayOption");
+            RegisterI18nTip(swayCheck, "SwayTip");
+            twoSidedCheck = new CheckBox { Left = 805, Top = 81, AutoSize = true,
+                Checked = true, Name = "twoSidedCheck", Text = T("TwoSidedOption") };
+            RegisterI18nText(twoSidedCheck, "TwoSidedOption");
+            RegisterI18nTip(twoSidedCheck, "TwoSidedTip");
+            twoSidedCheck.CheckedChanged += delegate { UpdateButtonStates(); };
+            outputScaleBox.ValueChanged += delegate { UpdateButtonStates(); };
+            swayCheck.CheckedChanged += delegate { UpdateButtonStates(); };
             UpdateOutfitCount();
             kodawariPanel.Controls.AddRange(new Control[] {
                 lblShadow, shadowBar, shadowLabel, matsButton, matsHintLabel,
                 lblDrop, dropBonesBox, lblDropHint, lblOutputScale, outputScaleBox, previewButton,
-                lblOutfits, outfitSelectButton, outfitCountLabel });
+                lblOutfits, outfitSelectButton, outfitCountLabel, swayCheck, twoSidedCheck });
 
             // ---- プレビュー+ログ(こだわり設定の開閉で上端が動く) ----
             previewFront = new PictureBox { Left = 12, Width = 380, SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle };
@@ -1080,34 +1215,47 @@ namespace DiveToPalworld
             };
 
             // ---- 作成済みMODの一覧と適用/解除 ----
-            var lblPaks = new Label { Left = 12, Top = 584, Width = 130, Text = T("LabelPakList") };
+            var lblPaks = new Label { Left = 12, Top = 578, Width = 149, Height = 26, Name = "lblPaks",
+                Text = T("LabelPakList"), TextAlign = ContentAlignment.MiddleLeft };
             RegisterI18nText(lblPaks, "LabelPakList");
-            appliedLabel = new Label { Left = 150, Top = 584, Width = 470, Text = T("AppliedStatusChecking") };
-            checkAllModsButton = new Button { Left = 638, Top = 578, Width = 112, Height = 26,
+            RegisterI18nTip(lblPaks, "TipPakOrder");
+            checkedModCount = new Label { Left = 342, Top = 578, Width = 274, Height = 26, Name = "checkedModCount",
+                TextAlign = ContentAlignment.MiddleRight, ForeColor = Color.DarkSlateBlue };
+            var refreshButton = new Button { Left = 164, Top = 578, Width = 112, Height = 26,
+                Text = T("BtnRefreshList"), Name = "refreshButton" };
+            RegisterI18nText(refreshButton, "BtnRefreshList");
+            refreshButton.Click += delegate { RefreshPakList(); };
+            checkAllModsButton = new Button { Left = 630, Top = 578, Width = 120, Height = 26,
                 Text = T("BtnCheckAllMods"), Name = "checkAllModsButton" };
             RegisterI18nText(checkAllModsButton, "BtnCheckAllMods");
             checkAllModsButton.Click += delegate { SetAllModChecks(true); };
-            clearModChecksButton = new Button { Left = 758, Top = 578, Width = 120, Height = 26,
+            clearModChecksButton = new Button { Left = 758, Top = 578, Width = 124, Height = 26,
                 Text = T("BtnClearModChecks"), Name = "clearModChecksButton" };
             RegisterI18nText(clearModChecksButton, "BtnClearModChecks");
             clearModChecksButton.Click += delegate { SetAllModChecks(false); };
+            deleteButton = new Button { Left = 693, Top = 796, Width = 189, Height = 28,
+                Text = T("BtnDeleteResult"), Name = "deleteButton", ForeColor = Color.DarkRed, Enabled = false };
+            RegisterI18nText(deleteButton, "BtnDeleteResult");
+            RegisterI18nTip(deleteButton, "TipDelete");
+            deleteButton.Click += delegate { DeleteCheckedMods(); };
+            copyLogButton = new Button { Left = 790, Top = 544, Width = 280, Height = 26,
+                Text = T("BtnCopyLogManually"), Name = "copyLogButton" };
+            RegisterI18nText(copyLogButton, "BtnCopyLogManually");
+            RegisterI18nTip(copyLogButton, "TipCopyLog");
+            copyLogButton.Click += delegate { CopyLogToClipboard(); };
 
-            // 下カラムの右端は、上の appliedLabel(150+920)や logBox(790+280)と同じ
-            // x=1070 に揃える。以前は一覧640+ボタン列(660〜840)で右に約230pxの
-            // 死に地が残っていた(責任者指摘「下カラムの右側に不要な空白がある」)
             pakList = new ListView
             {
-                // 右側へ「出力フォルダを開く」を1段追加した分(28px+間隔8px)、
-                // 左の一覧も下へ36px広げる。右列と一覧の下端は824で揃う。
-                Left = 12, Top = 608, Width = 870, Height = 216,
+                Left = 12, Top = 610, Width = 870, Height = 178,
                 View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false,
-                CheckBoxes = true
+                CheckBoxes = true, ShowItemToolTips = true
             };
-            // 列幅の合計(850)も一覧の幅に合わせて広げる。広げないと一覧の内側に空白が残る
-            pakList.Columns.Add(T("ColAvatar"), 200);
-            pakList.Columns.Add(T("ColFile"), 380);
-            pakList.Columns.Add(T("ColSize"), 100);
-            pakList.Columns.Add(T("ColCreatedAt"), 170);
+            pakList.Columns.Add(T("ColAvatar"), 154);
+            pakList.Columns.Add(T("ColTargets"), 257);
+            pakList.Columns.Add(T("ColFile"), 222);
+            pakList.Columns.Add(T("ColSize"), 78);
+            pakList.Columns.Add(T("ColCreatedAt"), 137);
+            EnablePakOrdering();
             pakList.SelectedIndexChanged += delegate
             {
                 if (pakList.SelectedItems.Count == 0) return;
@@ -1127,38 +1275,58 @@ namespace DiveToPalworld
                 UpdateButtonStates();
             };
 
-            // ボタン列は一覧(右端882)の右隣から始め、右端を1070に揃える
-            applyButton = new Button { Left = 890, Top = 608, Width = 180, Height = 34, Text = T("BtnApply"), Name = "applyButton" };
-            RegisterI18nText(applyButton, "BtnApply");
-            applyButton.Click += delegate { ApplySelected(); };
-            removeButton = new Button { Left = 890, Top = 648, Width = 180, Height = 34, Text = T("BtnRemoveMod"), Name = "removeButton" };
-            RegisterI18nText(removeButton, "BtnRemoveMod");
-            removeButton.Click += delegate { RemoveApplied(); };
-            var refreshButton = new Button { Left = 890, Top = 688, Width = 180, Height = 28, Text = T("BtnRefreshList") };
-            RegisterI18nText(refreshButton, "BtnRefreshList");
-            refreshButton.Click += delegate { RefreshPakList(); };
-            // dev#106: BtnDeleteResult英語("Delete Conversion Result"24字)は幅180だと
-            // あふれる。他ボタンと同じLeft=890で揃えるのをやめ、列の右端1070(=890+180、
-            // このコメント直上の「右端を1070に揃える」方針)を保つ形で左へ広げる
-            // (右端が固定なら、この行より上のUIには一切影響しない)
-            openOutputButton = new Button
-            {
-                Left = 890, Top = 724, Width = 180, Height = 28,
-                Text = "出力フォルダを開く", Enabled = false, Name = "openOutputButton"
-            };
+            var exportGroup = new GroupBox { Left = 890, Top = 575, Width = 180, Height = 86,
+                Text = T("GroupExport"), Name = "exportGroup" };
+            RegisterI18nText(exportGroup, "GroupExport");
+            zipExportButton = new Button { Left = 7, Top = 18, Width = 166, Height = 34,
+                Text = T("BtnZipExport"), Name = "zipExportButton" };
+            RegisterI18nText(zipExportButton, "BtnZipExport");
+            RegisterI18nTip(zipExportButton, "TipZipExport");
+            zipExportButton.Click += delegate { ExportCheckedZip(); };
+
+            var zipNote = new Label { Left = 5, Top = 55, Width = 170, Height = 22,
+                Text = T("ZipNoInstall"), TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.DarkSlateBlue };
+            RegisterI18nText(zipNote, "ZipNoInstall");
+            exportGroup.Controls.AddRange(new Control[] { zipExportButton, zipNote });
+
+            // Only these two actions use the highlighted row.
+            var selectedGroup = new Panel { Left = 12, Top = 796, Width = 604, Height = 28, Name = "selectedGroup" };
+            var selectedTitle = new Label { Left = 0, Top = 0, Width = 111, Height = 28,
+                Text = T("GroupSelected"), TextAlign = ContentAlignment.MiddleLeft };
+            RegisterI18nText(selectedTitle, "GroupSelected");
+            outfitDetailsButton = new Button { Left = 116, Top = 0, Width = 152, Height = 28,
+                Text = T("BtnOutfitDetails"), Name = "outfitDetailsButton" };
+            RegisterI18nText(outfitDetailsButton, "BtnOutfitDetails");
+            outfitDetailsButton.Click += delegate { ShowBuiltOutfits(); };
+            openOutputButton = new Button { Left = 276, Top = 0, Width = 174, Height = 28,
+                Text = T("BtnOpenOutput"), Name = "openOutputButton" };
+            RegisterI18nText(openOutputButton, "BtnOpenOutput");
+            RegisterI18nTip(openOutputButton, "TipOpenOutput");
             openOutputButton.Click += delegate { OpenSelectedOutputFolder(); };
-            int deleteButtonWidth = MeasureButtonWidth("BtnDeleteResult", 180);
-            deleteButton = new Button { Left = 1070 - deleteButtonWidth, Top = 760, Width = deleteButtonWidth, Height = 28, Text = T("BtnDeleteResult"), Name = "deleteButton" };
-            RegisterI18nText(deleteButton, "BtnDeleteResult");
-            deleteButton.Click += delegate { DeleteSelected(); };
-            copyLogButton = new Button { Left = 890, Top = 796, Width = 180, Height = 28, Text = T("BtnCopyLogManually"), Name = "copyLogButton" };
-            RegisterI18nText(copyLogButton, "BtnCopyLogManually");
-            copyLogButton.Click += delegate { CopyLogToClipboard(); };
+            selectedGroup.Controls.AddRange(new Control[] { selectedTitle, outfitDetailsButton, openOutputButton });
+
+            var installGroup = new GroupBox { Left = 890, Top = 669, Width = 180, Height = 155,
+                Text = T("GroupInstall"), Name = "installGroup" };
+            RegisterI18nText(installGroup, "GroupInstall");
+            localButton = new Button { Left = 7, Top = 18, Width = 166, Height = 29,
+                Text = T("BtnLocal"), Name = "localButton" };
+            RegisterI18nText(localButton, "BtnLocal");
+            RegisterI18nTip(localButton, "TipLocal");
+            localButton.Click += delegate { ApplySelected(true); };
+            applyButton = new Button { Left = 7, Top = 51, Width = 166, Height = 29,
+                Text = T("BtnApply"), Name = "applyButton" };
+            RegisterI18nText(applyButton, "BtnApply");
             RegisterI18nTip(applyButton, "TipApply");
+            applyButton.Click += delegate { ApplySelected(); };
+            appliedLabel = new Label { Left = 4, Top = 85, Width = 172, Height = 28,
+                AutoEllipsis = true, TextAlign = ContentAlignment.MiddleCenter, Text = T("AppliedStatusChecking") };
+            removeButton = new Button { Left = 7, Top = 118, Width = 166, Height = 29,
+                Text = T("BtnRemoveMod"), Enabled = false, Name = "removeButton" };
+            RegisterI18nText(removeButton, "BtnRemoveMod");
             RegisterI18nTip(removeButton, "TipRemove");
-            tip.SetToolTip(openOutputButton, "選んだアバターのPAKがあるbuildフォルダをエクスプローラーで開きます");
-            RegisterI18nTip(deleteButton, "TipDelete");
-            RegisterI18nTip(copyLogButton, "TipCopyLog");
+            removeButton.Click += delegate { RemoveApplied(); };
+            installGroup.Controls.AddRange(new Control[] { localButton, applyButton, appliedLabel, removeButton });
+
             // dev#173: 言語切替(小さなラベル+コンボボックス)。kodawariToggleと同じ行
             // (Top=88〜114)の右側、ボタン列と同じ右端1070に揃える。切替は即座に画面へ
             // 反映する(選択変更時にApplyLanguage()を呼ぶ。以前の「反映は次回起動時」
@@ -1202,16 +1370,22 @@ namespace DiveToPalworld
             Controls.AddRange(new Control[] {
                 lblVrm, vrmBox, browse, dropHint,
                 convertButton, cancelButton, busyBar, statusLabel, blenderRetryButton,
-                kodawariToggle, kodawariPanel, lblLang, langCombo,
+                kodawariToggle, swayStatusLabel, kodawariPanel, lblLang, langCombo,
                 previewFront, previewSide, logBox,
-                lblPaks, appliedLabel, checkAllModsButton, clearModChecksButton,
-                pakList, applyButton, removeButton, refreshButton, openOutputButton, deleteButton,
-                copyLogButton,
+                lblPaks, checkedModCount, refreshButton, checkAllModsButton, clearModChecksButton, deleteButton, copyLogButton,
+                pakList, selectedGroup, exportGroup, installGroup,
                 /* v2.2.13: "Update Now" is intentionally not shown */ });
             LayoutContentArea();
 
             // 押せない操作はボタン自体を無効化する(理由はステータス行に表示)
-            vrmBox.TextChanged += delegate { UpdateButtonStates(); };
+            vrmBox.TextChanged += delegate
+            {
+                // A new input must opt in again. Loading its own job restores both.
+                licenseConfirmed = false;
+                swayCheck.Checked = false;
+                twoSidedCheck.Checked = true;
+                UpdateButtonStates();
+            };
             dropBonesBox.TextChanged += delegate { UpdateButtonStates(); };
             pakList.SelectedIndexChanged += delegate { UpdateButtonStates(); };
             Shown += delegate
@@ -1271,7 +1445,8 @@ namespace DiveToPalworld
         {
             int top = kodawariPanel.Visible ? 244 : 118;
             previewFront.Top = previewSide.Top = logBox.Top = top;
-            previewFront.Height = previewSide.Height = logBox.Height = 570 - top;
+            previewFront.Height = previewSide.Height = 570 - top;
+            logBox.Height = 538 - top;
         }
 
         void KillConversion()
@@ -1363,8 +1538,9 @@ namespace DiveToPalworld
 
         void OnDragDrop(object sender, DragEventArgs e)
         {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
             var files = (string[])e.Data.GetData(DataFormats.FileDrop);
-            string path = files.Length > 0 ? files[0] : "";
+            string path = files != null && files.Length > 0 ? files[0] : "";
             string f = path.ToLower();
             if (!(f.EndsWith(".vrm") || f.EndsWith(".fbx") || f.EndsWith(".prefab")))
             {
@@ -1444,12 +1620,12 @@ namespace DiveToPalworld
         void SetVrm(string path, bool newSession = true)
         {
             if (newSession) sessionLog.Clear();
+            pendingBlenderReadyAction = null;
             vrmBox.Text = path;
             licenseConfirmed = false;
             backgroundError = null;
             // 同じアバターを前に触っていたら、その時の設定を復元する(規約確認の記憶含む)
-            string jobJson = Path.Combine(workRoot, SanitizeName(
-                Path.GetFileNameWithoutExtension(path)), "job.json");
+            string jobJson = Path.Combine(workRoot, AvatarWorkName(path), "job.json");
             int gen = ++avatarLoadGen;   // これより古い読み込みの結果は捨てられる
             avatarLoading = true;
             UpdateButtonStates();
@@ -1522,13 +1698,23 @@ namespace DiveToPalworld
                 UpdateButtonStates();
                 return;
             }
-            // プレビューが未生成(or設定が変わって古い)なら、その場で自動生成する。
-            // dev#53: blenderReadyがfalse(初回セットアップ未完了)のままRunPipelineへ
-            // 入ると、convert.ps1側がBlenderを探しに行って生のエラーで止まる。
-            // ここではRunPipelineを呼ばずに見送るだけにとどめ、案内は
-            // UpdateButtonStates()側の既存表示(blenderSetupMessage、1408行目付近)に譲る。
-            if (File.Exists(r.Path) && !IsPreviewFresh() && runningProc == null && blenderReady)
-                RunPipeline(true, false, true);
+            if (File.Exists(r.Path) && !IsPreviewFresh() && runningProc == null)
+            {
+                if (blenderReady) RunPipeline(true, false, true);
+                else if (r.Path.EndsWith(".vrm", StringComparison.OrdinalIgnoreCase)
+                    && pendingBlenderReadyAction == null)
+                {
+                    // An initial restore can finish before Blender setup. A newer drop wins.
+                    int gen = avatarLoadGen;
+                    string input = r.Path;
+                    pendingBlenderReadyAction = delegate
+                    {
+                        if (gen == avatarLoadGen && vrmBox.Text == input && File.Exists(input)
+                            && runningProc == null && !IsPreviewFresh())
+                            RunPipeline(true, false, true);
+                    };
+                }
+            }
             UpdateButtonStates();
         }
 
@@ -1583,10 +1769,14 @@ namespace DiveToPalworld
                 decimal scale = (decimal)JsonNum(json, "output_scale", 1.0);
                 outputScaleBox.Value = Math.Max(outputScaleBox.Minimum,
                     Math.Min(outputScaleBox.Maximum, scale));
+                // Work folders use the file stem. Different paths may share that stem.
+                bool sameAvatar = string.Equals(vrmBox.Text.Trim(), JsonStr(json, "vrm_path"),
+                    StringComparison.OrdinalIgnoreCase);
+                swayCheck.Checked = sameAvatar && JsonStr(json, "sway_intensity") == "normal";
                 mergeFingersCheck.Checked = JsonBool(json, "merge_fingers", mergeFingersCheck.Checked);
                 unlitCheck.Checked = JsonBool(json, "unlit", unlitCheck.Checked);
-                twoSidedCheck.Checked = JsonBool(json, "force_two_sided", twoSidedCheck.Checked);
-                licenseConfirmed = JsonBool(json, "license_confirmed", false);
+                twoSidedCheck.Checked = !sameAvatar || JsonBool(json, "force_two_sided", true);
+                licenseConfirmed = sameAvatar && JsonBool(json, "license_confirmed", false);
                 var drops = JsonStrArray(json, "drop_bones");
                 if (drops != null) dropBonesBox.Text = string.Join(", ", drops.ToArray());
                 var savedOutfits = JsonStrArray(json, "selected_outfits");
@@ -1648,6 +1838,38 @@ namespace DiveToPalworld
         }
         // ---------------- job.json生成 ----------------
 
+        // ASCII conversion can reduce distinct Japanese names to the same stem.
+        // Keep a matching legacy job, and never borrow another input's settings.
+        string AvatarWorkName(string input)
+        {
+            string name = SanitizeName(Path.GetFileNameWithoutExtension(input));
+            string folder = Path.Combine(workRoot, name);
+            if (JobBelongsTo(folder, input)) return name;
+
+            string alternate = name + "X" + ShortHash(input.ToUpperInvariant());
+            for (int i = 0; ; i++)
+            {
+                string candidate = alternate + (i == 0 ? "" : "X" + i.ToString(CultureInfo.InvariantCulture));
+                string other = Path.Combine(workRoot, candidate);
+                if (JobBelongsTo(other, input)) return candidate;
+                if (Directory.Exists(other) || File.Exists(other)) continue;
+                return Directory.Exists(folder) || File.Exists(folder) ? candidate : name;
+            }
+        }
+
+        static bool JobBelongsTo(string folder, string input)
+        {
+            string job = Path.Combine(folder, "job.json");
+            if (!File.Exists(job)) return false;
+            try
+            {
+                return string.Equals(JsonStr(File.ReadAllText(job, Encoding.UTF8), "vrm_path"),
+                    input, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
+
         string SanitizeName(string s)
         {
             var sb = new StringBuilder();
@@ -1675,10 +1897,17 @@ namespace DiveToPalworld
             try
             {
                 string json = File.ReadAllText(path, Encoding.UTF8);
-                foreach (Match m in Regex.Matches(json,
-                    "\"(Player/Outfit/[^\"]+/SK_Player_[^\"]+\\.uasset)\""))
+                var assets = JsonStrArray(json, "vanilla") ?? new List<string>();
+                var detected = DetectPalworldVersion();
+                bool legacy = LoadKnownGood().Versions.Exists(v =>
+                    v.PakSize == detected.PakSize && v.Label.StartsWith("1.0.", StringComparison.Ordinal));
+                if (!legacy)
+                    assets.AddRange(JsonStrArray(json, "optional_outfits") ?? new List<string>());
+                foreach (string rel in assets)
                 {
-                    string id = NormalizeOutfitId(m.Groups[1].Value);
+                    if (!rel.StartsWith("Player/Outfit/", StringComparison.Ordinal)
+                        || !rel.EndsWith(".uasset", StringComparison.Ordinal)) continue;
+                    string id = NormalizeOutfitId(rel);
                     string name = Path.GetFileName(id);
                     if (name.StartsWith("SK_") && id.IndexOf("Yakushima", StringComparison.Ordinal) < 0
                             && id.IndexOf("Octavia", StringComparison.Ordinal) < 0
@@ -1696,10 +1925,34 @@ namespace DiveToPalworld
 
         string OutfitDisplayName(string id)
         {
-            string name = Path.GetFileName(id);
-            string gender = name.Contains("_Male_") ? "Male" : "Female";
-            int p = name.IndexOf("_Outfit_", StringComparison.Ordinal);
-            return gender + " / " + (p >= 0 ? name.Substring(p + 8) : name);
+            string name = Path.GetFileName(NormalizeOutfitId(id));
+            const string female = "SK_Player_Female_Outfit_";
+            const string male = "SK_Player_Male_Outfit_";
+            bool isFemale = name.StartsWith(female, StringComparison.Ordinal);
+            if (!isFemale && !name.StartsWith(male, StringComparison.Ordinal)) return name;
+            string code = name.Substring(isFemale ? female.Length : male.Length);
+            // The female heat-resistant mesh has an extra suffix. Its saved ID stays intact.
+            string key = "Outfit." + (isFemale && code == "Iron001_v02_2" ? "Iron001_v02" : code);
+            string label = Strings.Table.ContainsKey(key) ? T(key) : code;
+            return T(isFemale ? "OutfitFemale" : "OutfitMale") + " / " + label;
+        }
+
+        static bool MatchesOutfit(string id, string label, string[] terms)
+        {
+            foreach (string term in terms)
+            {
+                // "Male" is also a substring of "Female". Match the whole ID segment.
+                if (term.Equals("Male", StringComparison.OrdinalIgnoreCase)
+                    || term.Equals("Female", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (id.IndexOf("_" + term + "_", StringComparison.OrdinalIgnoreCase) < 0)
+                        return false;
+                }
+                else if (label.IndexOf(term, StringComparison.CurrentCultureIgnoreCase) < 0
+                    && id.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0)
+                    return false;
+            }
+            return true;
         }
 
         void UpdateOutfitCount()
@@ -1708,79 +1961,84 @@ namespace DiveToPalworld
                 outfitCountLabel.Text = string.Format("選択中 {0} / {1}", selectedOutfits.Count, outfitCatalog.Count);
         }
 
+        Form CreateOutfitSelectionDialog(HashSet<string> pending)
+        {
+            var dlg = new Form();
+            dlg.Text = "上書きする防具を選択";
+            dlg.Width = 620; dlg.Height = 650;
+            dlg.MinimumSize = new Size(460, 420);
+            dlg.StartPosition = FormStartPosition.CenterParent;
+            dlg.Icon = TryGetAppIcon();
+            var search = new TextBox { Left = 12, Top = 12, Width = 570, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+            var all = new Button { Left = 12, Top = 44, Width = 110, Text = "すべて選択" };
+            var none = new Button { Left = 130, Top = 44, Width = 110, Text = "すべて解除" };
+            var warning = new Label
+            {
+                Left = 12, Top = 76, Width = 570, Height = 32,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                ForeColor = Color.DarkRed, Text = T("HeadMeshWarning")
+            };
+            var list = new CheckedListBox
+            {
+                Left = 12, Top = 110, Width = 570, Height = 448,
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+                CheckOnClick = true, IntegralHeight = false
+            };
+            var count = new Label { Left = 12, Top = 570, Width = 220, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+            var ok = new Button { Left = 390, Top = 566, Width = 90, Text = "OK", DialogResult = DialogResult.OK,
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+            var cancel = new Button { Left = 492, Top = 566, Width = 90, Text = "キャンセル", DialogResult = DialogResult.Cancel,
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+            bool rebuildingList = false;
+            Action rebuild = delegate
+            {
+                rebuildingList = true;
+                try
+                {
+                    string[] terms = search.Text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                    list.Items.Clear();
+                    foreach (string id in outfitCatalog)
+                    {
+                        string text = OutfitDisplayName(id);
+                        if (MatchesOutfit(id, text, terms))
+                            list.Items.Add(new OutfitListItem { Id = id, Text = text },
+                                pending.Contains(id));
+                    }
+                }
+                finally
+                {
+                    rebuildingList = false;
+                }
+                count.Text = string.Format("選択中 {0} / {1}",
+                    pending.Count, outfitCatalog.Count);
+            };
+            list.ItemCheck += delegate(object sender, ItemCheckEventArgs e)
+            {
+                // Items.Add(item, true)や検索による再構築中にもItemCheckは発火する。
+                // この時点ではダイアログ/CheckedListBoxのHandleがまだ無いことが
+                // あるため、初期化中のイベントは選択集合へ反映しない。
+                if (rebuildingList) return;
+                string id = ((OutfitListItem)list.Items[e.Index]).Id;
+                if (e.NewValue == CheckState.Checked) pending.Add(id); else pending.Remove(id);
+                // ItemCheckEventArgs.NewValueを使ってpendingを先に更新しているので、
+                // BeginInvokeでチェック状態の確定を待つ必要はない。
+                count.Text = string.Format("選択中 {0} / {1}",
+                    pending.Count, outfitCatalog.Count);
+            };
+            search.TextChanged += delegate { rebuild(); };
+            all.Click += delegate { foreach (string id in outfitCatalog) pending.Add(id); rebuild(); };
+            none.Click += delegate { pending.Clear(); rebuild(); };
+            dlg.Controls.AddRange(new Control[] { search, all, none, warning, list, count, ok, cancel });
+            dlg.AcceptButton = ok; dlg.CancelButton = cancel;
+            rebuild();
+            return dlg;
+        }
+
         void ShowOutfitSelectionDialog()
         {
             var pending = new HashSet<string>(selectedOutfits, StringComparer.Ordinal);
-            using (var dlg = new Form())
+            using (var dlg = CreateOutfitSelectionDialog(pending))
             {
-                dlg.Text = "上書きする防具を選択";
-                dlg.Width = 620; dlg.Height = 650;
-                dlg.MinimumSize = new Size(460, 420);
-                dlg.StartPosition = FormStartPosition.CenterParent;
-                dlg.Icon = TryGetAppIcon();
-                var search = new TextBox { Left = 12, Top = 12, Width = 570, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
-                var all = new Button { Left = 12, Top = 44, Width = 110, Text = "すべて選択" };
-                var none = new Button { Left = 130, Top = 44, Width = 110, Text = "すべて解除" };
-                var warning = new Label
-                {
-                    Left = 12, Top = 76, Width = 570, Height = 32,
-                    Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-                    ForeColor = Color.DarkRed, Text = T("HeadMeshWarning")
-                };
-                var list = new CheckedListBox
-                {
-                    Left = 12, Top = 110, Width = 570, Height = 448,
-                    Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-                    CheckOnClick = true, IntegralHeight = false
-                };
-                var count = new Label { Left = 12, Top = 570, Width = 220, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
-                var ok = new Button { Left = 390, Top = 566, Width = 90, Text = "OK", DialogResult = DialogResult.OK,
-                    Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
-                var cancel = new Button { Left = 492, Top = 566, Width = 90, Text = "キャンセル", DialogResult = DialogResult.Cancel,
-                    Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
-                bool rebuildingList = false;
-                Action rebuild = delegate
-                {
-                    rebuildingList = true;
-                    try
-                    {
-                        string q = search.Text.Trim();
-                        list.Items.Clear();
-                        foreach (string id in outfitCatalog)
-                        {
-                            string text = OutfitDisplayName(id);
-                            if (q.Length == 0 || text.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0
-                                    || id.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                                list.Items.Add(new OutfitListItem { Id = id, Text = text },
-                                    pending.Contains(id));
-                        }
-                    }
-                    finally
-                    {
-                        rebuildingList = false;
-                    }
-                    count.Text = string.Format("選択中 {0} / {1}",
-                        pending.Count, outfitCatalog.Count);
-                };
-                list.ItemCheck += delegate(object sender, ItemCheckEventArgs e)
-                {
-                    // Items.Add(item, true)や検索による再構築中にもItemCheckは発火する。
-                    // この時点ではダイアログ/CheckedListBoxのHandleがまだ無いことが
-                    // あるため、初期化中のイベントは選択集合へ反映しない。
-                    if (rebuildingList) return;
-                    string id = ((OutfitListItem)list.Items[e.Index]).Id;
-                    if (e.NewValue == CheckState.Checked) pending.Add(id); else pending.Remove(id);
-                    // ItemCheckEventArgs.NewValueを使ってpendingを先に更新しているので、
-                    // BeginInvokeでチェック状態の確定を待つ必要はない。
-                    count.Text = string.Format("選択中 {0} / {1}",
-                        pending.Count, outfitCatalog.Count);
-                };
-                search.TextChanged += delegate { rebuild(); };
-                all.Click += delegate { foreach (string id in outfitCatalog) pending.Add(id); rebuild(); };
-                none.Click += delegate { pending.Clear(); rebuild(); };
-                dlg.Controls.AddRange(new Control[] { search, all, none, warning, list, count, ok, cancel });
-                dlg.AcceptButton = ok; dlg.CancelButton = cancel;
-                rebuild();
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                 {
                     if (pending.Count == 0)
@@ -1824,7 +2082,7 @@ namespace DiveToPalworld
         string WriteJob()
         {
             string vrm = vrmBox.Text.Trim();
-            string name = SanitizeName(Path.GetFileNameWithoutExtension(vrm));
+            string name = AvatarWorkName(vrm);
             string jobDir = Path.Combine(workRoot, name);
             Directory.CreateDirectory(jobDir);
             string blender = FindBlender();
@@ -1842,6 +2100,7 @@ namespace DiveToPalworld
                 "  \"shadow_lift\": {0:0.###},\n", (100 - shadowBar.Value) / 100.0);
             sb.AppendFormat(CultureInfo.InvariantCulture,
                 "  \"output_scale\": {0:0.00},\n", outputScaleBox.Value);
+            sb.AppendFormat("  \"sway_intensity\": \"{0}\",\n", swayCheck.Checked ? "normal" : "none");
             sb.AppendFormat("  \"drop_bones\": [{0}],\n", JsonNameList(dropBonesBox.Text));
             sb.Append("  \"selected_outfits\": [");
             for (int i = 0; i < outfitCatalog.Count; i++)
@@ -2466,14 +2725,19 @@ namespace DiveToPalworld
         string BuildPreviewSig()
         {
             // プレビューの見た目に影響する設定だけ(影の濃さ・影なしはBlenderプレビューに出ない)
-            return string.Join("|", new string[] {
-                vrmBox.Text.Trim(), shoulderBar.Value.ToString(),
+            string input = vrmBox.Text.Trim();
+            string settings = string.Join("|", new string[] {
+                input, shoulderBar.Value.ToString(),
                 mergeFingersCheck.Checked.ToString(), dropBonesBox.Text.Trim() });
+            if (!input.EndsWith(".vrm", StringComparison.OrdinalIgnoreCase)) return settings;
+            // Older previews may have counted only part of a connected spring group.
+            var file = new FileInfo(input);
+            return settings + "|spring-v3|" + file.Length + "|" + file.LastWriteTimeUtc.Ticks;
         }
 
         string SigFile()
         {
-            string name = SanitizeName(Path.GetFileNameWithoutExtension(vrmBox.Text.Trim()));
+            string name = AvatarWorkName(vrmBox.Text.Trim());
             return Path.Combine(workRoot, name, "preview_sig.txt");
         }
 
@@ -2488,10 +2752,16 @@ namespace DiveToPalworld
             catch (Exception) { return false; }
         }
 
-        void SavePreviewSig()
+        bool SavePreviewSig(string startedWith)
         {
-            try { File.WriteAllText(SigFile(), BuildPreviewSig(), new UTF8Encoding(false)); }
-            catch (Exception) { }
+            try
+            {
+                // Do not mark another avatar or a file replaced during the preview as fresh.
+                if (startedWith == null || startedWith != BuildPreviewSig()) return false;
+                File.WriteAllText(SigFile(), startedWith, new UTF8Encoding(false));
+                return true;
+            }
+            catch (Exception) { return false; }
         }
 
         // ---------------- ボタンの有効/無効(押せない操作は押せなくする) ----------------
@@ -2517,7 +2787,7 @@ namespace DiveToPalworld
         {
             string vrm = vrmBox.Text.Trim();
             if (vrm.Length == 0) return false;
-            string name = SanitizeName(Path.GetFileNameWithoutExtension(vrm));
+            string name = AvatarWorkName(vrm);
             string build = Path.Combine(workRoot, name, "build");
             string[] needDirs = {
                 Path.Combine(build, "noue_work", "variant"),
@@ -2526,19 +2796,23 @@ namespace DiveToPalworld
             };
             foreach (string d in needDirs)
                 if (!Directory.Exists(d)) return false;
-            return File.Exists(Path.Combine(build, "build_provenance.json"));
+            return File.Exists(Path.Combine(build, "build_provenance.json"))
+                && !File.Exists(Path.Combine(build, ".noue-incomplete"));
         }
 
         bool OutfitSelectionMatchesFullBuild()
         {
             string vrm = vrmBox.Text.Trim();
             if (vrm.Length == 0) return false;
-            string name = SanitizeName(Path.GetFileNameWithoutExtension(vrm));
+            string name = AvatarWorkName(vrm);
             string snap = Path.Combine(workRoot, name, "build", "job_snapshot.json");
             if (!File.Exists(snap)) return false;
             try
             {
                 string json = File.ReadAllText(snap, Encoding.UTF8);
+                if (!json.Contains("\"_repack_inputs\"")) return false;
+                if (!string.Equals(vrm, JsonStr(json, "vrm_path"), StringComparison.OrdinalIgnoreCase))
+                    return false;
                 var saved = JsonStrArray(json, "selected_outfits");
                 var set = new HashSet<string>(StringComparer.Ordinal);
                 if (saved == null)
@@ -2549,9 +2823,48 @@ namespace DiveToPalworld
                         string normalized = NormalizeOutfitId(id);
                         if (outfitCatalog.Contains(normalized)) set.Add(normalized);
                     }
-                return set.SetEquals(selectedOutfits);
+                if (swayCheck.Checked && JsonStrArray(json, "boss_split") == null)
+                    foreach (string id in set)
+                        if (id.EndsWith("Boss001", StringComparison.Ordinal)) return false;
+                return set.SetEquals(selectedOutfits)
+                    && JsonNum(json, "sidedness_version", 0) == 1
+                    && JsonBool(json, "force_two_sided", true) == twoSidedCheck.Checked
+                    && (JsonStr(json, "sway_intensity") == "normal") == swayCheck.Checked
+                    && (decimal)JsonNum(json, "output_scale", 1.0) == outputScaleBox.Value;
             }
             catch (Exception) { return false; }
+        }
+
+        void UpdateSwayStatus(bool hasInput, bool fresh, bool busy)
+        {
+            string text = "";
+            if (hasInput)
+            {
+                if (!vrmBox.Text.Trim().EndsWith(".vrm", StringComparison.OrdinalIgnoreCase))
+                    text = T("SwayNotVrm");
+                else if (!fresh)
+                    text = T(busy ? "SwayChecking" : "SwayUnknown");
+                else
+                {
+                    string result = "";
+                    try
+                    {
+                        string folder = Path.GetDirectoryName(SigFile());
+                        result = File.ReadAllText(Path.Combine(folder, "converted", "sway_support.txt"),
+                            Encoding.ASCII).Trim();
+                    }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                    int count;
+                    if (result == "empty") text = T("SwayEmpty");
+                    else if (result == "incompatible") text = T("SwayIncompatible");
+                    else if (int.TryParse(result, NumberStyles.None, CultureInfo.InvariantCulture,
+                        out count) && count >= 1 && count <= 9)
+                        text = TF(swayCheck.Checked ? "SwaySupportedOnFormat" : "SwaySupportedOffFormat", count);
+                    else text = T("SwayUnknown");
+                }
+            }
+            swayStatusLabel.Text = text;
         }
 
         void UpdateButtonStates()
@@ -2567,6 +2880,7 @@ namespace DiveToPalworld
             bool busy = running || avatarLoading;
             bool hasVrm = File.Exists(vrmBox.Text.Trim());
             bool fresh = hasVrm && IsPreviewFresh();
+            UpdateSwayStatus(hasVrm, fresh, busy || blenderSetupRunning);
 
             // u54: Blenderが未セットアップ(初回取得の失敗/キャンセル含む)の間は
             // 変換系ボタンをすべて押させない(convert.ps1に投げても必ず失敗するため)。
@@ -2577,23 +2891,26 @@ namespace DiveToPalworld
             // U51: 「影のみ更新」は前回のフル変換の中間成果が揃っている(build\live_template 等)
             // ことが前提。「一度もフル変換していないアバターでは押せない」ことが要件
             // (dev#114でUEモード判定を撤去、noue専用の判定のみ残す)。
-            bool hasFullBuild = HasNoueFullBuild();
+            bool hasFullBuild = hasVrm && HasNoueFullBuild();
             bool outfitSelectionFresh = hasFullBuild && OutfitSelectionMatchesFullBuild();
             matsButton.Enabled = !busy && hasVrm && blenderReady && !workRootFailed && outfitSelectionFresh;
             if (matsHintLabel != null)
                 matsHintLabel.Text = matsButton.Enabled ? "" :
                     (hasFullBuild && !outfitSelectionFresh
-                        ? "(防具選択を変更したためフル変換が必要です)"
+                        ? T("HintFullBuildChanged")
                         : T("HintNeedFullConvertFirst"));
             // 「変換を中止」はrunningProcを殺すボタン。バックグラウンドの読み込みとは無関係
             cancelButton.Enabled = running;
-            // チェック0件で再適用する操作は、現在適用中のUchinoko製MODを
-            // すべて解除する正式な手順。そのため既存MODが一覧にあればボタンは押せる。
-            applyButton.Enabled = !busy && (pakList.Items.Count > 0 || removeButton.Enabled);
+            // 適用中のMODがあるときだけ、チェック0件での再適用（従来の全解除）を許可する。
+            applyButton.Enabled = !busy && (pakList.CheckedItems.Count > 0 || removeButton.Enabled);
+            localButton.Enabled = !busy && pakList.CheckedItems.Count > 0;
+            checkedModCount.Text = TF("CountMods", pakList.CheckedItems.Count, pakList.Items.Count);
             checkAllModsButton.Enabled = !busy && pakList.Items.Count > 0;
             clearModChecksButton.Enabled = !busy && pakList.CheckedItems.Count > 0;
+            outfitDetailsButton.Enabled = pakList.SelectedItems.Count > 0;
+            zipExportButton.Enabled = !busy && !blenderSetupRunning && pakList.CheckedItems.Count > 0;
             openOutputButton.Enabled = pakList.SelectedItems.Count > 0;
-            deleteButton.Enabled = !busy && pakList.SelectedItems.Count > 0;
+            deleteButton.Enabled = !busy && pakList.CheckedItems.Count > 0;
             // dev#236: バックグラウンドで既に確認/取得が進行中なら再試行ボタンは隠す
             // (二重起動防止。EnsureBlenderReadyOnStartup側もblenderSetupRunningで
             // 二重起動を防いでいるので実害は無いが、押せても無駄なので見せない)
@@ -2653,6 +2970,10 @@ namespace DiveToPalworld
             // 過去のバックグラウンド失敗の表示はここで役目を終える
             backgroundError = null;
             silentPreview = auto;
+            string previewSig = null;
+            try { previewSig = BuildPreviewSig(); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
             string jobJson = WriteJob();
             string script = BuildConvertScriptPath();
             string args = BuildConvertArgs(script, jobJson, previewOnly, materialsOnly);
@@ -2691,7 +3012,7 @@ namespace DiveToPalworld
                 runningProc = null;
                 try
                 {
-                    BeginInvoke((Action)delegate { OnPipelineDone(code, jobDir, previewOnly); });
+                    BeginInvoke((Action)delegate { OnPipelineDone(code, jobDir, previewOnly, previewSig); });
                 }
                 catch (Exception) { }
             };
@@ -2708,6 +3029,19 @@ namespace DiveToPalworld
         // ---------------- Unityプロジェクトからの輸出(Modular Avatar等の前処理) ----------------
         // export_from_unity.ps1をバックグラウンド実行し、完了したFBXをそのまま
         // いつものアバター取り込み(SetVrm)へ渡す。UIはフリーズしない(RunPipelineと同じ非同期パターン)
+        // The FBX path is also the key for the converted avatar's settings.
+        // Keep in sync with export_from_unity.ps1 when -Out is omitted.
+        internal static string PrefabExportFolder(string root, string prefabPath)
+        {
+            string path = Path.GetFullPath(prefabPath).ToUpperInvariant();
+            using (var sha = SHA256.Create())
+            {
+                byte[] key = sha.ComputeHash(Encoding.UTF8.GetBytes(path));
+                string id = BitConverter.ToString(key, 0, 8).Replace("-", "");
+                return Path.Combine(root, "Prefab_" + id + "_export");
+            }
+        }
+
         void RunUnityExport(string prefabPath)
         {
             if (runningProc != null)
@@ -2726,15 +3060,7 @@ namespace DiveToPalworld
                 MessageBox.Show(TF("MsgExportScriptNotFoundFormat", script));
                 return;
             }
-            string outDir = Path.Combine(workRoot,
-                Path.GetFileNameWithoutExtension(prefabPath) + "_export");
-            // dev#298: 以前はここで-Outを渡していなかったため、export_from_unity.ps1が
-            // 独自に$PSScriptRoot基準の既定値($Root\work\<name>_export、$Root=Split-Path
-            // (Split-Path $PSScriptRoot -Parent) -Parent=常にappRoot相当)を使っており、
-            // C#側のoutDir(workRoot基準。workRootがフォールバックへ切り替わった場合は
-            // appRoot\workと一致しなくなる)と食い違う余地があった。job.json/WriteJob()の
-            // ようにworkRootを単一の真実の源にするため、outDirをそのまま明示的に渡す
-            // (workRootが従来どおりappRoot\workのままの環境では見た目の挙動は変わらない)。
+            string outDir = PrefabExportFolder(workRoot, prefabPath);
             string args = string.Format(
                 "-NoProfile -ExecutionPolicy Bypass -File \"{0}\" -Prefab \"{1}\" -Out \"{2}\"",
                 script, prefabPath, outDir);
@@ -2990,7 +3316,7 @@ namespace DiveToPalworld
                 .Append(DateTime.Now.ToString("HH:mm:ss")).Append(") ===\r\n");
         }
 
-        void OnPipelineDone(int code, string jobDir, bool previewOnly)
+        void OnPipelineDone(int code, string jobDir, bool previewOnly, string previewSig)
         {
             UpdateButtonStates();
             if (code != 0)
@@ -2998,7 +3324,8 @@ namespace DiveToPalworld
                 statusLabel.Text = T("StatusFailedOrCancelled");
                 return;
             }
-            LoadPreviews(jobDir);
+            bool current = !previewOnly || SavePreviewSig(previewSig);
+            if (current) LoadPreviews(jobDir);
             // 2026-07-26追加: ##AVATAR_WARNING## を拾っていたら、ログ欄だけに
             // 頼らずここで必ず1回ダイアログ提示する(見た目崩れの可能性がある、
             // という重要な注意なので完了メッセージに埋もれさせない)
@@ -3010,8 +3337,12 @@ namespace DiveToPalworld
             }
             if (previewOnly)
             {
-                SavePreviewSig();
                 UpdateButtonStates();  // フル変換ボタンがここで解禁される
+                if (!current)
+                {
+                    statusLabel.Text = T("StatusPreviewStale");
+                    return;
+                }
                 statusLabel.Text = T("StatusPreviewDone");
                 if (!silentPreview)
                     MessageBox.Show(T("MsgPreviewDoneBody"), T("TitlePreviewDone"));
@@ -3488,19 +3819,27 @@ namespace DiveToPalworld
             try
             {
                 string pak = Path.Combine(paks, "Pal-Windows.pak");
-                if (File.Exists(pak)) det.PakSize = new FileInfo(pak).Length;
+                if (File.Exists(pak))
+                {
+                    var info = new FileInfo(pak);
+                    det.PakSize = info.Length;
+                    det.PakFileTime = info.LastWriteTimeUtc.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture);
+                }
             }
             catch (Exception) { }
             return det;
         }
 
-        string ReadManifestCombinedHash()
+        string ReadManifestCombinedHash(PalworldDetection det)
         {
             try
             {
                 string path = PalworldManifestBreadcrumbPath();
                 if (!File.Exists(path)) return null;
-                return JsonStr(File.ReadAllText(path, Encoding.UTF8), "combined_hash");
+                string json = File.ReadAllText(path, Encoding.UTF8);
+                if (string.IsNullOrEmpty(det.PakFileTime) || det.PakSize <= 0 || JsonNum(json, "pak_size", -1) != det.PakSize ||
+                    JsonStr(json, "pak_filetime") != det.PakFileTime) return null;
+                return JsonStr(json, "combined_hash");
             }
             catch (Exception) { return null; }
         }
@@ -3512,7 +3851,7 @@ namespace DiveToPalworld
         {
             known = LoadKnownGood();
             var det = DetectPalworldVersion();
-            string manifestHash = ReadManifestCombinedHash();
+            string manifestHash = ReadManifestCombinedHash(det);
             return PalworldCompat.Evaluate(known, det, manifestHash);
         }
 
@@ -3598,6 +3937,201 @@ namespace DiveToPalworld
                     result.Add(new string[] { pak, Path.GetFileName(jobDir) });
             }
             return result;
+        }
+
+        // A display order only. The checked state and the install ledger have their own files.
+        static readonly string[] PakColumnKeys = { "ColAvatar", "ColTargets", "ColFile", "ColSize", "ColCreatedAt" };
+        int pakSortColumn = -1;
+        bool pakDescending;
+        ListViewItem draggedPak;
+        readonly Panel dropLine = new Panel { Height = 2, BackColor = SystemColors.Highlight, Enabled = false, Visible = false };
+        const string PakDragFormat = "Uchinoko.ModOrder";
+        int lastScroll;
+
+        void ShowPakSort()
+        {
+            for (int i = 0; i < PakColumnKeys.Length; ++i)
+                pakList.Columns[i].Text = T(PakColumnKeys[i]) +
+                    (i == pakSortColumn ? (pakDescending ? " ▼" : " ▲") : "");
+        }
+
+        static string PakOrderKey(ListViewItem item)
+        {
+            return ModStateKey(item.Text, Path.GetFileName((string)item.Tag));
+        }
+
+        string PakOrderFile() { return Path.Combine(appRoot, "settings_mod_order.txt"); }
+
+        void SavePakOrder()
+        {
+            try
+            {
+                var lines = new List<string> { "v1\t" + pakSortColumn + "\t" + (pakDescending ? "desc" : "asc") };
+                if (pakSortColumn < 0)
+                    foreach (ListViewItem item in pakList.Items) lines.Add(EncodeStateField(PakOrderKey(item)));
+                File.WriteAllLines(PakOrderFile(), lines.ToArray(), new UTF8Encoding(false));
+            }
+            catch (Exception ex) { AppendLog("[MOD order] " + ex.Message); }
+        }
+
+        void RestorePakOrder()
+        {
+            pakSortColumn = -1;
+            try
+            {
+                if (!File.Exists(PakOrderFile())) return;
+                string[] lines = File.ReadAllLines(PakOrderFile(), Encoding.UTF8);
+                if (lines.Length == 0) return;
+                string[] header = lines[0].Split('\t');
+                int column;
+                if (header.Length != 3 || header[0] != "v1" || !int.TryParse(header[1], out column)
+                    || column < -1 || column >= PakColumnKeys.Length) return;
+                pakSortColumn = column;
+                pakDescending = header[2] == "desc";
+                var order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                for (int i = 1; i < lines.Length; ++i)
+                {
+                    string key = DecodeStateField(lines[i]);
+                    if (!string.IsNullOrEmpty(key)) order[key] = i;
+                }
+                SortPakList(order);
+            }
+            catch (Exception ex) { AppendLog("[MOD order] " + ex.Message); }
+            finally { ShowPakSort(); }
+        }
+
+        // Native sorting keeps the same items, selection, keyboard focus and checkboxes.
+        sealed class PakComparer : System.Collections.IComparer
+        {
+            readonly int column, direction;
+            readonly Dictionary<ListViewItem, long> values = new Dictionary<ListViewItem, long>();
+            readonly Dictionary<ListViewItem, int> previous = new Dictionary<ListViewItem, int>();
+
+            public PakComparer(ListView list, int column, bool descending, Dictionary<string, int> order)
+            {
+                this.column = column;
+                direction = column >= 0 && descending ? -1 : 1;
+                foreach (ListViewItem item in list.Items)
+                {
+                    previous[item] = item.Index;
+                    if (column < 0)
+                    {
+                        int rank;
+                        values[item] = order.TryGetValue(PakOrderKey(item), out rank) ? rank : int.MaxValue;
+                    }
+                    else if (column >= 3)
+                    {
+                        var file = new FileInfo((string)item.Tag);
+                        values[item] = !file.Exists ? -1 : column == 3 ? file.Length : file.LastWriteTimeUtc.Ticks;
+                    }
+                }
+            }
+
+            public int Compare(object x, object y)
+            {
+                var a = (ListViewItem)x;
+                var b = (ListViewItem)y;
+                int cmp = column >= 0 && column <= 2
+                    ? StringComparer.CurrentCultureIgnoreCase.Compare(a.SubItems[column].Text, b.SubItems[column].Text)
+                    : values[a].CompareTo(values[b]);
+                return cmp != 0 ? direction * cmp : previous[a].CompareTo(previous[b]);
+            }
+        }
+
+        void SortPakList(Dictionary<string, int> order)
+        {
+            if (pakList.Items.Count > 1)
+            {
+                pakList.ListViewItemSorter = new PakComparer(pakList, pakSortColumn, pakDescending, order);
+                pakList.ListViewItemSorter = null;
+            }
+            ShowPakSort();
+        }
+
+        void SortPakColumn(int column)
+        {
+            if (column < 0 || column >= PakColumnKeys.Length || refreshingPakList) return;
+            pakDescending = column == pakSortColumn ? !pakDescending : column >= 3;
+            pakSortColumn = column;
+            SortPakList(null);
+            SavePakOrder();
+        }
+
+        void MovePakRow(ListViewItem item, int gap)
+        {
+            if (item == null || item.ListView != pakList || gap < 0 || gap > pakList.Items.Count || refreshingPakList) return;
+            int from = item.Index;
+            if (gap > from) --gap;
+            if (gap == from) return;
+            var rows = new List<ListViewItem>();
+            foreach (ListViewItem row in pakList.Items) rows.Add(row);
+            rows.RemoveAt(from);
+            rows.Insert(gap, item);
+            var order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < rows.Count; ++i) order[PakOrderKey(rows[i])] = i;
+            pakSortColumn = -1;
+            pakDescending = false;
+            SortPakList(order);
+            item.EnsureVisible();
+            SavePakOrder();
+        }
+
+        int PakDropGap(int y, bool scroll)
+        {
+            if (pakList.Items.Count == 0 || pakList.TopItem == null) return -1;
+            var top = pakList.TopItem;
+            int edge = top.Bounds.Top;
+            if (scroll && unchecked(Environment.TickCount - lastScroll) >= 120)
+            {
+                if (y < edge + 7 && top.Index > 0) pakList.TopItem = pakList.Items[top.Index - 1];
+                else if (y >= pakList.ClientSize.Height - 9 && top.Index + 1 < pakList.Items.Count)
+                    pakList.TopItem = pakList.Items[top.Index + 1];
+                lastScroll = Environment.TickCount;
+            }
+            var row = pakList.GetItemAt(6, Math.Max(y, edge));
+            int gap = row == null ? pakList.Items.Count :
+                row.Index + (y >= row.Bounds.Top + row.Bounds.Height / 2 ? 1 : 0);
+            int position = gap < pakList.Items.Count ? pakList.Items[gap].Bounds.Top :
+                pakList.Items[gap - 1].Bounds.Bottom;
+            dropLine.SetBounds(0, Math.Max(edge, Math.Min(position - 1, pakList.ClientSize.Height - 2)),
+                               pakList.ClientSize.Width, 2);
+            dropLine.Visible = true;
+            dropLine.BringToFront();
+            return gap;
+        }
+
+        void EnablePakOrdering()
+        {
+            pakList.ColumnClick += delegate(object sender, ColumnClickEventArgs e) { SortPakColumn(e.Column); };
+            pakList.Controls.Add(dropLine);
+            pakList.AllowDrop = true;
+            pakList.ItemDrag += delegate(object sender, ItemDragEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left || refreshingPakList) return;
+                draggedPak = (ListViewItem)e.Item;
+                lastScroll = Environment.TickCount;
+                try { pakList.DoDragDrop(new DataObject(PakDragFormat, "row"), DragDropEffects.Move); }
+                finally { dropLine.Visible = false; draggedPak = null; }
+            };
+            DragEventHandler hover = delegate(object sender, DragEventArgs e)
+            {
+                if (draggedPak == null || !e.Data.GetDataPresent(PakDragFormat))
+                {
+                    OnDragEnter(sender, e);
+                    return;
+                }
+                e.Effect = DragDropEffects.Move;
+                PakDropGap(pakList.PointToClient(new Point(e.X, e.Y)).Y, true);
+            };
+            pakList.DragEnter += hover;
+            pakList.DragOver += hover;
+            pakList.DragLeave += delegate { dropLine.Visible = false; };
+            pakList.DragDrop += delegate(object sender, DragEventArgs e)
+            {
+                if (draggedPak != null && e.Data.GetDataPresent(PakDragFormat))
+                    MovePakRow(draggedPak, PakDropGap(pakList.PointToClient(new Point(e.X, e.Y)).Y, false));
+                else OnDragDrop(sender, e);
+            };
         }
 
         string CheckedModsFile() { return Path.Combine(appRoot, "settings_checked_mods.txt"); }
@@ -3768,13 +4302,101 @@ namespace DiveToPalworld
             records.Add(value);
         }
 
-        static void CopyPakAtomically(string source, string target)
+        // The standalone PAKs carry individual tables. During multi-apply each
+        // installed copy must resolve the same slots regardless of load order.
+        sealed class BossTablePatch
+        {
+            public long Offset;
+            public string Before;
+            public byte[] Payload;
+
+            public void Apply(string temp)
+            {
+                using (var fs = File.Open(temp, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                using (var reader = new BinaryReader(fs))
+                using (var sha = SHA1.Create())
+                {
+                    // vp_pakwrite v11, plain local entry. The index holds only
+                    // offsets/sizes, so changing equal-sized data preserves it.
+                    if (Offset < 0 || Offset > fs.Length - 53 - Payload.Length)
+                        throw new InvalidDataException("Invalid equipment table offset");
+                    fs.Position = Offset;
+                    if (reader.ReadInt64() != Offset || reader.ReadInt64() != Payload.Length
+                            || reader.ReadInt64() != Payload.Length || reader.ReadInt32() != 0
+                            || Convert.ToBase64String(reader.ReadBytes(20)) != Before
+                            || reader.ReadByte() != 0 || reader.ReadInt32() != 0
+                            || Convert.ToBase64String(sha.ComputeHash(reader.ReadBytes(Payload.Length))) != Before)
+                        throw new InvalidDataException("Equipment table changed during install");
+                    fs.Position = Offset + 28;
+                    byte[] digest = sha.ComputeHash(Payload);
+                    fs.Write(digest, 0, digest.Length);
+                    fs.Position = Offset + 53;
+                    fs.Write(Payload, 0, Payload.Length);
+                }
+            }
+        }
+
+        Dictionary<string, BossTablePatch> PrepareBossTables(List<ListViewItem> items, string paks)
+        {
+            var patches = new Dictionary<string, BossTablePatch>(StringComparer.OrdinalIgnoreCase);
+            var sources = new List<string>();
+            foreach (ListViewItem item in items)
+            {
+                string path = (string)item.Tag;
+                string snapshot = Path.Combine(Path.GetDirectoryName(path), "job_snapshot.json");
+                if (!File.Exists(snapshot)) continue;
+                var slots = JsonStrArray(File.ReadAllText(snapshot, Encoding.UTF8), "boss_split");
+                if (slots != null && slots.Count > 0) sources.Add(path);
+            }
+            if (sources.Count == 0) return patches;
+
+            // Validate even a single table against the current game before copying.
+            string python = FindBlenderPython(FindBlender());
+            if (python == null) throw new FileNotFoundException("Blender Python");
+            string script = Path.Combine(appRoot, "pipeline", "py", "boss_install.py");
+            string args = "\"" + script + "\" \"" + Path.Combine(paks, PalWindowsPakName)
+                + "\" \"" + string.Join("\" \"", sources.ToArray()) + "\"";
+            var start = new ProcessStartInfo(python, args)
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
+            };
+            start.EnvironmentVariables["PYTHONUTF8"] = "1";
+            using (var proc = Process.Start(start))
+            {
+                var stdout = proc.StandardOutput.ReadToEndAsync();
+                var stderr = proc.StandardError.ReadToEndAsync();
+                if (!proc.WaitForExit(60000))
+                {
+                    proc.Kill();
+                    throw new TimeoutException("boss_install.py");
+                }
+                if (proc.ExitCode != 0) throw new InvalidDataException(stderr.Result);
+                string[] lines = stdout.Result.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                if (lines.Length != 1 + sources.Count)
+                    throw new InvalidDataException("Invalid boss_install.py output");
+                byte[] payload = Convert.FromBase64String(lines[0]);
+                for (int i = 0; i < sources.Count; ++i)
+                {
+                    string[] fields = lines[i + 1].Split(' ');
+                    patches.Add(sources[i], new BossTablePatch {
+                        Payload = payload, Offset = long.Parse(fields[0], CultureInfo.InvariantCulture),
+                        Before = fields[1]
+                    });
+                }
+            }
+            return patches;
+        }
+
+        static void CopyPakAtomically(string source, string target, BossTablePatch patch = null)
         {
             string temp = target + ".tmp-" + Guid.NewGuid().ToString("N");
             string backup = target + ".bak-" + Guid.NewGuid().ToString("N");
             try
             {
                 File.Copy(source, temp, true);
+                if (patch != null) patch.Apply(temp);
                 if (File.Exists(target))
                 {
                     File.Replace(temp, target, backup, true);
@@ -3788,6 +4410,394 @@ namespace DiveToPalworld
             }
         }
 
+        List<string> BuiltOutfitIds(ListViewItem item)
+        {
+            // A preview can change job.json without rebuilding the MOD.
+            List<string> ids;
+            string error;
+            return TryReadOutfitsForPak(item, out ids, out error, true) ? ids : new List<string>();
+        }
+
+        List<string> BuiltOutfitLabels(ListViewItem item)
+        {
+            return BuiltOutfitIds(item).ConvertAll(OutfitDisplayName);
+        }
+
+        void DescribeBuiltMod(ListViewItem item)
+        {
+            var file = new FileInfo((string)item.Tag);
+            var ids = BuiltOutfitIds(item);
+            var labels = ids.ConvertAll(OutfitDisplayName);
+            string summary;
+            if (File.Exists(Path.Combine(file.DirectoryName, ".noue-incomplete")))
+                summary = T("HintNeedFullConvertFirst");
+            else if (ids.Count == 0) summary = T("UnknownTargets");
+            else if (ids.Count == 1) summary = labels[0];
+            else if (ids.Count == outfitCatalog.Count && new HashSet<string>(ids).SetEquals(outfitCatalog))
+                summary = TF("AllTargets", ids.Count);
+            else summary = TF("OutfitSummary", ids.Count, labels[0]);
+            item.SubItems[1].Text = summary;
+            item.SubItems[2].Text = file.Name;
+            item.SubItems[3].Text = file.Exists ? string.Format("{0:F1} MB", file.Length / 1048576.0) : "-";
+            item.SubItems[4].Text = file.Exists ? file.LastWriteTime.ToString("yyyy/MM/dd HH:mm") : "-";
+            item.ToolTipText = file.Name + "\n" + (labels.Count > 0 && labels.Count <= 6
+                ? string.Join("\n", labels.ToArray()) : summary + "  /  " + T("BtnOutfitDetails"));
+        }
+
+        void ShowBuiltOutfits()
+        {
+            if (pakList.SelectedItems.Count == 0) return;
+            ListViewItem item = pakList.SelectedItems[0];
+            var labels = BuiltOutfitLabels(item);
+            using (var dialog = new Form())
+            {
+                dialog.Text = item.Text + "  —  " + T("ColTargets") + " (" + labels.Count + ")";
+                dialog.StartPosition = FormStartPosition.CenterParent;
+                dialog.ClientSize = new Size(490, 420);
+                dialog.MinimumSize = new Size(340, 210);
+                dialog.ShowInTaskbar = false;
+                var list = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false,
+                    HorizontalScrollbar = true, SelectionMode = SelectionMode.One };
+                if (labels.Count == 0) list.Items.Add(T("UnknownTargets"));
+                else list.Items.AddRange(labels.ToArray());
+                var close = new Button { Dock = DockStyle.Bottom, Height = 32,
+                    Text = "OK", DialogResult = DialogResult.OK };
+                dialog.Controls.Add(list);
+                dialog.Controls.Add(close);
+                dialog.AcceptButton = dialog.CancelButton = close;
+                dialog.ShowDialog(this);
+            }
+        }
+
+        static bool BuiltHeadSway(string json)
+        {
+            // Older builds recorded only the requested mode. Never infer this from a later preview.
+            return JsonStr(json, "sway_intensity") == "normal" && JsonBool(json, "_built_head_sway", true);
+        }
+
+        static readonly string[] BundleFlags = { "gliders", "weapons", "seats", "calm" };
+
+        static void ToggleBundleColumn(DataGridView grid, int column)
+        {
+            if (column < 0 || !(grid.Columns[column] is DataGridViewCheckBoxColumn)) return;
+            grid.EndEdit();
+            bool enable = false;
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                var cell = row.Cells[column];
+                if (!cell.ReadOnly && !true.Equals(cell.Value)) enable = true;
+            }
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (!row.Cells[column].ReadOnly) row.Cells[column].Value = enable;
+            }
+        }
+
+        static string ZipMode(Form dialog)
+        {
+            return ((RadioButton)dialog.Controls["zipLocal"]).Checked ? "bundle" : "normal";
+        }
+
+        sealed class ZipBuild
+        {
+            internal string Pak;
+            internal string Digest;
+            internal List<string> Outfits = new List<string>();
+            internal string Labels;
+            internal double Scale = 1;
+            internal bool HeadSway;
+            internal bool Complete;
+        }
+
+        ZipBuild ReadZipBuild(ListViewItem item)
+        {
+            var build = new ZipBuild { Pak = (string)item.Tag };
+            string dir = Path.GetDirectoryName(build.Pak);
+            build.Complete = File.Exists(build.Pak) && !File.Exists(Path.Combine(dir, ".noue-incomplete"));
+            string snapshot = Path.Combine(dir, "job_snapshot.json");
+            if (!build.Complete || !File.Exists(snapshot)) return build;
+
+            // Bind local export settings to the exact snapshot shown in the list, not a later preview.
+            byte[] data = File.ReadAllBytes(snapshot);
+            string json = Encoding.UTF8.GetString(data);
+            var pairs = new List<string>();
+            foreach (string raw in JsonStrArray(json, "selected_outfits") ?? new List<string>())
+            {
+                string id = NormalizeOutfitId(raw);
+                if (!outfitCatalog.Contains(id)) return build;
+                if (build.Outfits.Contains(id)) continue;
+                build.Outfits.Add(id);
+                pairs.Add("\"" + WiringJsonEscape(id) + "\":\"" + WiringJsonEscape(OutfitDisplayName(id)) + "\"");
+            }
+            if (pairs.Count == 0) return build;
+            build.Labels = string.Join(",", pairs.ToArray());
+            build.Scale = JsonNum(json, "output_scale", 1.0);
+            build.HeadSway = BuiltHeadSway(json);
+            using (var sha = SHA256.Create())
+                build.Digest = BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "");
+            return build;
+        }
+
+        ZipBuild AddBundleRow(DataGridView grid, ListViewItem item)
+        {
+            ZipBuild build;
+            try { build = ReadZipBuild(item); }
+            catch (Exception ex)
+            {
+                AppendLog("[ZIP] " + item.Text + " " + ex.Message);
+                build = new ZipBuild { Pak = (string)item.Tag };
+            }
+            var labels = build.Outfits.ConvertAll(OutfitDisplayName);
+            string summary = build.Digest == null ? T("UnknownTargets") :
+                labels.Count == 1 ? labels[0] : labels.Count == outfitCatalog.Count
+                ? TF("AllTargets", labels.Count) : TF("OutfitSummary", labels.Count, labels[0]);
+            bool canFit = build.Digest != null && build.Scale >= 0.01 && build.Scale <= 100 && build.Scale != 1.0;
+            string scale = build.Digest == null ? "—" : build.Scale.ToString("0.####", CultureInfo.InvariantCulture) + "×";
+            int index = grid.Rows.Add(item.Text, summary, scale, canFit, canFit, false, false);
+            var row = grid.Rows[index];
+            row.Tag = build;
+            row.Cells["outfits"].ToolTipText = string.Join("\n", labels.ToArray());
+            foreach (string flag in BundleFlags)
+            {
+                if (flag == "calm" ? build.HeadSway : canFit) continue;
+                var cell = row.Cells[flag];
+                cell.ReadOnly = true;
+                cell.Style.BackColor = cell.Style.SelectionBackColor = SystemColors.Control;
+                cell.ToolTipText = T(flag == "calm" ? "ZipNoPhysics" : "FitUnavailable");
+            }
+            return build;
+        }
+
+        Form CreateBundleDialog(List<ListViewItem> items)
+        {
+            var dialog = new Form
+            {
+                Text = T("BtnZipExport"), StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
+                ShowInTaskbar = false, ClientSize = new Size(888, 514)
+            };
+            try
+            {
+                var caption = new Label { Left = 16, Top = 12, Width = 310, Height = 20,
+                    Text = T("ZipContent") };
+                var count = new Label { Name = "zipCount", Left = 396, Top = 12, Width = 476, Height = 20,
+                    Text = TF("ZipChecked", items.Count), TextAlign = ContentAlignment.TopRight, ForeColor = Color.DarkSlateBlue };
+                var normal = new RadioButton { Name = "zipNormal", Left = 16, Top = 36, Width = 116, Height = 30,
+                    Text = T("ZipNormal"), TabIndex = 0 };
+                var normalHelp = new Label { Name = "zipNormalHelp", Left = 136, Top = 34, Width = 736, Height = 34,
+                    Text = T("ZipNormalHelp"), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.DarkRed };
+                var local = new RadioButton { Name = "zipLocal", Left = 16, Top = 74, Width = 116, Height = 30,
+                    Text = T("ZipSet"), TabIndex = 1 };
+                var localHelp = new Label { Name = "zipLocalHelp", Left = 136, Top = 72, Width = 736, Height = 34,
+                    Text = T("ZipSetHelp") + " " + T("ZipNeedsUE"), TextAlign = ContentAlignment.MiddleLeft };
+                normalHelp.Click += delegate { normal.Checked = true; };
+                localHelp.Click += delegate { local.Checked = true; };
+                var root = new CheckBox { Name = "bundleRoot", Left = 136, Top = 112, AutoSize = true,
+                    Checked = true, Text = T("BundleRoot"), TabIndex = 2 };
+                var grid = new DataGridView
+                {
+                    Name = "bundleGrid", Left = 16, Width = 856, TabIndex = 2,
+                    Height = 32 + 22 * Math.Min(7, Math.Max(2, items.Count)),
+                    AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeRows = false,
+                    RowHeadersVisible = false, BackgroundColor = SystemColors.Window,
+                    MultiSelect = false, SelectionMode = DataGridViewSelectionMode.CellSelect,
+                    ColumnHeadersHeight = 28, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
+                };
+                dialog.Controls.Add(grid);
+                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "avatar", HeaderText = T("ColAvatar"),
+                    ReadOnly = true, FillWeight = 165, SortMode = DataGridViewColumnSortMode.NotSortable });
+                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "outfits", HeaderText = T("ColTargets"),
+                    ReadOnly = true, FillWeight = 224, SortMode = DataGridViewColumnSortMode.NotSortable });
+                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "scale", HeaderText = T("BundleScale"),
+                    ReadOnly = true, FillWeight = 63, SortMode = DataGridViewColumnSortMode.NotSortable });
+                string[] keys = { "BundleGliders", "BundleWeapons", "BundleSeat", "BundleHair" };
+                string[] hints = { "FitGliders", "FitWeapons", "FitSeat", "ZipCalm" };
+                for (int i = 0; i < BundleFlags.Length; i++)
+                    grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = BundleFlags[i], HeaderText = T(keys[i]),
+                        ToolTipText = T(hints[i]), FillWeight = i == 3 ? 116 : 91 });
+                grid.ColumnHeaderMouseClick += delegate(object sender, DataGridViewCellMouseEventArgs e)
+                {
+                    if (e.Button == MouseButtons.Left) ToggleBundleColumn(grid, e.ColumnIndex);
+                };
+                grid.CurrentCellDirtyStateChanged += delegate
+                {
+                    if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                };
+                string unavailable = null;
+                var owners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+                bool complete = true;
+                foreach (var item in items)
+                {
+                    var build = AddBundleRow(grid, item);
+                    if (!build.Complete) complete = false;
+                    if (build.Digest == null && unavailable == null) unavailable = item.Text;
+                    if (build.Digest != null) AddOutfitOwner(owners, item.Text, build.Outfits);
+                }
+                string conflicts = OutfitConflictText(owners);
+                var help = new Label { Left = 16, Width = 856, Height = 36, Text = T("BundleHelp") };
+                var note = new Label { Left = 16, Width = 856, Height = 21, Text = T("FitWeaponNote"),
+                    ForeColor = Color.DarkRed };
+                var warning = new Label { Name = "zipWarning", Left = 16, Width = 690, Height = 38,
+                    ForeColor = Color.DarkRed, UseMnemonic = false, AutoEllipsis = true };
+                var details = new Button { Name = "bundleDetails", Left = 714, Width = 158, Height = 28,
+                    Text = T("BundleShowOverlap"), TabIndex = 3 };
+                details.Click += delegate { MessageBox.Show(dialog, conflicts, T("TitleOutfitConflict"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning); };
+                var share = new Label { Left = 16, Width = 505, Height = 36,
+                    Text = T("ZipShare"), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.DarkSlateBlue };
+                var save = new Button { Name = "zipSave", Left = 535, Width = 182, Height = 30,
+                    Text = T("ZipSave"), DialogResult = DialogResult.OK, TabIndex = 4 };
+                var cancel = new Button { Left = 727, Width = 145, Height = 30,
+                    Text = T("BtnDialogCancel"), DialogResult = DialogResult.Cancel, TabIndex = 5 };
+                dialog.Controls.AddRange(new Control[] { caption, count, normal, normalHelp, local, localHelp, root,
+                    help, note, warning, details, share, save, cancel });
+                dialog.AcceptButton = save;
+                dialog.CancelButton = cancel;
+                Action layoutMode = delegate
+                {
+                    bool useUE4SS = local.Checked;
+                    bool overlap = conflicts != null;
+                    string error = null;
+                    if (items.Count == 0) error = T("ZipNoChecks");
+                    else if (!complete) error = T("HintNeedFullConvertFirst") + " " + unavailable;
+                    else if (useUE4SS && unavailable != null) error = T("ZipLegacy") + " " + unavailable;
+                    else if (!useUE4SS && overlap) error = T("MsgOutfitConflictHeader");
+                    dialog.SuspendLayout();
+                    root.Visible = root.Enabled = useUE4SS;
+                    grid.Top = useUE4SS ? 142 : 115;
+                    foreach (string flag in BundleFlags) grid.Columns[flag].Visible = useUE4SS;
+                    int y = grid.Bottom + 8;
+                    help.Visible = note.Visible = useUE4SS;
+                    help.Top = y;
+                    note.Top = y + 38;
+                    if (useUE4SS) y += 66;
+                    warning.Text = error ?? (overlap ? T("BundleOverlap") : "");
+                    warning.Visible = warning.Text.Length > 0;
+                    warning.Top = y + 4;
+                    details.Visible = overlap;
+                    details.Top = y;
+                    if (warning.Text.Length > 0) y += 44;
+                    share.Top = y - 3;
+                    save.Enabled = error == null;
+                    save.Top = cancel.Top = y;
+                    dialog.ClientSize = new Size(888, y + 46);
+                    dialog.ResumeLayout();
+                };
+                local.Checked = true;
+                local.CheckedChanged += delegate { layoutMode(); };
+                layoutMode();
+                return dialog;
+            }
+            catch
+            {
+                dialog.Dispose();
+                throw;
+            }
+        }
+
+        static bool CheckedOption(DataGridViewRow row, string flag)
+        {
+            var cell = row.Cells[flag];
+            return !cell.ReadOnly && true.Equals(cell.Value);
+        }
+
+        static string BundleRequest(Form dialog)
+        {
+            var grid = (DataGridView)dialog.Controls["bundleGrid"];
+            grid.EndEdit();
+            string mode = ZipMode(dialog);
+            bool root = mode == "bundle" && ((CheckBox)dialog.Controls["bundleRoot"]).Checked;
+            var rows = new List<string>();
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                var build = (ZipBuild)row.Tag;
+                var record = new StringBuilder("{\"pak\":\"").Append(WiringJsonEscape(build.Pak)).Append("\"");
+                if (mode != "normal")
+                {
+                    record.Append(",\"snapshot\":\"").Append(build.Digest).Append("\",\"outfits\":{")
+                        .Append(build.Labels).Append("}");
+                    foreach (string key in BundleFlags)
+                        record.Append(",\"").Append(key).Append("\":").Append(CheckedOption(row, key) ? "true" : "false");
+                }
+                rows.Add(record.Append("}").ToString());
+            }
+            return "{\"mode\":\"" + mode + "\",\"root_builder\":" + (root ? "true" : "false") +
+                ",\"items\":[" + string.Join(",", rows.ToArray()) + "]}";
+        }
+
+        static string ZipFileName(Form dialog)
+        {
+            var grid = (DataGridView)dialog.Controls["bundleGrid"];
+            string root = ((CheckBox)dialog.Controls["bundleRoot"]).Checked ? "_RootBuilder" : "";
+            string mode = ZipMode(dialog);
+            if (mode == "bundle") return "Uchinoko_MO2" + root + ".zip";
+            var row = grid.Rows[0];
+            string name = (string)row.Cells["avatar"].Value;
+            return (grid.Rows.Count == 1 ? name : "Uchinoko") + "_PlayerSwap.zip";
+        }
+
+        void SaveBundle(string request, string destination)
+        {
+            string temp = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(temp, request, new UTF8Encoding(false));
+                RunLocalHelper("local_bundle.py", "\"" + temp + "\" \"" + destination + "\"");
+            }
+            finally { File.Delete(temp); }
+        }
+
+        void ExportCheckedZip()
+        {
+            var items = CheckedPakItems();
+            if (items.Count == 0) return;
+            try
+            {
+                using (var dialog = CreateBundleDialog(items))
+                using (var save = new SaveFileDialog())
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    bool useUE4SS = ZipMode(dialog) == "bundle";
+                    save.Filter = "ZIP (*.zip)|*.zip";
+                    save.DefaultExt = "zip";
+                    save.RestoreDirectory = true;
+                    save.OverwritePrompt = true;
+                    save.FileName = ZipFileName(dialog);
+                    if (save.ShowDialog(this) != DialogResult.OK) return;
+                    string request = BundleRequest(dialog);
+                    string destination = save.FileName;
+                    Exception failure = null;
+                    using (var busy = new Form { Text = T("BtnZipExport"), StartPosition = FormStartPosition.CenterParent,
+                        FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, ShowInTaskbar = false,
+                        ClientSize = new Size(424, 76), UseWaitCursor = true })
+                    {
+                        busy.Controls.Add(new Label { Left = 14, Top = 12, Width = 396, Height = 20,
+                            Text = T(useUE4SS ? "ZipSet" : "ZipNormal") });
+                        busy.Controls.Add(new ProgressBar { Left = 14, Top = 39, Width = 396, Height = 21,
+                            Style = ProgressBarStyle.Marquee });
+                        busy.Shown += async delegate
+                        {
+                            try { await System.Threading.Tasks.Task.Run(() => SaveBundle(request, destination)); }
+                            catch (Exception ex) { failure = ex; }
+                            finally { busy.Close(); }
+                        };
+                        busy.ShowDialog(this);
+                    }
+                    if (failure != null) throw failure;
+                    MessageBox.Show(this, T("ZipDone") + "\n\n" + destination + "\n\n" +
+                        T(useUE4SS ? "ZipInstall" : "ZipNormalHelp"), T("BtnZipExport"),
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[ZIP] " + ex.Message);
+                string message = ex.Message.Contains("No compatible physics") ? T("ZipNoPhysics") :
+                    (ex.Message.Contains("Conflicting normal outfits") ? T("MsgOutfitConflictHeader") : T("ZipError"));
+                MessageBox.Show(this, message, T("BtnZipExport"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
         void RefreshPakList()
         {
             var checkedKeys = LoadCheckedModKeys();
@@ -3797,15 +4807,13 @@ namespace DiveToPalworld
                 pakList.Items.Clear();
                 foreach (var entry in BuiltPaks())
                 {
-                    var fi = new FileInfo(entry[0]);
-                    var item = new ListViewItem(new string[] {
-                        entry[1], fi.Name,
-                        string.Format("{0:F1} MB", fi.Length / 1048576.0),
-                        fi.LastWriteTime.ToString("yyyy/MM/dd HH:mm") });
+                    var item = new ListViewItem(new string[] { entry[1], "", "", "", "" });
                     item.Tag = entry[0];
-                    item.Checked = checkedKeys.Contains(ModStateKey(entry[1], fi.Name));
+                    DescribeBuiltMod(item);
+                    item.Checked = checkedKeys.Contains(ModStateKey(entry[1], Path.GetFileName(entry[0])));
                     pakList.Items.Add(item);
                 }
+                RestorePakOrder();
             }
             finally { refreshingPakList = false; }
             // 存在しなくなったMODのチェック記録はここで安全に落とす。
@@ -3904,6 +4912,7 @@ namespace DiveToPalworld
             {
                 appliedLabel.Text = T("AppliedStatusNoPaksDir");
                 removeButton.Enabled = false;
+                UpdateButtonStates();
                 tip.SetToolTip(appliedLabel, "");
                 return;
             }
@@ -3927,8 +4936,14 @@ namespace DiveToPalworld
                     names.Add("旧形式MOD");
                 }
             }
-            removeButton.Enabled = countedFiles.Count > 0;
-            if (countedFiles.Count == 0)
+            bool local = HasLocalFiles(paks);
+            removeButton.Enabled = local || countedFiles.Count > 0;
+            if (local)
+            {
+                appliedLabel.Text = T("LocalStatus");
+                tip.SetToolTip(appliedLabel, T("TipLocal"));
+            }
+            else if (countedFiles.Count == 0)
             {
                 appliedLabel.Text = T("AppliedStatusNone");
                 tip.SetToolTip(appliedLabel, "");
@@ -3991,7 +5006,8 @@ namespace DiveToPalworld
                 TF("MsgApplyFailureTitleFormat", actionLabel));
         }
 
-        bool TryReadOutfitsForPak(ListViewItem item, out List<string> outfits, out string error)
+        bool TryReadOutfitsForPak(ListViewItem item, out List<string> outfits, out string error,
+            bool snapshotOnly = false)
         {
             outfits = new List<string>();
             error = null;
@@ -3999,7 +5015,14 @@ namespace DiveToPalworld
             {
                 string pak = (string)item.Tag;
                 string jobDir = Path.GetDirectoryName(Path.GetDirectoryName(pak));
-                string jobJson = Path.Combine(jobDir, "job.json");
+                // Preview rewrites job.json. Resolve conflicts using the last successful build.
+                if (File.Exists(Path.Combine(jobDir, "build", ".noue-incomplete")))
+                {
+                    error = T("HintNeedFullConvertFirst") + " " + item.SubItems[0].Text;
+                    return false;
+                }
+                string snapshot = Path.Combine(jobDir, "build", "job_snapshot.json");
+                string jobJson = snapshotOnly || File.Exists(snapshot) ? snapshot : Path.Combine(jobDir, "job.json");
                 if (!File.Exists(jobJson))
                 {
                     error = "防具選択情報(job.json)が見つかりません: " + item.SubItems[0].Text;
@@ -4007,6 +5030,7 @@ namespace DiveToPalworld
                 }
                 string json = File.ReadAllText(jobJson, Encoding.UTF8);
                 List<string> saved = JsonStrArray(json, "selected_outfits");
+                if (snapshotOnly && saved == null) return false;
                 if (saved == null) outfits.AddRange(outfitCatalog);  // 旧job.jsonは従来どおり全選択
                 else
                 {
@@ -4035,18 +5059,27 @@ namespace DiveToPalworld
             {
                 List<string> outfits;
                 if (!TryReadOutfitsForPak(item, out outfits, out readError)) return null;
-                string avatar = item.SubItems[0].Text;
-                foreach (string outfit in outfits)
-                {
-                    List<string> list;
-                    if (!owners.TryGetValue(outfit, out list))
-                    {
-                        list = new List<string>();
-                        owners[outfit] = list;
-                    }
-                    if (!list.Contains(avatar)) list.Add(avatar);
-                }
+                AddOutfitOwner(owners, item.SubItems[0].Text, outfits);
             }
+            return OutfitConflictText(owners);
+        }
+
+        static void AddOutfitOwner(Dictionary<string, List<string>> owners, string avatar, List<string> outfits)
+        {
+            foreach (string outfit in outfits)
+            {
+                List<string> list;
+                if (!owners.TryGetValue(outfit, out list))
+                {
+                    list = new List<string>();
+                    owners[outfit] = list;
+                }
+                if (!list.Contains(avatar)) list.Add(avatar);
+            }
+        }
+
+        string OutfitConflictText(Dictionary<string, List<string>> owners)
+        {
             var lines = new List<string>();
             foreach (var pair in owners)
             {
@@ -4104,7 +5137,71 @@ namespace DiveToPalworld
             return true;
         }
 
-        void ApplySelected()
+        static bool HasLocalFiles(string paks)
+        {
+            if (string.IsNullOrEmpty(paks)) return false;
+            return File.Exists(Path.Combine(paks, "Uchinoko_LocalOnly_P.pak"))
+                || Directory.Exists(Path.Combine(paks, @"..\..\Binaries\Win64\ue4ss\Mods\UchinokoLocal"));
+        }
+
+        int RunLocalInstall(string paks, List<ListViewItem> items)
+        {
+            var args = new StringBuilder();
+            args.Append(items == null ? "remove" : "apply");
+            args.Append(" \"").Append(Path.GetFullPath(paks).TrimEnd('\\')).Append("\"");
+            if (items != null)
+                foreach (ListViewItem item in items)
+                    args.Append(" \"").Append(Path.GetFullPath((string)item.Tag)).Append("\"");
+            return int.Parse(RunLocalHelper("local_install.py", args.ToString()), CultureInfo.InvariantCulture);
+        }
+
+        string RunLocalHelper(string scriptName, string arguments)
+        {
+            string python = FindBlenderPython(FindBlender());
+            if (python == null) throw new FileNotFoundException("Blender Python");
+            string script = Path.Combine(appRoot, "pipeline", "py", scriptName);
+            var start = new ProcessStartInfo(python, "\"" + script + "\" " + arguments)
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
+            };
+            start.EnvironmentVariables["PYTHONUTF8"] = "1";
+            using (var proc = Process.Start(start))
+            {
+                var stdout = proc.StandardOutput.ReadToEndAsync();
+                var stderr = proc.StandardError.ReadToEndAsync();
+                // Never terminate the helper in the middle of a two-path rollback.
+                proc.WaitForExit();
+                if (proc.ExitCode != 0) throw new InvalidDataException(stderr.Result);
+                return stdout.Result.Trim();
+            }
+        }
+
+        bool ChangeLocalInstall(string paks, List<ListViewItem> items)
+        {
+            UseWaitCursor = true;
+            try
+            {
+                int outfits = RunLocalInstall(paks, items);
+                statusLabel.Text = items == null ? T("StatusModRemoved") : TF("LocalInstalled", outfits);
+                AppendLog("[UchinokoLocal] " + statusLabel.Text);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[UchinokoLocal] " + ex.Message);
+                MessageBox.Show(T("LocalError"), T("BtnLocal"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            finally
+            {
+                UseWaitCursor = false;
+                UpdateAppliedStatus();
+            }
+        }
+
+        void ApplySelected(bool local = false)
         {
             var selected = CheckedPakItems();
             string readError;
@@ -4129,6 +5226,25 @@ namespace DiveToPalworld
             string paks = PaksDir();
             if (paks == null) return;
             var working = LoadAppliedModRecords();
+            bool hasLocal = HasLocalFiles(paks);
+            if (selected.Count == 0 && hasLocal)
+            {
+                RemoveApplied();
+                return;
+            }
+            if ((local && AnyManagedPakExists(paks, working)) || (!local && hasLocal))
+            {
+                MessageBox.Show(T("LocalConflict"));
+                return;
+            }
+            if (local)
+            {
+                if (selected.Count == 0) return;
+                if (MessageBox.Show(this, T("LocalConfirm"), T("BtnLocal"),
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                    ChangeLocalInstall(paks, selected);
+                return;
+            }
             if (selected.Count == 0 && !AnyManagedPakExists(paks, working))
             {
                 MessageBox.Show(T("MsgNoCheckedOrAppliedMods"));
@@ -4158,6 +5274,15 @@ namespace DiveToPalworld
                     SourcePakName = sourcePakName, InstalledPakName = installedName });
             }
 
+            Dictionary<string, BossTablePatch> patches;
+            try { patches = PrepareBossTables(selected, paks); }
+            catch (Exception ex)
+            {
+                AppendLog("[boss] " + ex.Message);
+                MessageBox.Show(T("MsgBossTableFailure"), T("TitleOutfitConflict"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             foreach (AppliedModRecord record in desired)
             {
                 ListViewItem item = selected.Find(delegate(ListViewItem x)
@@ -4180,7 +5305,9 @@ namespace DiveToPalworld
                 }
                 try
                 {
-                    CopyPakAtomically(src, target);
+                    BossTablePatch patch;
+                    patches.TryGetValue(src, out patch);
+                    CopyPakAtomically(src, target, patch);
                     ReplaceRecord(working, record);
                     try { SaveAppliedModRecords(working); }
                     catch (Exception)
@@ -4237,134 +5364,206 @@ namespace DiveToPalworld
             }
         }
 
-        void DeleteSelected()
+        sealed class DeleteTarget
         {
-            if (pakList.SelectedItems.Count == 0) return;
-            string pak = (string)pakList.SelectedItems[0].Tag;
-            string avatar = pakList.SelectedItems[0].SubItems[0].Text;
-            string jobDir = Path.GetDirectoryName(Path.GetDirectoryName(pak));
+            public string Avatar, Pak, JobDir, Input, ProjectDir;
+            public readonly List<string> Installed = new List<string>();
+        }
 
-            // UEプロジェクトはjob.jsonの記載を正とするが、誤爆防止のため
-            // このツールの ue_project\ 配下にある場合だけ削除対象にする
-            string ueProjDir = null;
-            string jobJson = Path.Combine(jobDir, "job.json");
-            if (File.Exists(jobJson))
+        // Resolve paths from the configured roots, never from an arbitrary job.json path.
+        static void CheckDeleteFolder(string folder, string input)
+        {
+            if (!string.IsNullOrEmpty(input) && Path.GetFullPath(input).StartsWith(
+                folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new IOException(T("DeleteUnsafe"));
+            var pending = new Stack<string>();
+            pending.Push(folder);
+            while (pending.Count > 0)
             {
-                string uepro = JsonStr(File.ReadAllText(jobJson, Encoding.UTF8), "ue_project");
-                if (uepro != null)
-                {
-                    string root = Path.Combine(appRoot, "ue_project");
-                    string cand = Path.GetDirectoryName(uepro);  // ...\<名前>\Pal
-                    if (cand != null && cand.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                        ueProjDir = Path.GetDirectoryName(cand); // ...\<名前>
-                }
+                string current = pending.Pop();
+                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0 ||
+                    Directory.GetFiles(current, "*.vrm").Length > 0)
+                    throw new IOException(T("DeleteUnsafe") + "\n" + current);
+                foreach (string sub in Directory.GetDirectories(current)) pending.Push(sub);
             }
+        }
 
-            string paksForDelete = PaksDirQuiet();
-            var appliedRecords = LoadAppliedModRecords();
-            var matchingApplied = appliedRecords.FindAll(delegate(AppliedModRecord record)
+        List<DeleteTarget> PlanCheckedDeletion(List<ListViewItem> items, string paks,
+            List<AppliedModRecord> records)
+        {
+            var targets = new List<DeleteTarget>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ListViewItem item in items)
             {
-                return paksForDelete != null
-                    && File.Exists(Path.Combine(paksForDelete, record.InstalledPakName))
-                    && string.Equals(record.Avatar, avatar, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(record.SourcePakName, Path.GetFileName(pak),
-                        StringComparison.OrdinalIgnoreCase);
-            });
-            var matchingLegacyPaths = new List<string>();
-            if (paksForDelete != null && File.Exists(pak))
-            {
-                var legacyNames = new List<string>();
-                legacyNames.Add(InstallName);
-                legacyNames.AddRange(LegacyInstallNames);
-                foreach (string legacyName in legacyNames)
+                string avatar = item.Text;
+                string build = ResolveBuildDirectoryForAvatar(workRoot, avatar);
+                string pak = Path.GetFullPath((string)item.Tag);
+                if (build == null || !seen.Add(build) || !File.Exists(pak) ||
+                    !string.Equals(Path.GetDirectoryName(pak), build, StringComparison.OrdinalIgnoreCase) ||
+                    !pak.EndsWith("_PlayerSwap_P.pak", StringComparison.OrdinalIgnoreCase) ||
+                    Directory.GetFiles(build, "*_PlayerSwap_P.pak").Length != 1)
+                    throw new IOException(T("DeleteUnsafe") + "\n" + avatar);
+
+                var target = new DeleteTarget { Avatar = avatar, Pak = pak, JobDir = Path.GetDirectoryName(build) };
+                string job = Path.Combine(target.JobDir, "job.json");
+                if (File.Exists(job))
                 {
-                    string legacyPath = Path.Combine(paksForDelete, legacyName);
-                    try
+                    string json = File.ReadAllText(job, Encoding.UTF8);
+                    target.Input = JsonStr(json, "vrm_path");
+                    string ue = JsonStr(json, "ue_project");
+                    if (!string.IsNullOrEmpty(ue))
                     {
-                        if (File.Exists(legacyPath)
-                                && new FileInfo(legacyPath).Length == new FileInfo(pak).Length
-                                && Sha1File(legacyPath) == Sha1File(pak))
-                            matchingLegacyPaths.Add(legacyPath);
+                        string root = Path.GetFullPath(Path.Combine(appRoot, "ue_project"));
+                        string expected = Path.Combine(root, avatar);
+                        if (Directory.Exists(expected) && string.Equals(Path.GetDirectoryName(Path.GetFullPath(ue)),
+                            Path.Combine(expected, "Pal"), StringComparison.OrdinalIgnoreCase))
+                        {
+                            if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
+                                throw new IOException(T("DeleteUnsafe"));
+                            target.ProjectDir = expected;
+                            CheckDeleteFolder(expected, target.Input);
+                        }
                     }
-                    catch (Exception) { }
+                }
+                CheckDeleteFolder(target.JobDir, target.Input);
+                if (paks != null)
+                {
+                    foreach (var record in records)
+                    {
+                        if (!string.Equals(record.Avatar, avatar, StringComparison.OrdinalIgnoreCase) ||
+                            !string.Equals(record.SourcePakName, Path.GetFileName(pak), StringComparison.OrdinalIgnoreCase) ||
+                            !IsManagedInstalledPakName(record.InstalledPakName)) continue;
+                        string installed = Path.Combine(paks, record.InstalledPakName);
+                        if (File.Exists(installed)) target.Installed.Add(installed);
+                    }
+                    var legacy = new List<string>(LegacyInstallNames) { InstallName };
+                    foreach (string name in legacy)
+                    {
+                        string file = Path.Combine(paks, name);
+                        if (!File.Exists(file) || records.Exists(r =>
+                            string.Equals(r.InstalledPakName, name, StringComparison.OrdinalIgnoreCase))) continue;
+                        if (new FileInfo(file).Length == new FileInfo(pak).Length && Sha1File(file) == Sha1File(pak))
+                            target.Installed.Add(file);
+                    }
+                }
+                targets.Add(target);
+            }
+            return targets;
+        }
+
+        Form CreateDeleteDialog(List<DeleteTarget> targets, bool hasLocal)
+        {
+            var lines = new StringBuilder();
+            var names = new List<string>();
+            foreach (var target in targets) names.Add(target.Avatar);
+            lines.AppendLine(string.Join("  /  ", names.ToArray()));
+            foreach (var target in targets)
+            {
+                lines.AppendLine();
+                lines.AppendLine(TF("LineModFileFormat", Path.GetFileName(target.Pak)));
+                lines.AppendLine(TF("LineWorkFolderFormat", target.JobDir));
+                if (target.ProjectDir != null) lines.AppendLine(TF("LineUeProjectFormat", target.ProjectDir));
+                if (target.Installed.Count > 0)
+                {
+                    lines.AppendLine(T("ConfirmDeleteAppliedMod"));
+                    foreach (string path in target.Installed) lines.AppendLine(path);
                 }
             }
-            bool isApplied = matchingApplied.Count > 0 || matchingLegacyPaths.Count > 0;
-            if (isApplied && IsGameRunning())
-            {
-                MessageBox.Show(T("MsgGameRunningRemove"));
-                return;
-            }
+            var dialog = new Form { Text = T("TitleConfirmDelete"), ClientSize = new Size(670, 410),
+                StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+                ShowInTaskbar = false, MaximizeBox = false, MinimizeBox = false };
+            var header = new Label { Left = 16, Top = 14, Width = 640, Height = 22,
+                ForeColor = Color.DarkRed, Text = TF("ConfirmDeleteHeaderFormat", targets.Count) };
+            var warning = new Label { Left = 16, Top = 40, Width = 640, Height = 36, Text = T("NoteReloadVrmToRedo") };
+            var details = new TextBox { Left = 16, Top = 80, Width = 638, Height = 210, ReadOnly = true,
+                Multiline = true, ScrollBars = ScrollBars.Vertical, Text = lines.ToString(), TabStop = false };
+            var note = new Label { Left = 16, Top = 302, Width = 640, Height = 56,
+                Text = T("NoteVrmNotDeleted") + (hasLocal ? "\n" + T("LocalDelete") : "") };
+            var cancel = new Button { Text = T("BtnDialogCancel"), Left = 510, Top = 365, Width = 144,
+                Height = 32, DialogResult = DialogResult.Cancel, TabIndex = 0 };
+            var delete = new Button { Text = TF("DeleteCountFormat", targets.Count), ForeColor = Color.DarkRed,
+                Left = 352, Top = 365, Width = 144, Height = 32, DialogResult = DialogResult.Yes, TabIndex = 1 };
+            dialog.Controls.AddRange(new Control[] { header, warning, details, note, cancel, delete });
+            dialog.AcceptButton = dialog.CancelButton = cancel;
+            dialog.ActiveControl = cancel;
+            return dialog;
+        }
 
-            var sb = new StringBuilder();
-            sb.AppendLine(TF("ConfirmDeleteHeaderFormat", avatar));
-            sb.AppendLine();
-            sb.AppendLine(TF("LineModFileFormat", Path.GetFileName(pak)));
-            sb.AppendLine(TF("LineWorkFolderFormat", jobDir));
-            if (ueProjDir != null && Directory.Exists(ueProjDir))
-                sb.AppendLine(TF("LineUeProjectFormat", ueProjDir));
-            if (isApplied)
-            {
-                sb.AppendLine();
-                sb.AppendLine(T("ConfirmDeleteAppliedMod"));
-            }
-            sb.AppendLine();
-            sb.AppendLine(T("NoteVrmNotDeleted"));
-            sb.AppendLine(T("NoteReloadVrmToRedo"));
-            if (MessageBox.Show(sb.ToString(), T("TitleConfirmDelete"),
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
-                return;
-
+        void DeleteCheckedMods()
+        {
+            var items = CheckedPakItems();
+            if (items.Count == 0 || runningProc != null || avatarLoading) return;
+            bool confirmed = false;
+            int done = 0;
             try
             {
-                // 適用中なら、履歴でこのMODに結びついたPAKと、
-                // ハッシュが一致した旧固定名PAKだけを先に削除する。
-                foreach (AppliedModRecord record in matchingApplied)
+                string paks = PaksDirQuiet();
+                var records = LoadAppliedModRecords();
+                var targets = PlanCheckedDeletion(items, paks, records);
+                using (var dialog = CreateDeleteDialog(targets, HasLocalFiles(paks)))
+                    if (dialog.ShowDialog(this) != DialogResult.Yes) return;
+                if (targets.Exists(t => t.Installed.Count > 0) && IsGameRunning())
                 {
-                    string target = Path.Combine(paksForDelete, record.InstalledPakName);
-                    if (File.Exists(target)) File.Delete(target);
-                    appliedRecords.Remove(record);
-                    SaveAppliedModRecords(appliedRecords);
+                    MessageBox.Show(T("MsgGameRunningRemove"));
+                    return;
                 }
-                foreach (string legacyPath in matchingLegacyPaths)
-                    if (File.Exists(legacyPath)) File.Delete(legacyPath);
-                // このツールが作った生成物を全部消す(work\<名前>ごと+UEプロジェクト)。
-                // 元のVRMはツールの外にあるので無傷
-                if (Directory.Exists(jobDir)) Directory.Delete(jobDir, true);
-                if (ueProjDir != null && Directory.Exists(ueProjDir))
-                    Directory.Delete(ueProjDir, true);
+                // Refuse a changed scope, including another PAK added during confirmation.
+                var current = PlanCheckedDeletion(items, paks, records);
+                for (int i = 0; i < targets.Count; ++i)
+                {
+                    var a = targets[i];
+                    var b = current[i];
+                    if (a.JobDir != b.JobDir || a.Pak != b.Pak || a.Input != b.Input || a.ProjectDir != b.ProjectDir ||
+                        !new HashSet<string>(a.Installed).SetEquals(b.Installed))
+                        throw new IOException(T("DeleteUnsafe"));
+                }
+                confirmed = true;
+                foreach (var target in targets)
+                {
+                    DeleteCheckedTarget(target, records);
+                    ++done;
+                }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(TF("MsgDeleteFailedFormat", ex.Message));
-                UpdateAppliedStatus();
-                return;
+                MessageBox.Show(TF("MsgDeleteFailedFormat", ex.Message), T("TitleConfirmDelete"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            // 「最後に開いたVRM」の記憶がこのアバターなら忘れる
-            // (残すと次回起動時に勝手に読み込んで作業フォルダが復活してしまう)
+            finally
+            {
+                if (confirmed)
+                {
+                    RefreshPakList();
+                    statusLabel.Text = TF("StatusDeletedFormat", done);
+                }
+            }
+        }
+
+        void DeleteCheckedTarget(DeleteTarget target, List<AppliedModRecord> records)
+        {
+            foreach (string file in target.Installed)
+            {
+                File.Delete(file);
+                if (records.RemoveAll(r => string.Equals(r.InstalledPakName, Path.GetFileName(file),
+                    StringComparison.OrdinalIgnoreCase)) > 0) SaveAppliedModRecords(records);
+            }
+            if (target.ProjectDir != null) Directory.Delete(target.ProjectDir, true);
+            Directory.Delete(target.JobDir, true);
+            if (string.IsNullOrEmpty(target.Input)) return;
             try
             {
                 string f = LastVrmFile();
-                if (File.Exists(f))
-                {
-                    string last = File.ReadAllText(f, Encoding.UTF8).Trim();
-                    if (SanitizeName(Path.GetFileNameWithoutExtension(last)) == avatar)
-                        File.Delete(f);
-                }
+                if (File.Exists(f) && string.Equals(File.ReadAllText(f, Encoding.UTF8).Trim(),
+                    target.Input, StringComparison.OrdinalIgnoreCase)) File.Delete(f);
             }
             catch (Exception) { }
-            // 削除したのが今開いているアバターなら、表示も初期化する
-            string current = SanitizeName(Path.GetFileNameWithoutExtension(vrmBox.Text.Trim()));
-            if (current == avatar)
+            if (string.Equals(vrmBox.Text.Trim(), target.Input, StringComparison.OrdinalIgnoreCase))
             {
                 vrmBox.Text = "";
                 previewFront.Image = null;
                 previewSide.Image = null;
                 licenseConfirmed = false;
             }
-            RefreshPakList();
-            UpdateButtonStates();
-            statusLabel.Text = TF("StatusDeletedFormat", avatar);
         }
 
         // ---------------- 診断ログコピー/UEチェック ----------------
@@ -4809,9 +6008,12 @@ namespace DiveToPalworld
             string paks = PaksDir();
             if (paks == null) return;
             var records = LoadAppliedModRecords();
+            bool local = HasLocalFiles(paks);
+            if (local && !ChangeLocalInstall(paks, null)) return;
             if (!AnyManagedPakExists(paks, records))
             {
-                statusLabel.Text = T("StatusNoModApplied");
+                if (local) SetAllModChecks(false);
+                statusLabel.Text = T(local ? "StatusModRemoved" : "StatusNoModApplied");
                 UpdateAppliedStatus();
                 return;
             }
@@ -5878,8 +7080,8 @@ namespace DiveToPalworld
                 // 検出できなかった。2026-07-29 負の対照で確認済み)。
                 // 新しいコントロールを追加してRegisterI18n*を呼ぶ場合は、この期待値も
                 // 一緒に更新すること
-                const int expectedTextRegistrations = 20;
-                const int expectedTipRegistrations = 11;
+                const int expectedTextRegistrations = 30;
+                const int expectedTipRegistrations = 17;
                 if (form.i18nTextControls.Count != expectedTextRegistrations)
                     problems.Add("i18nTextControls登録数が期待値と不一致(配線漏れ/重複の疑い): expected="
                         + expectedTextRegistrations + " actual=" + form.i18nTextControls.Count);
@@ -5887,6 +7089,9 @@ namespace DiveToPalworld
                     problems.Add("i18nTooltipControls登録数が期待値と不一致(配線漏れ/重複の疑い): expected="
                         + expectedTipRegistrations + " actual=" + form.i18nTooltipControls.Count);
 
+                CheckApplyLanguageOneWay(form, Lang.Ko, problems);
+                CheckApplyLanguageOneWay(form, Lang.ZhTW, problems);
+                CheckApplyLanguageOneWay(form, Lang.ZhCN, problems);
                 CheckApplyLanguageOneWay(form, Lang.En, problems);
                 // 負の対照: 一度Enへ切り替えた後、Jaへ戻して本当に戻ることを確認する
                 // (どちらのLangでも同じ経路(ApplyLanguage)を通るだけで言語ごとの
@@ -5961,16 +7166,20 @@ namespace DiveToPalworld
             AssertText(form.matsButton, "BtnMatsOnly", lang, problems);
             AssertText(form.previewButton, "BtnPreviewUpdate", lang, problems);
             AssertText(form.applyButton, "BtnApply", lang, problems);
+            AssertText(form.localButton, "BtnLocal", lang, problems);
+            AssertText(form.outfitDetailsButton, "BtnOutfitDetails", lang, problems);
+            AssertText(form.zipExportButton, "BtnZipExport", lang, problems);
             AssertText(form.removeButton, "BtnRemoveMod", lang, problems);
+            AssertText(form.openOutputButton, "BtnOpenOutput", lang, problems);
             AssertText(form.deleteButton, "BtnDeleteResult", lang, problems);
             AssertText(form.copyLogButton, "BtnCopyLogManually", lang, problems);
             AssertText(form.checkAllModsButton, "BtnCheckAllMods", lang, problems);
             AssertText(form.clearModChecksButton, "BtnClearModChecks", lang, problems);
             AssertText(form.blenderRetryButton, "BtnBlenderRetry", lang, problems);
 
-            if (form.pakList.Columns.Count == 4)
+            if (form.pakList.Columns.Count == 5)
             {
-                string[] colKeys = { "ColAvatar", "ColFile", "ColSize", "ColCreatedAt" };
+                string[] colKeys = { "ColAvatar", "ColTargets", "ColFile", "ColSize", "ColCreatedAt" };
                 for (int i = 0; i < colKeys.Length; i++)
                 {
                     string expected = Strings.Table[colKeys[i]][(int)lang];
@@ -5981,7 +7190,7 @@ namespace DiveToPalworld
             }
             else
             {
-                problems.Add("pakList.Columns.Countが想定の4ではない: " + form.pakList.Columns.Count);
+                problems.Add("pakList.Columns.Countが想定の5ではない: " + form.pakList.Columns.Count);
             }
 
             string expectedToggle = (form.kodawariPanel.Visible ? "▲" : "▼") + " "
@@ -6238,6 +7447,7 @@ namespace DiveToPalworld
     internal struct PalworldDetection
     {
         public bool Detected;
+        public string PakFileTime;
         public string BuildId;   // 取得できなければnull
         public long PakSize;     // 取得できなければ0
     }

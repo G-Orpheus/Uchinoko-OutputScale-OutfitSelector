@@ -1,0 +1,5 @@
+# Development only. Tested on 64-bit Python 3.12 for Windows.
+pytest==9.2.0
+numpy==1.26.4
+Pillow==13.0.0
+lupa==2.9

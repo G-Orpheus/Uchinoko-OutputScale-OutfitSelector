@@ -14,6 +14,8 @@ import glob
 import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import time
@@ -126,7 +128,7 @@ def source_fingerprint(base_root=None):
     """
     root = base_root or REPO_ROOT
     paths = []
-    for sub, exts in (("pipeline", (".py", ".ps1")),):
+    for sub, exts in (("pipeline", (".py", ".ps1", ".json", ".bin", ".uasset", ".uexp")),):
         base = os.path.join(root, sub)
         for dirpath, _dirnames, filenames in os.walk(base):
             for fn in filenames:
@@ -159,6 +161,38 @@ def merge_job(base_job, overrides):
 
 def cache_key(job_dict, extra_note="", target_root=None):
     payload = json.dumps(job_dict, sort_keys=True, ensure_ascii=False)
+    # Replacing a model at the same path must invalidate a cached conversion.
+    for field in ("vrm_path", "humanoid_json"):
+        file = job_dict.get(field)
+        if file:
+            payload += "|" + field + "=" + (sha1_file(file) if os.path.isfile(file) else "missing")
+    if str(job_dict.get("vrm_path", "")).lower().endswith(".fbx"):
+        # Texture-only changes are common with two outfits sharing a rig.
+        directory = os.path.dirname(job_dict["vrm_path"])
+        sidecars = {"material_map.json", "humanoid.json"}
+        mapping = os.path.join(directory, "material_map.json")
+        if os.path.isfile(mapping):
+            try:
+                with open(mapping, encoding="utf-8-sig") as handle:
+                    for slots in json.load(handle)["meshes"].values():
+                        for slot in slots:
+                            tex = slot.get("texture")
+                            if not isinstance(tex, str) or not tex or os.path.isabs(tex):
+                                continue
+                            relative = os.path.normpath(tex)
+                            if (os.path.splitdrive(relative)[0] or relative == os.pardir
+                                    or relative.startswith(os.pardir + os.sep)):
+                                continue
+                            root = os.path.realpath(directory)
+                            target = os.path.realpath(os.path.join(root, relative))
+                            if os.path.commonpath([root, target]) == root:
+                                sidecars.add(relative)
+            except (OSError, ValueError, AttributeError, KeyError, TypeError):
+                # Preserve the invalid input for the converter to diagnose.
+                pass
+        for name in sorted(sidecars):
+            path = os.path.join(directory, name)
+            payload += "|fbx:" + name + "=" + (sha1_file(path) if os.path.isfile(path) else "missing")
     # target_rootが変われば「被検体」が別物になる(配布zip検証モード、2026-07-25
     # ぱん裁定)。既定(None=リポジトリ自身)と別ターゲットのキャッシュを混同しない。
     # src=source_fingerprint(): 2026-07-26発見の欠陥修正。git_head/tbvは
@@ -194,8 +228,27 @@ class ConversionSkipped(Exception):
     """allow_convert=Falseでキャッシュ不成立時に投げる(呼び出し側でpytest.skip化する)。"""
 
 
-def _cache_record_path(avatar, key):
-    return os.path.join(CACHE_DIR, "{}_{}.json".format(avatar, key[:16]))
+def _cache_record_path(avatar, key, cache_dir=None):
+    return os.path.join(cache_dir or CACHE_DIR, "{}_{}.json".format(avatar, key[:16]))
+
+
+def _complete_pak(path):
+    return (isinstance(path, str) and os.path.isfile(path)
+            and not os.path.exists(os.path.join(os.path.dirname(path), ".noue-incomplete")))
+
+
+def require_machine_pak(result):
+    # Missing authorization or an unavailable cache already raises ConversionSkipped.
+    # A failed build must never be treated as an optional test or installed in the game.
+    if result.exit_code != 0 or not _complete_pak(result.pak_path):
+        raise ValueError("Missing or incomplete PAK for {} (exit={}), log={}".format(
+            result.avatar, result.exit_code, result.log_path))
+    return result.pak_path
+
+
+def converter_busy(exit_code, output):
+    """Recognize the stable convert.ps1 signal and pre-token builds."""
+    return exit_code != 0 and ("D2P_MUTEX_BUSY" in output or "別の変換が実行中です" in output)
 
 
 def _run_conversion(job_path, log_path, engine_mode="noue", target_root=None):
@@ -214,13 +267,13 @@ def _run_conversion(job_path, log_path, engine_mode="noue", target_root=None):
     convert_ps1 = os.path.join(root, "pipeline", "cli", "convert.ps1")
     for attempt in range(1, PIPELINE_MUTEX_MAX_RETRIES + 1):
         proc = subprocess.run(
-            ["pwsh", "-File", convert_ps1, "-Job", job_path, "-EngineMode", engine_mode],
+            [shutil.which("pwsh") or "powershell.exe", "-NoProfile", "-File", convert_ps1, "-Job", job_path, "-EngineMode", engine_mode],
             cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         text = (proc.stdout or "") + "\n" + (proc.stderr or "")
         with open(log_path, "a", encoding="utf-8") as f:
             f.write("=== attempt {} ===\n{}\n".format(attempt, text))
-        if "別の変換が実行中です" in text and attempt < PIPELINE_MUTEX_MAX_RETRIES:
+        if converter_busy(proc.returncode, text) and attempt < PIPELINE_MUTEX_MAX_RETRIES:
             time.sleep(PIPELINE_MUTEX_WAIT_SECONDS)
             continue
         return proc.returncode, text
@@ -228,7 +281,8 @@ def _run_conversion(job_path, log_path, engine_mode="noue", target_root=None):
 
 
 def build_or_get_cached(avatar, job_path, overrides=None, allow_convert=False,
-                         run_conversion=_run_conversion, target_root=None):
+                         run_conversion=_run_conversion, target_root=None, *,
+                        cache_dir=None, jobs_dir=None, isolate_job=True):
     """フィクスチャpak_for()の本体。job.json内容+TEMPLATE_BUILD_VERSION+git HEAD+
     target_rootをキーにキャッシュし、ヒットすれば変換を一切呼ばない(1体20分の
     無駄打ち防止、docs\\U32_SONNET_INSTRUCTIONS.md 4-2節)。
@@ -238,23 +292,29 @@ def build_or_get_cached(avatar, job_path, overrides=None, allow_convert=False,
     (--target-rootオプション、conftest.pyのpak_forフィクスチャ経由)。
     run_conversionは差し替え可能な引数(selftestが実変換を起こさず検証するための継ぎ目)。
     """
+    if not avatar or avatar in (".", "..") or re.search(r'[\\/:*?"<>|]', avatar):
+        raise ValueError("Invalid test avatar name")
     base_job = load_job(job_path)
     job_dict = merge_job(base_job, overrides)
-    key = cache_key(job_dict, target_root=target_root)
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    record_path = _cache_record_path(avatar, key)
+    key = cache_key(job_dict, extra_note="isolated" if isolate_job else "", target_root=target_root)
+    os.makedirs(cache_dir or CACHE_DIR, exist_ok=True)
+    record_path = _cache_record_path(avatar, key, cache_dir)
 
     if os.path.isfile(record_path):
-        with open(record_path, encoding="utf-8") as f:
-            rec = json.load(f)
-        if rec.get("pak_path") and os.path.isfile(rec["pak_path"]):
+        try:
+            with open(record_path, encoding="utf-8") as f:
+                rec = json.load(f)
+        except (ValueError, OSError):
+            rec = {}
+        if (isinstance(rec, dict) and _complete_pak(rec.get("pak_path"))
+                and rec.get("sha1") == sha1_file(rec["pak_path"])):
             log_path = rec.get("log_path")
             log_text = ""
             if log_path and os.path.isfile(log_path):
                 with open(log_path, encoding="utf-8", errors="replace") as lf:
                     log_text = lf.read()
             return PakBuildResult(
-                avatar=avatar, job_path=job_path, job_dict=job_dict, cache_hit=True,
+                avatar=avatar, job_path=rec.get("job_path", job_path), job_dict=job_dict, cache_hit=True,
                 exit_code=0, pak_path=rec["pak_path"], sha1=rec.get("sha1"),
                 build_dir=rec.get("build_dir"), log_path=log_path, log_text=log_text,
             )
@@ -267,14 +327,16 @@ def build_or_get_cached(avatar, job_path, overrides=None, allow_convert=False,
         )
 
     effective_job_path = job_path
-    if overrides:
-        job_cache_dir = os.path.join(JOBS_DIR, avatar)
+    # Never overwrite an existing conversion while testing settings. The
+    # coverage harness already supplies dedicated case directories.
+    if isolate_job or overrides:
+        job_cache_dir = os.path.join(jobs_dir or JOBS_DIR, avatar, key[:16])
         os.makedirs(job_cache_dir, exist_ok=True)
-        effective_job_path = os.path.join(job_cache_dir, "{}.job.json".format(key[:16]))
+        effective_job_path = os.path.join(job_cache_dir, "job.json")
         with open(effective_job_path, "w", encoding="utf-8") as f:
             json.dump(job_dict, f, ensure_ascii=False, indent=2)
 
-    job_dir = os.path.dirname(job_path)
+    job_dir = os.path.dirname(effective_job_path)
     build_dir = os.path.join(job_dir, "build")
     log_path = os.path.join(REPO_ROOT, "work", "u32_diag", "convert_logs",
                              "{}_{}.log".format(avatar, key[:16]))
@@ -287,12 +349,13 @@ def build_or_get_cached(avatar, job_path, overrides=None, allow_convert=False,
     if exit_code == 0:
         avatar_name = job_dict.get("avatar_name", avatar)
         candidates = glob.glob(os.path.join(build_dir, "{}_PlayerSwap_P.pak".format(avatar_name)))
-        if candidates:
+        if candidates and _complete_pak(candidates[0]):
             result.pak_path = candidates[0]
             result.sha1 = sha1_file(result.pak_path)
             with open(record_path, "w", encoding="utf-8") as f:
                 json.dump({
-                    "avatar": avatar, "pak_path": result.pak_path, "sha1": result.sha1,
+                    "avatar": avatar, "job_path": effective_job_path,
+                    "pak_path": result.pak_path, "sha1": result.sha1,
                     "build_dir": build_dir, "log_path": log_path,
                     "template_build_version": template_build_version(),
                     "git_head": git_head(), "target_root": target_root,
@@ -318,19 +381,21 @@ def gate_b_pak_exists(build_result):
     return _gate("PASS", "B_pak_exists", pak_path=build_result.pak_path, sha1=build_result.sha1)
 
 
-def gate_c_preflight_from_log(log_text):
-    """preflight_pak.pyのgate()出力形式("  [PASS] name"/"  [FAIL] name")をログから
-    数える。convert_noue.py内部でpreflightが実行される(noueは常に9ゲートG1〜G9)。"""
-    import re
-    passes = re.findall(r"\[PASS\] (G\d[^\n\r]*)", log_text)
-    fails = re.findall(r"\[FAIL\] (G\d[^\n\r]*)", log_text)
-    total = len(passes) + len(fails)
-    if total == 0:
-        return _gate("SKIP", "C_preflight_9of9",
-                      note="ログにpreflightの[PASS]/[FAIL]行が見つからない")
-    ok = total == 9 and not fails
-    return _gate("PASS" if ok else "FAIL", "C_preflight_9of9",
-                 passed=len(passes), failed=fails, total=total)
+def gate_c_preflight_from_log(log_text, name="C_preflight_9of9"):
+    """Require every original gate by ID and reject failures in newer checks."""
+    rows = re.findall(r"\[(PASS|FAIL|WARN)\]\s+(G[0-9]+[a-zA-Z]*)\b", log_text)
+    if not rows:
+        return _gate("SKIP", name, note="ログに preflight の検査結果が見つからない")
+    passes = [g for kind, g in rows if kind == "PASS"]
+    fails = [g for kind, g in rows if kind == "FAIL"]
+    warns = [g for kind, g in rows if kind == "WARN"]
+    seen = set(passes)
+    missing = [f"G{i}" for i in range(1, 10) if f"G{i}" not in seen]
+    ok = not (fails or warns or missing)
+    return _gate("PASS" if ok else "FAIL", name,
+                 passed=len(passes), failed=fails, total=len(rows), warned=warns,
+                 n_pass=len(passes), n_fail=len(fails), n_warn=len(warns),
+                 missing_core=missing, gates_seen=sorted(seen))
 
 
 def gate_d_noue_provenance(build_dir):
@@ -480,7 +545,7 @@ def checker_pattern_check(image_path, model="sonnet", claude_runner=None):
     exe = _shutil.which("claude") or "claude"
     prompt = "{}\n\n画像: @{}".format(CHECKER_PROMPT, os.path.abspath(image_path))
     args = [exe, "-p", prompt, "--model", model, "--output-format", "json",
-            "--dangerously-skip-permissions", "--add-dir", os.path.dirname(os.path.abspath(image_path))]
+            "--add-dir", os.path.dirname(os.path.abspath(image_path))]
     try:
         proc = claude_runner(args)
     except FileNotFoundError:

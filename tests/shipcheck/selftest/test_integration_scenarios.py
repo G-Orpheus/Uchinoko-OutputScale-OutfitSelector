@@ -12,7 +12,7 @@ def _build_result_ok(tmp_path):
     (build_dir / "logs").mkdir(parents=True)
     pak = build_dir / "Fake_PlayerSwap_P.pak"
     pak.write_bytes(b"dummy pak")
-    log_text = "  [PASS] G1 x\n" * 9
+    log_text = "".join(f"  [PASS] G{i} x\n" for i in range(1, 10))
     return gates.PakBuildResult(
         avatar="fake", job_path="fake.job.json", job_dict={}, cache_hit=False,
         exit_code=0, pak_path=str(pak), sha1=gates.sha1_file(str(pak)),

@@ -4,7 +4,25 @@
 偽モジュールを注入するだけ(U24 work\\u24_diag\\test_ui_fail.pyのモンキーパッチ
 方式を踏襲。ここではpytestのmonkeypatchフィクスチャで安全に行う)。
 """
+import pytest
+
 import gates
+
+
+def test_machine_rejects_failed_missing_or_incomplete_build(tmp_path):
+    file = tmp_path / "test_PlayerSwap_P.pak"
+    build = gates.PakBuildResult("test", "job.json", {}, False, 0, pak_path=str(file))
+    with pytest.raises(ValueError, match="PAK"):
+        gates.require_machine_pak(build)
+    file.write_bytes(b"pak")
+    assert gates.require_machine_pak(build) == str(file)
+    build.exit_code = 1
+    with pytest.raises(ValueError, match="exit=1"):
+        gates.require_machine_pak(build)
+    build.exit_code = 0
+    (tmp_path / ".noue-incomplete").touch()
+    with pytest.raises(ValueError, match="PAK"):
+        gates.require_machine_pak(build)
 
 
 class _FakeCrashTestModule:

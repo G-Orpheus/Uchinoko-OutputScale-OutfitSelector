@@ -50,25 +50,18 @@ def test_ue_independent_conversion(build, allow_convert, gate, recorder):
          case=case, axis="UE非依存")
 
 
-def test_ue_detector_actually_detects(gate):
-    r"""**検出器そのものの負の対照**(実変換不要)。
+@pytest.mark.parametrize("command", [
+    "UnrealPak.exe test.pak", "UnrealEditor-Cmd.exe Project", "RunUAT.bat",
+    "BuildCookRun", "-run=pythonscript",
+])
+def test_ue_detector_actually_detects(command, gate):
+    """Keep each positive control independent of the removed UE branch of convert.ps1."""
+    result = probes.gate_no_ue_tool_in_log("tool", command)
+    gate(probes._gate("PASS" if result.status == "FAIL" and result.detail["found"] else "FAIL",
+                      "ue_detector_is_not_a_noop", command=command), case="detector", axis="UE非依存")
 
-    `gate_no_ue_tool_in_log` が「何も検出しない検出器」に退化していたら、
-    UE 非依存の実証は無意味になる。そこで **UE を確実に使う本物のテキスト**
-    (`convert.ps1` の UE 分岐)を食わせて、必ず FAIL することを確かめる。
 
-    これが PASS してしまったら検出器が壊れている。
-    """
-    p = os.path.join(matrix.REPO_ROOT, "pipeline", "cli", "convert.ps1")
-    if not os.path.isfile(p):
-        pytest.skip("convert.ps1 が無い: {}".format(p))
-    with open(p, encoding="utf-8", errors="replace") as f:
-        src = f.read()
-    res = probes.gate_no_ue_tool_in_log("_detector_selfcheck", src)
-    detected = [f["pattern"] for f in res.detail.get("found", [])]
-    out = probes._gate(
-        "PASS" if res.status == "FAIL" and len(detected) >= 3 else "FAIL",
-        "ue_detector_is_not_a_noop",
-        detected_patterns=detected,
-        note="convert.ps1(UE分岐を含む)に対して検出器が反応することの確認")
-    gate(out, case="detector", axis="UE非依存")
+def test_ue_detector_ignores_explanatory_line_but_checks_next_line():
+    note = "=== build_pak_from_avatar.py (UnrealPak不使用) ==="
+    assert probes.gate_no_ue_tool_in_log("note", note).status == "PASS"
+    assert probes.gate_no_ue_tool_in_log("mixed", note + "\nUnrealPak.exe input.pak").status == "FAIL"

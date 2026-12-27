@@ -11,6 +11,8 @@ import pytest
 
 import cases
 import gates
+import probes
+import matrix
 
 
 @pytest.fixture
@@ -60,30 +62,32 @@ def test_gate_static_check(build_result, avatar, recorder):
 
 
 # --- H1: 設定配線ゲート(settings wiring) -------------------------------------
-# ベースライン(toto)と各設定フリップを比較する。avatarパラメトライズとは独立
-# (常にSETTINGS_BASELINE_AVATARを基準に取るため、avatarフィクスチャは使わない)。
+# H1 は選択した検体セットの基準体を使用する。--avatars の件数には依存しない。
 
 @pytest.fixture(params=cases.SETTINGS_FLIPS, ids=[f["name"] for f in cases.SETTINGS_FLIPS])
 def settings_flip(request):
     return request.param
 
 
-def test_gate_h1_settings_wiring(pak_for, settings_flip, recorder):
-    baseline_avatar = cases.SETTINGS_BASELINE_AVATAR
-    job_path_ = os.path.join(gates.REPO_ROOT, "work", baseline_avatar, "job.json")
+def test_gate_h1_settings_wiring(pak_for, settings_flip, recorder, settings_job):
+    baseline_avatar, job_path_ = settings_job
     if not os.path.isfile(job_path_):
         pytest.skip("ベースラインjob.jsonが無い: {}".format(job_path_))
 
     baseline = pak_for(baseline_avatar, job_path_)
-    flipped = pak_for(baseline_avatar + "_cfg_" + settings_flip["name"], job_path_,
-                       overrides=settings_flip["overrides"])
-
-    if not (baseline.pak_path and flipped.pak_path):
-        pytest.skip("baseline/flip いずれかのpakが無い(未変換)")
-
-    gr = recorder.record(
-        gates.gate_h1_wiring(baseline.pak_path, flipped.pak_path,
-                              settings_flip["expected_diff_categories"]),
-        avatar=baseline_avatar, case="settings:" + settings_flip["name"],
-    )
+    overrides = cases.flipped_setting(baseline.job_dict, settings_flip)
+    alias = baseline_avatar if matrix.SUITE == "fork" else baseline_avatar + "_cfg_" + settings_flip["name"]
+    flipped = pak_for(alias, job_path_, overrides=overrides)
+    for result in (baseline, flipped):
+        assert result.exit_code == 0 and result.pak_path, "変換後に比較するPAKが見つかりません"
+        assert gates.gate_c_preflight_from_log(result.log_text).ok, "事前検査が未完了です"
+    assert all(flipped.job_dict[k] == v and baseline.job_dict[k] != v for k, v in overrides.items())
+    gr = probes.gate_live_diff("H1_settings_wiring", baseline.pak_path, flipped.pak_path,
+                               kind=settings_flip["diff_kind"])
+    case = "settings:" + settings_flip["name"]
+    recorder.record(gr, avatar=baseline_avatar, case=case)
     assert gr.ok, gr.detail
+    if matrix.SUITE == "fork" and settings_flip["name"] == "force_two_sided":
+        sides = recorder.record(probes.gate_two_sided(baseline.pak_path, flipped.pak_path),
+                                avatar=baseline_avatar, case=case)
+        assert sides.ok, sides.detail

@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vp_bl
 from vp_bl import core
+from preview_surface import cull_outline_backs
 
 TAG = "preview"
 
@@ -151,6 +152,7 @@ def main():
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.display.shading.light = "STUDIO"
     sc.display.shading.color_type = "TEXTURE"
+    sc.display.shading.show_backface_culling = cull_outline_backs(meta)
     sc.render.resolution_x = 700
     sc.render.resolution_y = 1000
     sc.render.film_transparent = False

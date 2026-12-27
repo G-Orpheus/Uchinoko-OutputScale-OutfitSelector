@@ -9,7 +9,7 @@ import outfit_selection as outfits
 
 def test_catalog_is_manifest_driven_and_excludes_collaborations():
     ids = outfits.catalog()
-    assert len(ids) == 58
+    assert len(ids) == 76
     assert all(not x.endswith((".uasset", ".uexp")) for x in ids)
     assert not any("Yakushima" in x or "Octavia" in x for x in ids)
 
@@ -83,10 +83,11 @@ def test_pak_filter_all_one_and_irregular(monkeypatch=None):
         outfits.required_mi_ids = original
 
 
-def test_full_selection_filters_real_manifest_from_62_to_58_pairs():
+def test_full_selection_filters_real_manifest_from_80_to_76_pairs():
     with open(outfits.MANIFEST, encoding="utf-8") as f:
         manifest = json.load(f)
     rels = list(manifest.get("vanilla", [])) + list(manifest.get("project", []))
+    rels += [path for ua in manifest["optional_outfits"] for path in (ua, ua[:-7] + ".uexp")]
     files = [("template", rel.replace("\\", "/")) for rel in rels]
     before = {
         outfits.normalize_id(rel)
@@ -112,8 +113,8 @@ def test_full_selection_filters_real_manifest_from_62_to_58_pairs():
         and os.path.basename(rel).startswith("SK_")
     }
     removed = before - after_uasset
-    assert len(before) == 62
-    assert len(after_uasset) == 58
+    assert len(before) == 80
+    assert len(after_uasset) == 76
     assert after_uasset == set(known)
     assert after_uexp == set(known)
     assert {

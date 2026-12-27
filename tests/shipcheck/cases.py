@@ -18,7 +18,7 @@ FULL_AVATARS = [
 # smoke: 最速回帰用の1体。totoが実績最速・2マテリアル・最安定(U23 T1b基準体と同じ理由)。
 SMOKE_AVATARS = ["toto"]
 
-CORPUS_DIR = os.path.join(REPO_ROOT, "test", "vrm", "collected")
+CORPUS_DIR = os.path.join(os.getenv("D2P_TEST_VRM_DIR") or os.path.join(REPO_ROOT, "test", "vrm"), "collected")
 
 
 def corpus_vrm_files():
@@ -39,36 +39,32 @@ def corpus_case_name(vrm_filename):
 # --- 設定フリップ表(H1: 設定配線ゲート) ---------------------------------
 # docs\U23_SONNET_INSTRUCTIONS.md T1b-1「既知の最低ライン」5項目そのまま。
 # 新設定が追加された場合はここへの追記漏れが検査漏れになる(cases.py内で完結)。
-# expected_diff_categories: フリップ後pakとベースラインpakのエントリ単位ハッシュ差分が
-# 出現するはずの資産カテゴリ(パス部分文字列)。差分が「想定外の場所にしか出ない」
-# ケースを拾うためのヒントであり、ゲートH1の主判定はあくまで「差分の有無」。
+# Compare only assets referenced by the rendered outfit. Some settings are
+# already enabled in newer jobs. A flip must always use a different value.
 SETTINGS_FLIPS = [
-    {
-        "name": "shoulder_offset_deg",
-        "overrides": {"shoulder_offset_deg": 20.0},
-        "expected_diff_categories": ["Player/Outfit/", "Player/Head/", "Player/Hair/"],
-    },
-    {
-        "name": "merge_fingers",
-        "overrides": {"merge_fingers": True},
-        "expected_diff_categories": ["Player/Outfit/", "Player/Head/", "Player/Hair/"],
-    },
-    {
-        "name": "unlit",
-        "overrides": {"unlit": True},
-        "expected_diff_categories": ["ModelMaterials/MainShader/"],
-    },
-    {
-        "name": "shadow_lift",
-        "overrides": {"shadow_lift": 0.0},
-        "expected_diff_categories": ["ModelMaterials/MainShader/"],
-    },
-    {
-        "name": "force_two_sided",
-        "overrides": {"force_two_sided": True},
-        "expected_diff_categories": ["ModelMaterials/MainShader/"],
-    },
+    {"name": "shoulder_offset_deg", "diff_kind": "mesh", "default": 0.0, "alternate": 20.0},
+    {"name": "merge_fingers", "diff_kind": "mesh", "default": False, "alternate": True},
+    {"name": "unlit", "diff_kind": "material", "default": False, "alternate": True},
+    {"name": "shadow_lift", "diff_kind": "material", "default": 0.7, "alternate": 0.0},
+    {"name": "force_two_sided", "diff_kind": "material", "default": True, "alternate": False},
 ]
+
+
+def flipped_setting(job, case):
+    name = case["name"]
+    value = job.get(name, case["default"])
+    return {name: case["default"] if value == case["alternate"] else case["alternate"]}
+
+
+def fork_flip_case(overrides):
+    """Use the same setting case as coverage. An unmatched setting must never use baseline."""
+    import matrix
+
+    matched = [flip["name"] for flip in matrix.SETTING_FLIPS if flip["overrides"] == overrides]
+    if len(matched) != 1:
+        raise ValueError("Expected exactly one matching setting: " + str(overrides))
+    return "flip_" + matched[0]
+
 
 # H1のベースライン体(U23 T1bと同じ選定理由: 最速・2マテリアル・安定実績)
 SETTINGS_BASELINE_AVATAR = "toto"

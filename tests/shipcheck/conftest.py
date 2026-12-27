@@ -20,24 +20,22 @@ DEVTOOLS_DIR = os.path.join(REPO_ROOT, "devtools")
 if DEVTOOLS_DIR not in sys.path:
     sys.path.insert(0, DEVTOOLS_DIR)
 
+sys.path.insert(0, os.path.join(REPO_ROOT, "tests", "coverage"))
 sys.path.insert(0, HERE)
 import gates  # noqa: E402
 import cases  # noqa: E402
+import matrix  # noqa: E402
+import probes  # noqa: E402
 
 
 def pytest_addoption(parser):
     parser.addoption("--avatars", default="smoke",
-                      help="smoke|all|corpus|カンマ区切り名前リスト(既定smoke=toto1体)")
+                      help="smoke|all|corpus|カンマ区切り名前リスト(既定smokeはフォーク用の青いFBX。originalではtoto)")
     parser.addoption("--repeat", type=int, default=1,
                       help="statsプロファイル用: ゲートFの繰り返し回数(既定1)")
-    parser.addoption("--world", default="modtest", choices=["modtest", "panworld"],
-                      help="実プレイに使うワールド(既定modtest。panworldはsave_guard必須)")
+    parser.addoption("--allow-external-visual", action="store_true",
+                     help="original のみ。外部CLIによる画像照合を許可します")
     parser.addoption("--shots-dir", default=None, help="SS保存先(既定: 実行レポートディレクトリ配下)")
-    parser.addoption("--allow-convert", action="store_true", default=False,
-                      help="安全弁: 指定時のみ実変換(convert.ps1)を許可する(既定は禁止でSKIP)")
-    parser.addoption("--allow-machine", action="store_true", default=False,
-                      help="安全弁: 指定時のみ実機(Palworld)への接触を許可する(既定は禁止でSKIP)")
-    parser.addoption("--run-dir", default=None, help="レポート出力先の上書き(既定: work\\u32_diag\\shipcheck_reports\\<timestamp>)")
     parser.addoption("--target-root", default=None,
                       help="配布zip展開先など、本リポジトリ以外のpipeline\\cli\\convert.ps1を"
                            "被検体として叩く場合のルートパス(2026-07-25ぱん裁定: 最終出荷検査は"
@@ -46,10 +44,11 @@ def pytest_addoption(parser):
 
 
 def pytest_configure(config):
+    matrix.select_suite(config.getoption("specimen_set"))
     config.addinivalue_line("markers", "machine: 実機(Palworld)への接触を伴うゲート(E/F)")
     config.addinivalue_line("markers", "visual: 見た目の一次判定(advisory、G)。FAILでもスイートは止めない")
 
-    run_dir = config.getoption("run_dir")
+    run_dir = config.uchinoko_reports.get("shipcheck")
     if not run_dir:
         # 書き込み許可(docs\U32_SONNET_INSTRUCTIONS.md 3節)がwork\u32_diag\配下に
         # 限定されているため、既定のレポート出力先もそこへ収める(枠内判断。
@@ -62,6 +61,7 @@ def pytest_configure(config):
     config._shipcheck_results = []
 
     prov = gates.provenance_dict(target_root=config.getoption("target_root"))
+    prov["specimen_set"] = matrix.SUITE
     with open(os.path.join(run_dir, "provenance.json"), "w", encoding="utf-8") as f:
         json.dump(prov, f, ensure_ascii=False, indent=2)
 
@@ -154,6 +154,11 @@ def recorder(request):
 # --- アバター選択(データ駆動の中心) -----------------------------------------
 
 def _resolve_avatar_names(spec):
+    if matrix.SUITE == "fork":
+        if not spec or spec == "smoke":
+            return [matrix.FLIP_BASE]
+        if spec == "all":
+            return [name for name, entry in matrix.SPECIMENS.items() if not entry.get("expected_failure")]
     if not spec or spec == "smoke":
         return list(cases.SMOKE_AVATARS)
     if spec == "all":
@@ -173,9 +178,11 @@ def pytest_generate_tests(metafunc):
 
 
 @pytest.fixture
-def job_path(avatar):
+def job_path(avatar, request):
     """avatar名からjob.jsonパスを解決する。corpus由来(corpus_接頭辞)は
     devtools\\assets_tmpl相当の自動生成ヘルパでu32_diag配下に作る(U27統合分)。"""
+    if matrix.SUITE == "fork" and avatar in matrix.SPECIMENS:
+        return fork_job(avatar, request)
     if avatar.startswith("corpus_"):
         return _ensure_corpus_job(avatar)
     p = os.path.join(REPO_ROOT, "work", avatar, "job.json")
@@ -184,13 +191,25 @@ def job_path(avatar):
     return p
 
 
+def fork_job(avatar, request, overrides=None):
+    spec = matrix.SPECIMENS[avatar]
+    if not os.path.isfile(spec["path"]):
+        if request.config.getoption("require_specimens"):
+            pytest.fail("Missing fork input: " + spec["path"])
+        pytest.skip("検体の準備が必要です。tests/coverage/SPECIMENS.md を参照")
+    case = "input_" + avatar
+    if avatar == matrix.FLIP_BASE:
+        case = "flip_baseline" if not overrides else cases.fork_flip_case(overrides)
+    return matrix.make_job(case, avatar, overrides)
+
+
 def _default_blender_exe():
     import glob
-    hits = glob.glob(os.path.join(REPO_ROOT, "tools", "blender-*-windows-x64", "blender.exe"))
-    if hits:
-        return hits[0]
-    fallback = r"C:\P\Work\PalMod\tools\blender-4.3.2-windows-x64\blender.exe"
-    return fallback if os.path.isfile(fallback) else None
+    for path in (os.path.join(REPO_ROOT, "assets", "tools"), os.path.join(REPO_ROOT, "tools")):
+        hits = sorted(glob.glob(os.path.join(path, "blender-*-windows-x64", "blender.exe")))
+        if hits:
+            return hits[-1]
+    return None
 
 
 def _default_addon_zip():
@@ -234,12 +253,29 @@ def _ensure_corpus_job(case_name):
     return job_path_
 
 
+@pytest.fixture
+def settings_job(request):
+    if matrix.SUITE == "fork":
+        return matrix.FLIP_BASE, fork_job(matrix.FLIP_BASE, request)
+    avatar = cases.SETTINGS_BASELINE_AVATAR
+    return avatar, os.path.join(REPO_ROOT, "work", avatar, "job.json")
+
+
 # --- pakビルド(キャッシュ必須フィクスチャ) -----------------------------------
 
 @pytest.fixture
-def pak_for(allow_convert, target_root):
+def pak_for(allow_convert, target_root, request):
     def _factory(avatar, job_path_, overrides=None):
         try:
+            if matrix.SUITE == "fork" and avatar in matrix.SPECIMENS:
+                if overrides:
+                    job_path_ = fork_job(avatar, request, overrides)
+                case = os.path.basename(os.path.dirname(job_path_))
+                if not target_root:
+                    return probes.build_case(case, job_path_, allow_convert)
+                # A distribution target always owns a separate conversion and cache.
+                return gates.build_or_get_cached(case, job_path_, allow_convert=allow_convert,
+                                                 target_root=target_root)
             return gates.build_or_get_cached(avatar, job_path_, overrides=overrides,
                                               allow_convert=allow_convert,
                                               target_root=target_root)
@@ -254,6 +290,8 @@ def pak_for(allow_convert, target_root):
 def game(allow_machine):
     """pak適用→(withブロック内でテスト)→撤去、を例外時も保証するcontext manager。
     apply_test_pak.pyの既存apply/remove処理をそのまま再利用する(無改変)。"""
+    if not allow_machine:
+        pytest.skip("実機接触には--allow-machineが必要")
     import apply_test_pak as atp
 
     @contextlib.contextmanager
@@ -270,39 +308,4 @@ def game(allow_machine):
         finally:
             atp.cmd_remove(paks_dir)
 
-    return _cm
-
-
-# --- save_guard(実プレイセーブ保護。ModTestはno-op) ---------------------------
-
-@pytest.fixture
-def save_guard(world_name):
-    """実プレイセーブ(「ぱんわーるど」等)使用時のバックアップ→整合検証→リストアを
-    保証するcontext manager。ModTest(既定)ではno-op(U31指示書の聖域4手順の
-    コード化。バックアップ先はwork\\u32_diag\\save_backups\\)。"""
-    @contextlib.contextmanager
-    def _cm():
-        if world_name == "modtest":
-            yield
-            return
-        local_appdata = os.environ.get("LOCALAPPDATA")
-        if not local_appdata:
-            pytest.skip("LOCALAPPDATAが取得できずsave_guardを構成できない")
-        save_root = os.path.join(local_appdata, "Pal", "Saved", "SaveGames")
-        if not os.path.isdir(save_root):
-            pytest.skip("セーブフォルダが無い: {}".format(save_root))
-        backup_root = os.path.join(REPO_ROOT, "work", "u32_diag", "save_backups",
-                                    time.strftime("%Y%m%d_%H%M%S"))
-        import shutil
-        shutil.copytree(save_root, backup_root)
-        n_before = sum(len(files) for _, _, files in os.walk(backup_root))
-        try:
-            yield
-        finally:
-            n_after = sum(len(files) for _, _, files in os.walk(save_root))
-            shutil.rmtree(save_root, ignore_errors=True)
-            shutil.copytree(backup_root, save_root)
-            if n_after < n_before:
-                print("[shipcheck] save_guard: リストア前にファイル数減少を検知"
-                      "({} -> {})。リストア実行済み".format(n_before, n_after), file=sys.stderr)
     return _cm

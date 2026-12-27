@@ -1,4 +1,4 @@
-﻿# BOOTH配布用フルセットzipを作る(Blenderポータブル同梱・約390MB)
+﻿# Uchinoko 配布ZIPを作成。Blender本体は初回起動時に準備する。
 # 使い方: pwsh -File make_dist.ps1 [-Version v0.1.0] [-Suffix _NEWLAYOUT]
 # 出力: dist\Uchinoko_for_Palworld_<Version>_full<Suffix>.zip
 # (v2.0.0改名: ユーザー可視面のみ Uchinoko for Palworld。ソース・内部名はDiveToPalworldのまま)
@@ -35,7 +35,7 @@
 # 未改修の場合がある。旧レイアウト前提のまま_internal\へchannel.txtを書き続けている
 # 可能性があり、その場合は追随が必要。fail-closed設計によりチャネル不明="unknown"に
 # 倒れるだけで、変換・起動自体は損なわれない)
-param([string]$Version = "v2.2.13", [string]$Suffix = "", [ValidateSet("booth", "itch", "github", "dev")][string]$Channel = "")
+param([string]$Version = "v2.2.13.24", [string]$Suffix = "", [ValidateSet("booth", "itch", "github", "dev")][string]$Channel = "", [string]$CheckExeOut = "")
 $ErrorActionPreference = "Stop"
 $Root = Split-Path $PSScriptRoot -Parent
 $Stage = Join-Path $Root "dist\stage\Uchinoko_for_Palworld"
@@ -78,6 +78,11 @@ $PowerShellHost = (Get-Command pwsh -ErrorAction SilentlyContinue).Source
 if (-not $PowerShellHost) { $PowerShellHost = (Get-Command powershell.exe -ErrorAction Stop).Source }
 & $PowerShellHost -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root "app\build_app.ps1") -Out (Join-Path $Stage "Uchinoko.exe")
 if ($LASTEXITCODE -ne 0) { exit 1 }
+if ($CheckExeOut) {
+    # Keep the exact compiler output for the independent ZIP check. Never replace a running or older build.
+    $CheckPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CheckExeOut)
+    [System.IO.File]::Copy((Join-Path $Stage "Uchinoko.exe"), $CheckPath, $false)
+}
 
 # 2026-07-31: ルート用ランチャーexeのビルドを廃止した。
 # 旧: ルートのUchinoko.exe = _internal\Uchinoko.exe を起動するだけの小さな

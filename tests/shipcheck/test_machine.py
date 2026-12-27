@@ -1,9 +1,6 @@
 # -*- coding: utf-8 -*-
-"""ゲートE(起動NOT_CRASHED)・F(実プレイ開始)。実機接触を伴うため@machine。
-
-既定では--allow-machineが無いと全てSKIPする(gameフィクスチャが安全弁)。
-本セッション(U32構築時)はこのマーカーのテストを実行しない
-(docs\\U32_SONNET_INSTRUCTIONS.md 並列注意節)。
+"""実機で起動を確認し、テスト専用ワールドのキャラクターを撮影する。
+--allow-machine の明示と、テスト環境用の操作スクリプトが必要。
 """
 import os
 
@@ -16,16 +13,13 @@ pytestmark = pytest.mark.machine
 ASSETS_TMPL = os.path.join(gates.DEVTOOLS_DIR, "assets_tmpl")
 WORLD_TEMPLATES = {
     "modtest": os.path.join(ASSETS_TMPL, "row_modtest.png"),
-    "panworld": os.path.join(ASSETS_TMPL, "row_panwarudo2.png"),
 }
 
 
 @pytest.fixture
 def built_pak(pak_for, avatar, job_path):
     result = pak_for(avatar, job_path)
-    if not (result.pak_path and os.path.isfile(result.pak_path)):
-        pytest.skip("pakが無い(offlineゲート未実施 or 変換禁止)")
-    return result.pak_path
+    return gates.require_machine_pak(result)
 
 
 def test_gate_e_crash(built_pak, game, avatar, recorder):
@@ -40,17 +34,19 @@ def test_gate_e_crash(built_pak, game, avatar, recorder):
 
 
 def test_gate_f_play_start(built_pak, game, avatar, recorder, repeat_count, world_name,
-                            shots_dir, save_guard):
+                            shots_dir):
     import play_start_test as pst
     world_template = WORLD_TEMPLATES.get(world_name)
+    # A dedicated test world can be localised differently on a fork tester's PC.
+    if world_name == "modtest":
+        world_template = os.environ.get("UCHINOKO_TEST_WORLD_ROW") or world_template
     if not world_template or not os.path.isfile(world_template):
         pytest.skip("ワールド行テンプレートが無い: {} ({})".format(world_name, world_template))
     avatar_shot_dir = os.path.join(shots_dir, avatar)
     os.makedirs(avatar_shot_dir, exist_ok=True)
-    with save_guard():
-        with game(built_pak):
-            gr = gates.gate_f_playstart(pst, built_pak, repeat=repeat_count,
-                                         world_template=world_template, shot_dir=avatar_shot_dir)
+    with game(built_pak):
+        gr = gates.gate_f_playstart(pst, built_pak, repeat=repeat_count,
+                                    world_template=world_template, shot_dir=avatar_shot_dir)
     recorder.record(gr, avatar=avatar, case="machine")
     if gr.status == "SKIP":
         pytest.skip(str(gr.detail))

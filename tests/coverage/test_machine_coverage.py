@@ -1,62 +1,17 @@
 # -*- coding: utf-8 -*-
-r"""実機(Palworld)を必要とするゲート。**既定で除外**。
+r"""Palworld 実機で起動とワールドへの入場を検査し、確認用の画像を残す。
 
-受入条件: Palworld を必要とする検査は既定で走らないこと。二重の安全弁:
-  1. `@pytest.mark.machine` … `pytest.ini` の `addopts` が `-m "not machine"` を既定にする
-  2. `--allow-machine` 未指定なら、たとえマーカーで拾われても SKIP する
+tests/conftest.py は --allow-machine を明示しない限り machine をスキップする。
+ゲーム操作用の補助スクリプトと専用のテスト環境は別途必要。BUILD.md を参照。
 
-実行するには **両方**を明示する:
-    python -m pytest tests\coverage -m machine --allow-machine --allow-convert
+基準のFBXでは起動の安定性とワールドへの入場を検査する。さらに、変換できる
+VRMとFBXの全件、--allow-unity 指定時にはPrefabも実機へ持ち込む。
+fork の場合は撮影前に左右の腕の長さを検査する。VRMは各入力のバインド時の
+比率、FBXとPrefabは検体の設計値が基準。撮影結果は run_dir/shots で確認する。
+意図的に後ろを向いた検体も含む。撮影の成功だけでは見た目の合否は決まらない。
 
-ゲートの中身(E: クラッシュ / F: プレイ開始)は `tests\shipcheck\gates.py` の
-`gate_e_crash` / `gate_f_playstart` をそのまま再利用する(devtools\crash_test.py /
-play_start_test.py を import する形も shipcheck と同じ)。
-
-------------------------------------------------------------------------
-■ 2026-07-26 追加: 全検体の実機正面撮影(test_machine_visual_*)
-
-背景: 下の `test_machine_crash_and_play_start` は `FLIP_BASE`(machine_base、
-実体は fbx_flat_ma)**1検体だけ**を対象にしていた。これは「設定フリップの
-基準体が実機で生きているか」という別の軸の確認であって、**「全検体の見た目を
-人間が確認できるようにする」ことは元々このテストのスコープではなかった**
-(設計上の制約ではなく単純に未拡張)。しかも判定は**プロセスの生死だけ**
-(gate_e_crash/gate_f_playstart はクラッシュ有無とUI到達しか見ない)。
-
-本日、`prefab_flatver2_agyo`(素体と衣装が90度ずれる)・`input_vrm_seed`
-(胸ロゴのノイズ化/腕の破綻)・`input_vrm_vrm1`(正面のはずが背面カメラ)など、
-**この生死ゲートを全部PASSしながら実際には壊れている**視覚的破綻が複数見つかった。
-machine_base 1検体だけのゲートではそもそも検体が違うので絶対に踏めない。
-
-そこで `test_machine_visual_vrm_fbx` / `test_machine_visual_prefab` を追加し、
-`matrix.SPECIMENS` / `matrix.PREFAB_SPECIMENS` の**全検体**を実機に立たせて
-正面SSを `run_dir/shots/` へ集約する。判定は引き続き PASS/FAIL/SKIP
-(クラッシュ/UI失敗/成功)の3値のみで、**見た目そのものの合否は人間が画像を
-見て判断する**——このゲートの役目は「毎回、全検体の画像が同じ場所に残ること」。
-
-キャッシュ再利用: `build()` フィクスチャの実体 `shipcheck_gates.build_or_get_cached`
-は job 内容 + git HEAD でディスクキャッシュする(**セッションをまたいで有効**)。
-ケース名を `test_inputs.py::test_input_format` / `test_prefab.py::test_prefab_end_to_end`
-と**意図的に同じ**にしてあるので、同じ pytest 実行内で先にそれらが変換済みなら
-再変換なしでヒットする。過去のセッションで `--allow-convert` 付きで一度でも
-変換済みの検体も、キャッシュが有効な限り `--allow-convert` 無しで走る。
-
-実行時間への影響(見積り): play_start_test.py 1回あたり実測 概ね60〜150秒
-(起動待ち+メニュー操作+HUD検出での早期終了)。対象は VRM/FBX 6検体
-(`vrm_no_texture` はメッシュ0の負の検体なので対象外)+ prefab 最大4検体
-(`--allow-unity` 時のみ)= 最大10検体で**フルスイートに概ね+10〜25分**。
-`--allow-machine` 自体が既定OFFの安全弁なので**既定の実行時間には無影響**。
-1検体だけ確認したい場合は `test_inputs.py` と共有の `--specimens` オプション
-(例 `--specimens vrm_seed,vrm_sample_b`)で絞り込める(prefab側は現状4体のみ
-なので絞り込みオプションは設けていない)。
-
-排他制御の実体(「キュー管理」の正体、2026-07-26確認): 専用のジョブキューは
-存在しない。`play_start_test.py` 内蔵のファイルロック
-(`work\u50_diag\queue\shoot.lock`、既定ON)が「同時に来た呼び出しを待たせて
-直列化する mutex」として働く(ドキュメント曰く、当初は別ツール
-`shoot_queue.py` を作る設計だったが、本体へ統合する方針に変更された)。
-複数検体を回すこのテスト自身は pytest のパラメトライズが1件ずつ順に実行する
-ため、このロックは「同時に別プロセスから撮影が走った場合の保険」として働く。
-------------------------------------------------------------------------
+--specimens でVRMとFBXを絞り込める。入力検査と同じケース名を使い、同じ
+変換条件の成果物を再利用する。新たな変換には --allow-convert が必要。
 """
 import contextlib
 import os
@@ -106,8 +61,7 @@ def test_machine_crash_and_play_start(build, allow_convert, allow_machine, gate,
 
     res = build("machine_base", matrix.FLIP_BASE, overrides={"shadow_lift": 0.7},
                 allow_convert=allow_convert)
-    if not (res.pak_path and os.path.isfile(res.pak_path)):
-        pytest.skip("pak が無い(exit={})".format(res.exit_code))
+    shipcheck_gates.require_machine_pak(res)
 
     shots = os.path.join(run_dir, "shots")
     os.makedirs(shots, exist_ok=True)
@@ -124,19 +78,9 @@ def test_machine_crash_and_play_start(build, allow_convert, allow_machine, gate,
 # ---------------------------------------------------------------------------
 # 全検体 実機正面撮影(2026-07-26 追加。モジュール冒頭docstring参照)
 # ---------------------------------------------------------------------------
-# 本日の修正/発見の優先順(責任者指定)を先頭へ。残りは matrix 登場順のまま。
-_MACHINE_VRM_FBX_ORDER = [
-    "vrm_seed", "vrm_sample_b", "vrm_vrm1",
-] + [k for k in matrix.SPECIMENS
-     if k not in ("vrm_seed", "vrm_sample_b", "vrm_vrm1", "vrm_no_texture")]
-# vrm_no_texture(メッシュ0の負の検体、matrix.py の expected_failure)は
-# pak が原理的に生成されないので対象外(「優雅に失敗すること」は
-# test_inputs.py::test_input_format が既に検査済み)。
-
-_MACHINE_PREFAB_ORDER = [
-    "prefab_flatver2_agyo", "prefab_flatver2_jinbe",
-] + [k for k in matrix.PREFAB_SPECIMENS
-     if k not in ("prefab_flatver2_agyo", "prefab_flatver2_jinbe")]
+_MACHINE_VRM_FBX_ORDER = [key for key, spec in matrix.SPECIMENS.items()
+                          if not spec.get("expected_failure")]
+_MACHINE_PREFAB_ORDER = list(matrix.PREFAB_SPECIMENS)
 
 
 def pytest_generate_tests(metafunc):
@@ -147,7 +91,7 @@ def pytest_generate_tests(metafunc):
         if spec == "all":
             names = list(_MACHINE_VRM_FBX_ORDER)
         elif spec == "fast":
-            names = ["vrm_kate", "fbx_flat_ma"]
+            names = ["vrm_kate", matrix.FLIP_BASE]
         else:
             wanted = {s.strip() for s in spec.split(",") if s.strip()}
             names = [n for n in _MACHINE_VRM_FBX_ORDER if n in wanted]
@@ -173,8 +117,15 @@ def test_machine_visual_vrm_fbx(machine_vrm_fbx_specimen, build, allow_convert,
     specimen = machine_vrm_fbx_specimen
     case = "input_{}".format(specimen)
     res = build(case, specimen, allow_convert=allow_convert)
-    if not (res.pak_path and os.path.isfile(res.pak_path)):
-        pytest.skip("pak が無い(exit={})".format(res.exit_code))
+    shipcheck_gates.require_machine_pak(res)
+
+    if matrix.SUITE == "fork":
+        import fork_assets
+        spec = matrix.SPECIMENS[specimen]
+        if spec["input_format"] == "vrm":
+            fork_assets.check_vrm_arms(os.path.dirname(res.job_path), spec["path"])
+        else:
+            fork_assets.check_pilot_arms(os.path.dirname(res.job_path))
 
     shots = os.path.join(run_dir, "shots")
     os.makedirs(shots, exist_ok=True)
@@ -191,8 +142,8 @@ def test_machine_visual_prefab(machine_prefab_specimen, unity_export, build,
                                pak_removed_after, run_dir):
     """prefab全検体(Unity輸出込み)を実機に立たせて正面SSを残す。
 
-    --allow-unity が要る(unity_export フィクスチャの既定安全弁、他人の Unity
-    プロジェクトへ書き込みが起きるため)。ケース名は test_prefab.py::
+    --allow-unity が必要。fork では作業用プロジェクトを毎回生成する。
+    ケース名は test_prefab.py::
     test_prefab_end_to_end と同一(= specimen キーそのまま)にして build() の
     ディスクキャッシュを共有する。
     """
@@ -205,14 +156,17 @@ def test_machine_visual_prefab(machine_prefab_specimen, unity_export, build,
     fbx = sorted(f for f in os.listdir(out_dir) if f.lower().endswith(".fbx")) \
         if os.path.isdir(out_dir) else []
     if not fbx:
-        pytest.skip("Unity 輸出物(FBX)が無い: {}".format(out_dir))
+        pytest.fail("Unity 輸出物(FBX)が無い: {}".format(out_dir))
     fbx_path = os.path.join(out_dir, fbx[0])
     humanoid = os.path.join(out_dir, "humanoid.json")
 
     res = build(case, specimen, allow_convert=allow_convert,
                path_override=fbx_path, humanoid_override=humanoid)
-    if not (res.pak_path and os.path.isfile(res.pak_path)):
-        pytest.skip("pak が無い(exit={})".format(res.exit_code))
+    shipcheck_gates.require_machine_pak(res)
+
+    if matrix.SUITE == "fork":
+        import fork_assets
+        fork_assets.check_pilot_arms(os.path.dirname(res.job_path))
 
     shots = os.path.join(run_dir, "shots")
     os.makedirs(shots, exist_ok=True)

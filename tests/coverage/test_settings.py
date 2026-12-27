@@ -22,7 +22,7 @@ import probes
 
 
 # ---------------------------------------------------------------------------
-# 基準ビルド(全設定が既定。shadow_lift=0 は「MIを1バイトも書かない」端点)
+# 基準ビルド(影を持ち上げない shadow_lift=0 と比較する)
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(scope="session")
@@ -89,20 +89,9 @@ def test_setting_flip(flip, baseline, build, allow_convert, gate, recorder):
     diff_gate = probes.gate_live_diff("live_diff_{}".format(flip["name"]),
                                       baseline.pak_path, res.pak_path,
                                       kind=flip["diff_kind"])
-    expected_broken = flip.get("expected_broken")
-    if expected_broken and diff_gate.status == "FAIL":
-        # matrix.py に「noue では届かないと記録済み」の既知の制約がある場合、
-        # hard FAIL にはせず記録だけして SKIP にする(2026-07-26 発見)。
-        # 穴1修復で test_setting_flip[force_two_sided_false] が初めて
-        # 実際の判定に到達したところ、まさにこの既知の制約どおりFAILしたが、
-        # matrix.py の expected_broken はどこからも参照されておらず
-        # (test_inputs.py の expected_failure と違ってワイヤリング漏れ)、
-        # 既知の制約と新規の退行を区別できていなかった。
-        # 将来この制約が解消されて PASS するようになれば、この分岐を
-        # 通らず下の gate() がそのまま PASS を記録する(自動で気づける)。
-        recorder.record(diff_gate, case=case, axis=flip["axis"])
-        pytest.skip("既知の制約(matrix.py expected_broken): {}".format(expected_broken))
     gate(diff_gate, case=case, axis=flip["axis"])
+    if matrix.SUITE == "fork" and flip["name"] == "force_two_sided_false":
+        gate(probes.gate_two_sided(baseline.pak_path, res.pak_path), case=case, axis=flip["axis"])
 
 
 @pytest.mark.slow
@@ -168,9 +157,33 @@ def test_exclusions_untouched(baseline, build, allow_convert, gate):
                      overrides={"shadow_lift": 0.7}, allow_convert=allow_convert)
     if not (flip_res.pak_path and os.path.isfile(flip_res.pak_path)):
         pytest.skip("比較用ビルドが無い(exit={})".format(flip_res.exit_code))
-    gate(probes.gate_exclusions_untouched("exclusions_untouched",
-                                          baseline.pak_path, flip_res.pak_path),
-         case="exclusions", axis="コラボ装備の除外")
+    if matrix.SUITE == "fork":
+        # The fork drops the excluded meshes entirely. Check every original
+        # material, including slots beyond the two used for normal outfits.
+        result = probes.gate_excluded_source_materials(
+            "exclusions_untouched", baseline.job_path,
+            {"baseline": baseline.pak_path, "shadow": flip_res.pak_path})
+    else:
+        result = probes.gate_exclusions_untouched(
+            "exclusions_untouched", baseline.pak_path, flip_res.pak_path)
+    gate(result, case="exclusions", axis="コラボ装備の除外")
+
+
+@pytest.mark.slow
+def test_collab_files_omitted(baseline, build, allow_convert, gate):
+    """The fork omits collabs entirely. Check both outputs even when there is no MI to compare."""
+    import vp_exclusions
+
+    flip = build("flip_shadow_lift_0to07", matrix.FLIP_BASE,
+                 overrides={"shadow_lift": 0.7}, allow_convert=allow_convert)
+    for case, res in (("baseline", baseline), ("shadow", flip)):
+        assert res.exit_code == 0 and res.pak_path
+        entries = probes.pak_entry_hashes(res.pak_path)
+        forbidden = sorted(entry for entry in entries if vp_exclusions.is_excluded(entry))
+        has_body = any("SK_Player_Male_Outfit_Cloth001." in entry for entry in entries)
+        gate(probes._gate("PASS" if has_body and not forbidden else "FAIL", "collab_omitted",
+                          entries=len(entries), has_body=has_body, unexpected=forbidden[:10]),
+             case=case, axis="コラボ装備の除外")
 
 
 def test_exclusion_list_classifies_known_collabs(gate):
@@ -229,7 +242,10 @@ def test_materials_only_equivalence(build, allow_convert, gate, recorder, run_di
     scope = live["material_entries"]
 
     # --- 1) 専用作業域で k=0.0 をフル変換 ---
-    job_path = matrix.make_job("matonly", matrix.FLIP_BASE, {"shadow_lift": 0.0})
+    # Keep the same avatar identity in two independent job folders. Otherwise the
+    # per-avatar material paths in the headers differ even for identical settings.
+    avatar = full_k07.job_dict["avatar_name"]
+    job_path = matrix.make_job("matonly", matrix.FLIP_BASE, {"shadow_lift": 0.0, "avatar_name": avatar})
     log_dir = os.path.join(probes.WORK_ROOT, "convert_logs")
     rc, log = probes.run_convert(job_path, os.path.join(log_dir, "matonly_full.log"))
     recorder.record(probes._gate("PASS" if rc == 0 else "FAIL",
@@ -240,7 +256,9 @@ def test_materials_only_equivalence(build, allow_convert, gate, recorder, run_di
         pytest.fail("影のみ更新の前提となるフル変換が失敗した(exit={})".format(rc))
 
     # --- 2) 同じ作業域で k=0.7 の -MaterialsOnly ---
-    matrix.make_job("matonly", matrix.FLIP_BASE, {"shadow_lift": 0.7})
+    pak = os.path.join(os.path.dirname(job_path), "build", avatar + "_PlayerSwap_P.pak")
+    before = probes.pak_entry_hashes(pak)
+    matrix.make_job("matonly", matrix.FLIP_BASE, {"shadow_lift": 0.7, "avatar_name": avatar})
     rc2, log2 = probes.run_convert(job_path,
                                    os.path.join(log_dir, "matonly_repack.log"),
                                    extra_args=("-MaterialsOnly",))
@@ -248,25 +266,25 @@ def test_materials_only_equivalence(build, allow_convert, gate, recorder, run_di
                       exit_code=rc2, log_tail=log2[-2000:] if rc2 else ""),
          case="matonly", axis="影の調整:影のみ更新経路")
 
-    pak = os.path.join(os.path.dirname(job_path), "build", "matonly_PlayerSwap_P.pak")
     gate(probes._gate("PASS" if os.path.isfile(pak) else "FAIL",
                       "materials_only_pak_exists", pak=pak),
          case="matonly", axis="影の調整:影のみ更新経路")
 
     # --- 3) 生きた MI エントリがフル変換と一致するか ---
     got = probes.pak_entry_hashes(pak)
-    mismatch = sorted(p for p in scope if got.get(p) != ref_hashes.get(p))
-    gate(probes._gate("PASS" if (scope and not mismatch) else
-                      ("SKIP" if not scope else "FAIL"),
+    packed = probes.live_reference_sets(pak)["material_entries"]
+    mismatch = sorted(p for p in scope | packed
+                      if p not in scope or p not in packed or got.get(p) != ref_hashes.get(p))
+    changed = [p for p in scope if p.endswith(".uexp") and p in before and before[p] != got.get(p)]
+    gate(probes._gate("PASS" if changed and not mismatch else "FAIL",
                       "materials_only_matches_full_convert",
-                      n_scope=len(scope), n_mismatch=len(mismatch),
+                      n_scope=len(scope), n_mismatch=len(mismatch), n_changed=len(changed),
                       mismatch_sample=mismatch[:10],
                       note="生きた MI エントリが取れなかった" if not scope else ""),
          case="matonly", axis="影の調整:影のみ更新経路")
 
     # 影のみ更新が preflight を通していること(fast_repack --preflight)
-    gate(probes._gate(
-        "PASS" if "[FAIL] G" not in log2 else "FAIL",
-        "materials_only_preflight",
-        n_pass=log2.count("[PASS] G"), n_fail=log2.count("[FAIL] G")),
-        case="matonly", axis="影の調整:影のみ更新経路")
+    result = probes.gate_preflight("materials_only_preflight", log2)
+    if result.status == "SKIP":
+        result = probes._gate("FAIL", result.name, **result.detail)
+    gate(result, case="matonly", axis="影の調整:影のみ更新経路")

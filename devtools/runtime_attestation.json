@@ -1,0 +1,562 @@
+{
+  "assets/blender_patch/ooz.pyd": {
+    "class": "third_party",
+    "license": "GPL-3.0-or-later",
+    "sha256": "8326e2879c6e9d468be4e2e7a789533675f355ba15043c7adee693d0aa34e478"
+  },
+  "assets/blender_patch/pyooz-0.0.8.dist-info/METADATA": {
+    "class": "third_party",
+    "license": "GPL-3.0-or-later",
+    "sha256": "140d58a17c1004ab194e6549ef1a7a34b46d23e0c87a4d47e119f0478c89af88"
+  },
+  "assets/blender_patch/pyooz-0.0.8.dist-info/RECORD": {
+    "class": "third_party",
+    "license": "GPL-3.0-or-later",
+    "sha256": "2777598b4f55d4c8cd89681d5ddf3a808e4524a07e051d4b452448a8752b243b"
+  },
+  "assets/blender_patch/pyooz-0.0.8.dist-info/WHEEL": {
+    "class": "third_party",
+    "license": "GPL-3.0-or-later",
+    "sha256": "356452c989a164f9fcff4a424d3cc163be2284ed21a58326dcabe9ae33c54495"
+  },
+  "assets/blender_patch/pyooz-0.0.8.dist-info/top_level.txt": {
+    "class": "third_party",
+    "license": "GPL-3.0-or-later",
+    "sha256": "f8b4edf628cf9d9efc993689239e1247a7a6d771b4da4ae540d70bea62c7b63e"
+  },
+  "assets/blender_patch/python3.dll": {
+    "class": "third_party",
+    "license": "PSF-2.0",
+    "sha256": "4055d1b9e553b78c244143ab6b48151604003b39a9bf54879dee9175455c1281"
+  },
+  "pipeline/job.example.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "94a77e4ca856f60c309e87382ead21a544ae3df2e6c6b220d35845f2e9a34c46"
+  },
+  "pipeline/py/known_good_palworld.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "8bf84191862667cebd6a800daf4e4419d16f51a2b8285fd697102943dc966e01"
+  },
+  "pipeline/py/noue_master/noue_variants/Lit1S/M_VP_m00.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "2d35814f2919276eee75eb130af5ac327606870e3d9173e6ceb90d9c7fb2d62e"
+  },
+  "pipeline/py/noue_master/noue_variants/Lit1S/M_VP_m00.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "748d6343aee20662a52ad5238003b37325c3696c06e5c3d29369b84737911954"
+  },
+  "pipeline/py/noue_master/noue_variants/Lit1S/M_VP_m01.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "e8ea05c85b3a7ac4cc2a8186e5a464bd6aec69f464c7d9c9dcfb6b87bee3e07a"
+  },
+  "pipeline/py/noue_master/noue_variants/Lit1S/M_VP_m01.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "9edfacb244243857293f64e291d4bb3c33ff5ad8613f7218a00dd5d5baf4275c"
+  },
+  "pipeline/py/noue_master/noue_variants/Lit2S/M_VP_m00.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "650d367161327a27e055a020e3fa4c41e5c334732d0f5cfd1bf25b1601a0d35c"
+  },
+  "pipeline/py/noue_master/noue_variants/Lit2S/M_VP_m00.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "53dcf26681ac1fa9f5e5683c50bbf688fac4dc5c1ae36c6a47270d62d87da477"
+  },
+  "pipeline/py/noue_master/noue_variants/Lit2S/M_VP_m01.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "a8d9d314dfa3602ee0534737b29b04b1418d8db6b30c6d1b73a1d58d4c261913"
+  },
+  "pipeline/py/noue_master/noue_variants/Lit2S/M_VP_m01.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "3ab0132f29b7c9fce348f4b8e0f61ea6511402e5a0af39782205f1624caded46"
+  },
+  "pipeline/py/noue_master/noue_variants/Unlit1S/M_VP_m00.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "5be582ab2f7484f3d16bfa17e273f216dbc2a7c86599c6aca09ebab22a834787"
+  },
+  "pipeline/py/noue_master/noue_variants/Unlit1S/M_VP_m00.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "c758bcb622eb7153f055cd9a0bacdfcd5ac01a64676f8dbea460171f04d828d4"
+  },
+  "pipeline/py/noue_master/noue_variants/Unlit1S/M_VP_m01.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "4238faa1a8c1ba786d1632d3a522f118d37e906f3c8d4991ffbd243000ff8c92"
+  },
+  "pipeline/py/noue_master/noue_variants/Unlit1S/M_VP_m01.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "00041d687b76b711c363ff9e34d2b2b441ee34270fbdbbc2acf31a6caba8d9a0"
+  },
+  "pipeline/py/noue_master/noue_variants/Unlit2S/M_VP_m00.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "5d67776c8da0c9772e1aa4ae44524c2a065366ed1a87a24526e6d0d6e2d448ab"
+  },
+  "pipeline/py/noue_master/noue_variants/Unlit2S/M_VP_m00.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "b19f46701ccc81b88aebb0a458f8c9b7002ec41158ba049669aae633e5705616"
+  },
+  "pipeline/py/noue_master/noue_variants/Unlit2S/M_VP_m01.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "757c6e0777f5473c3ddcce13f08fbfc0dd8d1ad4d47a98d08e2b062a962c5df2"
+  },
+  "pipeline/py/noue_master/noue_variants/Unlit2S/M_VP_m01.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7602bf9c7c7293f0f694db9e3b7722dcad4755a4c13deec73910d81a11502f8f"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m00.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "2d35814f2919276eee75eb130af5ac327606870e3d9173e6ceb90d9c7fb2d62e"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m00.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "748d6343aee20662a52ad5238003b37325c3696c06e5c3d29369b84737911954"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m00_LitMaster1S.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "307296060fb2be774c36faab1b6b44f12b926f3deb5dc610123221c6dfb6fb79"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m00_LitMaster1S.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "47a18090dbcc73487f4723e792d6c96407bc670f024386a9e82ca1a7ae6f74bb"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m00_LitMaster2S.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "85b916f7c1e41b22bd8a5de0beea9e6ec285ef531c61abb8f1cd4f08be397bbd"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m00_LitMaster2S.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "deb90c0ffd3e0a7aa0592f2f76ddc599da8b0b37aef2f7eda65b5ba2bc001bc7"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m01.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "e8ea05c85b3a7ac4cc2a8186e5a464bd6aec69f464c7d9c9dcfb6b87bee3e07a"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m01.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "9edfacb244243857293f64e291d4bb3c33ff5ad8613f7218a00dd5d5baf4275c"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m01_LitMaster1S.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "96b27eff54bb48e9685977bb5cc68994d7ad9a9d21a5d0af44a97bb9a6e7b913"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m01_LitMaster1S.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "df3d8d9a259e306e0977bf5fbdcb252d3309be2cd40c8e1b3f7bdee1919a763c"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m01_LitMaster2S.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "d5b404a9eb00bb56c0eb704cfdb0c002f64ea6a68a8e9248bd5fb74f9668e294"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/M_VP_m01_LitMaster2S.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "79388731354a10aa4042df5713417030c16ce63cc59aee69ea8159234172800f"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/t00.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "07ac5d7616243eb68183e69fd5f4662bd99891b5f23569e27eaf9767077e54f9"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/t00.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "2357cac5aff8801f2b21b90f05a0904a17d76af2ce7d429f453c4c13ebfde6a2"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/t01.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "d622db2f6f85d92c6cec543f02289c818d882c91bb3e03a63a4535e4e49311e8"
+  },
+  "pipeline/py/noue_master/pak_extract_extra/Player/ModelMaterials/MainShader/t01.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "1eb3ffa4a478dba4bcb375b8d0595b75cc5f3f4dfad4c14141a7c97a7b92dcc5"
+  },
+  "pipeline/py/noue_master/shader_platform_facts.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "ce5b46f94cb9ceb2b5b31645b011e80a8b650103da608bf3a3d7fedaa1fd5ad5"
+  },
+  "pipeline/py/noue_master/stub_asset_ids.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "84406640f5925176169a962d0744c7fa82f132424a457441cd3713ca3cc3b901"
+  },
+  "pipeline/py/noue_master/stub_uexp_scaffold.bin": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "1029d98528b6721a94753c2e06376d12f47ce699f2f5013720fec80429eceb85"
+  },
+  "pipeline/py/noue_master/tex_src_2048/t00.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "2143b29f3eaabe5f9a98b2f4715e8afe3888bafd1b7a42b861781df97ea1d9b2"
+  },
+  "pipeline/py/noue_master/tex_src_2048/t00.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "14f9ca3fb3ec05275e025d689c924b75e1133a173caa23b0404855c54bdda07d"
+  },
+  "pipeline/py/noue_template_manifest.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "70d2c6ac407d0539ecdfa9f76784153ce13938af4a8c6d80ec3b03515e0720ca"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Ancient001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "93f71e7965355b0d4f885002137d3a70dffc7bcf9ba56f7c6216c6e72961ff33"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Ancient001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "da9cd6ce45720bf8aae702da8fa118364beed408254cd2112a3535dfbbcb88fd"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Bronze001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "cc637bbc3b6ed849823ee2ad0d7aa59ab457083a5bad6ef71567044a28f7674c"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Bronze001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "ed8eb316c08c1ef19f9a6d9623cc8294e00b6cf9f3b40b3b96cdaf0462c818e3"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Cloth001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "1ffff54bdd2272f819d30749ca243c8d82778abe7b33ab77fe7dbf7f79343930"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Cloth001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "ed8eb316c08c1ef19f9a6d9623cc8294e00b6cf9f3b40b3b96cdaf0462c818e3"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Hunter001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "9ddeb1d6a543293f6aa16fdd11f898ab7e23d5a9ab6ba99e17eac2f7a9462b1d"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Hunter001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "ed8eb316c08c1ef19f9a6d9623cc8294e00b6cf9f3b40b3b96cdaf0462c818e3"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Iron001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "f7fdee7cf3d78ace4830f3ea376e960d3767a90162d30b89f1426e9c95d648e6"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Iron001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "ed8eb316c08c1ef19f9a6d9623cc8294e00b6cf9f3b40b3b96cdaf0462c818e3"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Kigurumi001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "a1ea9ee16edbb125876dc28cf7b63b84131705cb89d2d207c7f56356422cad52"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Kigurumi001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "081483bb18ad104ac257064c3d402355e17067bc57bf8e3ae0dede126bbf53db"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_OldCloth001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "63aa62301eff9fbc4641297f7354d0a742067fb1281e31e852f6cc8db2451ae1"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_OldCloth001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "ed8eb316c08c1ef19f9a6d9623cc8294e00b6cf9f3b40b3b96cdaf0462c818e3"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Plastic001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "69853920e2a7a7b1bd1cd5bea208d68ecd8cbea06770b6642236035204216397"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Plastic001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "ed8eb316c08c1ef19f9a6d9623cc8294e00b6cf9f3b40b3b96cdaf0462c818e3"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Plastic002_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "70800e6494e18228d497ebb7d0a1ba8d3c2ec0b21719a1cb8af5b2d5c9b8353f"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Plastic002_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "ed8eb316c08c1ef19f9a6d9623cc8294e00b6cf9f3b40b3b96cdaf0462c818e3"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Platinum001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "164025889fd9329bc9f3eb88d22e83789cd0c718da17b07f652ccada4ec1dbf9"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_F_Platinum001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "ed8eb316c08c1ef19f9a6d9623cc8294e00b6cf9f3b40b3b96cdaf0462c818e3"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Ancient001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "4c38ff93478dced74e80f3dad7970161aa58fda7e6a9a8144ab47dcb0176fdb7"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Ancient001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "4115472be9c51907d7c8a692ca2475e9bf494c730e1b9f0450a8d921fdbbd1a6"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Bronze001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "b0f94491d1dea4bf0b7381a38c1c051823ec07f60daf166219f91801364a786b"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Bronze001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7bdf7f1b2efe36680817ab89f410ad2123099454fee21ed484dc75a2988e0d80"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Cloth001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "c625155d3b3bfb56d0c497441703999d3293abae9f9ac8f22e66bc1bab793268"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Cloth001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7bdf7f1b2efe36680817ab89f410ad2123099454fee21ed484dc75a2988e0d80"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Hunter001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "3b7f5e0bee80df4f8661be1749098c09d78fa3dd6c09e87082671686db2cc8b2"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Hunter001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7bdf7f1b2efe36680817ab89f410ad2123099454fee21ed484dc75a2988e0d80"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Iron001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "6297a808180617c2d95a7a2ccb6a94258a53cd946b88739cdc9ea1432bd590ca"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Iron001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7bdf7f1b2efe36680817ab89f410ad2123099454fee21ed484dc75a2988e0d80"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Kigurumi001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "2fad930c09a328544500ccc7c78ef747a8aa2c8c527d67499f8f8b86b116212a"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Kigurumi001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "8e11ecb09283ff34c18196c11653a2f071ef3ff2b57ece1e887cad2713c76d0b"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_OldCloth001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "2d671a53d6991ccc14420bccac5084fd38736e2c9c127d413b0c88263884a457"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_OldCloth001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7bdf7f1b2efe36680817ab89f410ad2123099454fee21ed484dc75a2988e0d80"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Plastic001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "01ba13af4a2e29d66d6896efff90216185942ec6384bd1dc0dfc1bd8a37138c4"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Plastic001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7bdf7f1b2efe36680817ab89f410ad2123099454fee21ed484dc75a2988e0d80"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Plastic002_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "46a155c920079ca82a2cb063bde480743ba3815124eb9c2d3105643891439163"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Plastic002_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7bdf7f1b2efe36680817ab89f410ad2123099454fee21ed484dc75a2988e0d80"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Platinum001_Implimentation.uasset": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "f77a548cc2e6161c6e20d17f6bdd8f1dc9d925921d32f9683bc46d67601a632c"
+  },
+  "pipeline/py/sway_abp_templates/cooked/ABP_M_Platinum001_Implimentation.uexp": {
+    "class": "first_party",
+    "license": "See PROVENANCE_NOUE_ASSETS.md",
+    "sha256": "7bdf7f1b2efe36680817ab89f410ad2123099454fee21ed484dc75a2988e0d80"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Ancient001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "580895a1b12885eccd11d5e52c865ee137dfdbb033cc580edaafd18c8f3b3d67"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Bronze001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "679f9abea37a6340f7482ece65d5f71aec85036a9a9a37be6f1281453d4af7a6"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Cloth001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "81b13d20e01f71a0788c42e253eb38de872032359271b4fd110b2d5f83296825"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Hunter001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "9d8b180e7e1722f7c71cf21eba2a95ced8dd5bf030cf4f58dc9db1bdce8d28af"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Iron001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "24cf797a5b3a32240325aed1191d17f47b9142df23c725226a1c5039168e8c06"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Kigurumi001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "53614fe1e80bb3b7a599e3ea9e1797700bafaf4cfb90fdd1a53b69daec084ba2"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_OldCloth001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "67218f2ad8613681ba639cc3d0f7ee2e2d12898ad38f5470e16d8e6b3e4ad169"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Plastic001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "28b2af838deaf048eecf0da6e34000c4f623e10e898f9fb31ddcdda5b60df6de"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Plastic002.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "cd93ae42c048fbc6a94a3415d8d8f44c1dc136950e8f0fa771d52f289476c830"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_F_Platinum001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "fc05089da386a8af507bb08baae5fbf1529fbbad77a463f4b23067e52b698585"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Ancient001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "3f2b28257a45a893be84096b6d5f1190a5858c67c628a399dcb68b0a0d07c392"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Bronze001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "07f3b37f7bd06e81d1c669442bb2e6b73ddbc2e17d0570a6993a22dfbbf7115b"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Cloth001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "bc76807bda2e73e66ca868f7fef21d34be4378017413f80a177e2fa9e165d958"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Hunter001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "812a9e52755e2a69ecc2fab6138cc3d6980e5e0cee0e8bf8c7d52c02a7ae9e2c"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Iron001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "644a1f1a2888aaca8fa15f105f56200699d1222c86b8d1a28ab3d93f3af7a584"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Kigurumi001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "0f17921d3f095ed5540619d67a7527d538dd56d122a978cf768920e2e09c6560"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_OldCloth001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "6360c8c88ca7d5bf312ff3b79dfefe19235d4c6a435d3bdde5eb72e41ffb2c47"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Plastic001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "059b52be346b2fa2a58a6d77faa8adbabd8589ffdbdef3f0d21b85ddb13eed44"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Plastic002.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "a15bbe058e0a92071bd9e0e43d852828cd91766874dd833019dde15dc264067a"
+  },
+  "pipeline/py/sway_abp_templates/specs/spec_M_Platinum001.json": {
+    "class": "first_party",
+    "license": "MIT",
+    "sha256": "37dca807e3429c20cff962b13a9500855bd3ec2f9796e1e791a775f89a1af053"
+  },
+  "third_party/SOURCES.md": {
+    "class": "third_party",
+    "license": "See third_party/SOURCES.md",
+    "sha256": "9d3c2382a4840c2e9177fed0831e42cb392b30220e92d5a316731445010edda2"
+  },
+  "third_party/VRM_Addon_for_Blender-Extension-4_4_0.zip": {
+    "class": "third_party",
+    "license": "MIT",
+    "sha256": "83facc17c8ed2b3e450fef15bd11110946bd610c6ff7a01330b025a71de6788d"
+  },
+  "third_party/licenses/VRM_Addon_for_Blender_MIT.txt": {
+    "class": "third_party",
+    "license": "MIT",
+    "sha256": "a9496f9f6f37058479683e98616e01aaa6f1c8047922adffc3f4525ae7684dbc"
+  },
+  "third_party/pyooz-0.0.8-source/LICENSE": {
+    "class": "third_party",
+    "license": "GPL-3.0-or-later",
+    "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+  },
+  "third_party/pyooz-0.0.8-source/NOTICE.md": {
+    "class": "third_party",
+    "license": "GPL-3.0-or-later",
+    "sha256": "dd74f8be46ac446d6fe23ca53d873a9ad60dd09a100ad19e0c669f4767d1de18"
+  },
+  "third_party/pyooz-0.0.8-source/pyooz-0.0.8.tar.gz": {
+    "class": "third_party",
+    "license": "GPL-3.0-or-later",
+    "sha256": "98916331773493764483bc6448c9c6166bf2440939abe77cd140509038cc3adf"
+  }
+}

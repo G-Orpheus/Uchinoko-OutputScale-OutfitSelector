@@ -18,4 +18,4 @@ Blender 4.3.2が未導入の場合に限り、初回セットアップで次の�
 
 ## 非公式改変版について
 
-本ツールは非公式改変版であり、元作者による公式サポートの対象ではありません。この改変版について元作者へ報告しないでください。問題は[改変版GitHub Issues](https://github.com/Guldin-Orpheus/Uchinoko-OutputScale-OutfitSelector/issues)へ報告してください。公開前にログから個人情報が除かれていることを確認してください。
+本ツールは非公式改変版であり、元作者による公式サポートの対象ではありません。この改変版について元作者へ報告しないでください。問題は[改変版GitHub Issues](https://github.com/G-Orpheus/Uchinoko-OutputScale-OutfitSelector/issues)へ報告してください。公開前にログから個人情報が除かれていることを確認してください。

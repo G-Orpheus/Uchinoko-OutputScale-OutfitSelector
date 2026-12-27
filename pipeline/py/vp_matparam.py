@@ -42,7 +42,7 @@ MaterialInstanceConstant のプロパティ index(実測。SRC衣装MIと素体M
   16 = DoubleVectorParameterValues (UE5で追加。実測サンプルには出現せず)
   17 = TextureParameterValues (TArray<FTextureParameterValue>)
   20 以降 = BasePropertyOverrides / SubsurfaceProfile / TextureStreamingData
-           等(本モジュールは触らない。バイト列をそのまま残す)
+           等(通常のパラメータ編集では保持。set_two_sided は BasePropertyOverrides のみ編集)
 
 TArray は「int32 要素数 + 要素の並び」(要素ごとの型情報は無い)。
 各要素(FScalar/FVector/FTextureParameterValue)は:
@@ -292,6 +292,59 @@ def parse_mi_uexp(uexp_bytes):
     if PROP_TEXTURE not in arrays:
         raise MatParamError("TextureParameterValues が見つからない")
     return dict(arrays=arrays, order=order, tail_start=off)
+
+
+# UE 5.1 FMaterialInstanceBasePropertyOverrides. Only accept the layout of
+# our unified Masked donor. Serialized bitfield bools occupy one byte each.
+_BASE_PROPS = 20
+_OVERRIDE_TWO_SIDED = 5
+_TWO_SIDED = 7
+_BLEND_MODEL_CLIP = [11, 12, 13]
+
+
+def _base_properties(data):
+    slots, _, _ = _read_unversioned_header(data, 0)
+    tail = [i for i, zero in slots if not zero and i > PROP_TEXTURE]
+    if not tail or tail[0] != _BASE_PROPS:
+        raise MatParamError("TextureParameterValues直後にBasePropertyOverridesがありません")
+    start = parse_mi_uexp(data)["tail_start"]
+    fields, pos, _ = _read_unversioned_header(data, start)
+    indices = [i for i, _ in fields]
+    if any(zero for _, zero in fields) or indices not in (
+            _BLEND_MODEL_CLIP, [_OVERRIDE_TWO_SIDED, _TWO_SIDED] + _BLEND_MODEL_CLIP):
+        raise MatParamError(f"未対応のBasePropertyOverrides: {fields}")
+    blend = pos + len(indices) - len(_BLEND_MODEL_CLIP)
+    if (data[blend:blend + 2] != bytes((1, 4))
+            or data[blend + 2:blend + 6] != _lt._OPACITY_MASK_CLIP_ANCHOR):
+        raise MatParamError("統一元MIのBlendMode/ShadingModel/Clipが想定外です")
+    if blend == pos:
+        return start, blend, None
+    if data[pos] != 1 or data[pos + 1] not in (0, 1):
+        raise MatParamError("TwoSidedのオーバーライドが不正です")
+    return start, blend, bool(data[pos + 1])
+
+
+def two_sided_override(data):
+    """Return the explicit culling flag, or None for the unchanged donor."""
+    return _base_properties(data)[2]
+
+
+def set_two_sided(ua, ue, enabled):
+    """Set culling on the avatar's private MI without replacing its cooked shaders."""
+    h = _lt._parse_header_with_offsets(ua)
+    if h.export_count != 1 or not isinstance(enabled, bool):
+        raise MatParamError("単一exportのMIと真偽値が必要です")
+    entry, _ = _puh.parse_export_entry(ua, h.export_offset)
+    if entry["serial_offset"] != len(ua) or entry["serial_size"] != len(ue) - 4:
+        raise MatParamError("統一元MIのexport範囲が不正です")
+    start, blend, _ = _base_properties(ue)
+    # Three fragments: property 5, property 7, then 11..13 (last).
+    header = struct.pack("<HHHBB", (1 << 9) | _OVERRIDE_TWO_SIDED,
+                         (1 << 9) | (_TWO_SIDED - _OVERRIDE_TWO_SIDED - 1),
+                         (3 << 9) | 0x100 | (_BLEND_MODEL_CLIP[0] - _TWO_SIDED - 1),
+                         1, int(enabled))
+    patched = ue[:start] + header + ue[blend:]
+    return _patch_uasset_for_names(ua, h, [], len(patched) - len(ue)), patched
 
 
 def list_texture_parameters(uasset_bytes, uexp_bytes):
@@ -560,10 +613,10 @@ def _patch_name_count_side_fields(buf, h, new_name_count):
             struct.pack_into("<i", buf, nref_off, new_name_count)
 
 
-def _patch_uasset_for_names(uasset_bytes, h, new_names, growth_uexp):
+def _patch_uasset_for_names(uasset_bytes, h, new_names, growth_uexp, *, encode_name=_lt._encode_name):
     """NameMap 末尾へ new_names を追記し、以降のオフセット類を補正する。
     新規 import は作らないため Import Table / PreloadDependencies は不変。"""
-    name_insert = b"".join(_lt._encode_name(s) for s in new_names)
+    name_insert = b"".join(encode_name(s) for s in new_names)
     header_delta = len(name_insert)          # uasset の増加分
     total_delta = header_delta + growth_uexp  # uasset+uexp の合計増加分
 

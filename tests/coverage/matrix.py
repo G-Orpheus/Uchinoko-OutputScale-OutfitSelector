@@ -15,27 +15,29 @@ r"""U53 カバレッジ検査: 検体表とカバレッジ軸の定義(機械が
 本ファイルはそれを **入力形式 × 機能 × 操作** の格子へ組み直したもの。
 ------------------------------------------------------------------------
 """
+import hashlib
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
 
-TEST_VRM_DIR = os.path.join(REPO_ROOT, "test", "vrm")
+TEST_VRM_DIR = os.environ.get("D2P_TEST_VRM_DIR") or os.path.join(REPO_ROOT, "test", "vrm")
 COLLECTED_DIR = os.path.join(TEST_VRM_DIR, "collected")
-FLAT_EXPORT_DIR = os.path.join(REPO_ROOT, "work", "flatVer2_export")
+FLAT_EXPORT_DIR = os.environ.get("D2P_TEST_FBX_DIR") or os.path.join(REPO_ROOT, "work", "flatVer2_export")
 
 # 変換に必ず要る外部ツール。job.json の paths へそのまま入る。
 # 既存 job.json(work\u52_uvfix_flat\job.json 等)の実値をそのまま踏襲する。
 BLENDER_EXE_CANDIDATES = [
+    os.path.join(REPO_ROOT, "assets", "tools", "blender-4.3.2-windows-x64", "blender.exe"),
     os.path.join(REPO_ROOT, "tools", "blender-4.3.2-windows-x64", "blender.exe"),
-    r"C:\P\Work\PalMod\tools\blender-4.3.2-windows-x64\blender.exe",
 ]
+ORIGINAL_BLENDER = r"C:\P\Work\PalMod\tools\blender-4.3.2-windows-x64\blender.exe"
 VRM_ADDON_ZIP_GLOB = os.path.join(REPO_ROOT, "third_party",
                                   "VRM_Addon_for_Blender-Extension*.zip")
 
 
 def resolve_blender_exe():
-    for p in BLENDER_EXE_CANDIDATES:
+    for p in BLENDER_EXE_CANDIDATES + ([ORIGINAL_BLENDER] if SUITE == "original" else []):
         if os.path.isfile(p):
             return p
     return None
@@ -53,9 +55,8 @@ def resolve_addon_zip():
 # n_images / n_materials は 2026-07-25 に glb の JSON チャンクを直接数えた実測値
 # (probes.avatar_texture_profile が実行時にも数え直すので、ここはあくまで選定の根拠)。
 #
-# 「アトラス行数」= ceil(sqrt(スロット数))。DEV_NOTES(28) §1 のとおり
-# **rows>=3 で壊れる疑いが出荷ブロッカーとして未解決**なので、
-# rows=1 / 2 / 3 / 4以上 をそれぞれ踏む検体を必ず入れる。
+# rows_estimate は検体選定時の目安。実測はUVの縦倍率と画像の寸法を使う。
+# 検証では3行以上を含む3種類以上を要求する。単一テクスチャは別扱い。
 
 SPECIMENS = {
     # --- 入力形式: VRM ---
@@ -227,27 +228,16 @@ PREFAB_SPECIMENS = {
         "ma_expected": True,
         "collision_group": "flatVer2",
         "why": ("**同名衝突試験(2/2)**。Agyo 版とファイル名が同一。"
-                "export_from_unity.ps1 の既定 -Out もパイプラインの作業域も"
-                "**ファイル名から作られる**ため、素直にやると衝突する"),
+                "同名でも既定の書き出し先とPAKを取り違えないことを検査する"),
     },
 }
 
 
 def prefab_default_export_dir(prefab_path):
-    r"""`export_from_unity.ps1` が `-Out` 省略時に選ぶ出力先を**再現**する。
-
-    実装(pipeline\cli\export_from_unity.ps1:78-81)::
-
-        $name = [IO.Path]::GetFileNameWithoutExtension($Prefab)
-        $Out  = Join-Path $Root "work\${name}_export"
-
-    GUI 側(app\DiveToPalworld.cs:982)も同じ規則で出力先を組み立てる。
-    **prefab のフルパスではなくファイル名しか見ていない**ので、
-    別プロジェクトの同名 prefab は同じ場所へ出る。それを機械で示すために
-    テスト側で規則を持つ(実装を読んで人が判断するのでは腐る)。
-    """
-    name = os.path.splitext(os.path.basename(prefab_path))[0]
-    return os.path.join(REPO_ROOT, "work", "{}_export".format(name))
+    """Expected GUI and CLI workspace. The Windows test checks both real implementations."""
+    key = os.path.abspath(prefab_path).upper().encode("utf-8")
+    tag = hashlib.sha256(key).hexdigest()[:16].upper()
+    return os.path.join(REPO_ROOT, "work", f"Prefab_{tag}_export")
 
 
 def prefab_unity_project(prefab_path):
@@ -291,30 +281,29 @@ BASELINE_OVERRIDES = {
     "merge_fingers": False,
     "unlit": False,
     "force_two_sided": True,   # job.json 既定・GUI 既定と同じ
-    "shadow_lift": 0.0,        # パイプライン既定(k=0 は「MIを1バイトも書かない」端点)
+    "shadow_lift": 0.0,        # 影を持ち上げない基準値
     "drop_bones": [],
 }
 
 SETTING_FLIPS = [
     {
         "name": "shadow_lift_0to07",
-        "axis": "影の調整",
+        "axis": "影の調整:値が出力に届く",
         "overrides": {"shadow_lift": 0.7},
         "diff_kind": "material",
         "why": ("GUI 既定(影の濃さ30%)が job.json では shadow_lift=0.7。"
-                "k=0 は MI を1件も書かない端点なので、0→0.7 は"
-                "『統一MI 79件が丸ごと現れる』という最大の差になる"),
+                "アバター専用MIの影のパラメーターが変わることを確認する"),
     },
     {
         "name": "shadow_lift_0to10",
-        "axis": "影の調整",
+        "axis": "影の調整:値が出力に届く",
         "overrides": {"shadow_lift": 1.0},
         "diff_kind": "material",
         "why": "k=1.0(真の unlit 相当)。単調性の上端",
     },
     {
         "name": "unlit_true",
-        "axis": "影の調整",
+        "axis": "影の調整:値が出力に届く",
         "overrides": {"unlit": True},
         "diff_kind": "material",
         "why": ("live_template.unify_shadow_ops は unlit=True を k=1.0 として扱う"
@@ -324,11 +313,8 @@ SETTING_FLIPS = [
         "name": "force_two_sided_false",
         "axis": "マテリアル",
         "overrides": {"force_two_sided": False},
-        "diff_kind": "any",
-        "why": ("旧 shipcheck は True(=既定値と同値)でフリップしていたため差分ゼロ、"
-                "つまり検査になっていなかった。既定と**違う**側へ倒す"),
-        "expected_broken": ("DEV_NOTES 2026-07-25(27)§1: noue では force_two_sided は"
-                            "実機に届かない(死)と記録されている。FAIL ならその裏付け"),
+        "diff_kind": "material",
+        "why": "既定の両面表示をオフにし、衣装が使うMI_BodyのTwoSidedを比較する",
     },
     {
         "name": "drop_bones_one",
@@ -376,7 +362,10 @@ def make_job(case_name, specimen_key, overrides=None, drop_ue_paths=False,
     # prefab 検体は「Unity 輸出で生えた FBX」を後から差し込むので、
     # 検体表の path ではなく path_override が本体になる。
     spec = SPECIMENS.get(specimen_key) or PREFAB_SPECIMENS[specimen_key]
-    job_dir = os.path.join(probes.CASES_DIR, case_name)
+    cases = probes.CASES_DIR
+    if SUITE == "original" and specimen_key == "fbx_flat_ma":
+        cases = os.path.join(cases, "original")
+    job_dir = os.path.join(cases, case_name)
     os.makedirs(job_dir, exist_ok=True)
     job = {
         "vrm_path": path_override or spec["path"],
@@ -440,7 +429,7 @@ AXES = {
                                         "変換を通ることまで")},
     "入力形式:prefab(同名衝突)": {"covered": True, "by": "test_prefab.py::test_prefab_name_collision",
                                    "note": ("別プロジェクトの同名 prefab(Agyo / Jinbe の "
-                                            "flatVer2.prefab)が同じ出力先・同じ作業域を指すこと。"
+                                            "flatVer2.prefab)を別々の場所に書き出せること。"
                                             "静的検査なので Unity 不要")},
     "UE非依存": {"covered": True, "by": "test_ue_independence.py",
                  "note": "UE指紋ファイル(gate D)+ ログ内 UE ツール呼び出し + ue_root 無し job での変換"},
@@ -451,12 +440,11 @@ AXES = {
     "削除ボーン": {"covered": True, "by": "test_settings.py::test_setting_flip",
                    "note": "ボーン名は baseline の avatar_meta.json から自動選定"},
     "マテリアル": {"covered": True, "by": "test_settings.py::test_setting_flip",
-                   "note": "force_two_sided を**既定と違う側(False)**へ倒す。"
-                           "DEV_NOTES(27)§1 では noue で届かないとされており、FAIL ならその裏付け"},
+                   "note": "両面表示のオン・オフが描画用のMI_Bodyに反映されるか確認する"},
     "ジオメトリ": {"covered": True, "by": "test_settings.py::test_setting_flip",
                    "note": "merge_fingers / shoulder_offset_deg"},
     "テクスチャ枚数(アトラス行数)": {"covered": True, "by": "test_inputs.py::test_input_format",
-                                     "note": "rows=1/2/3/4/6 の検体を通す"},
+                                     "note": "実際のアトラスで3行以上を含む3種類以上を検査する"},
     "コラボ装備の除外": {"covered": True, "by": "test_settings.py::test_exclusions_untouched",
                          "note": "除外SK固有のMIが設定フリップで動かないこと"},
     "実機:クラッシュ/プレイ開始/見た目": {"covered": "opt-in",
@@ -471,3 +459,77 @@ AXES = {
                                                    "失敗/成功の3値のみ、見た目自体は人間が"
                                                    "画像を見て判断する)")},
 }
+
+
+# Preserve the original author's acceptance suite, including its private input
+# requirements. Selecting a profile never depends on which files happen to exist.
+ORIGINAL_NOTES = {key: meta["note"] for key, meta in AXES.items()}
+ORIGINAL_INPUTS = SPECIMENS
+ORIGINAL_PREFABS = PREFAB_SPECIMENS
+FORK_DIR = os.path.join(REPO_ROOT, "work", "fork-qa")
+FORK_CASES = {"posed": "Posed", "plugin": "Plugin", "blue": "Blue", "red": "Red"}
+
+
+def select_suite(name):
+    global SPECIMENS, PREFAB_SPECIMENS, FLIP_BASE, SUITE
+    if name not in ("fork", "original"):
+        raise ValueError("Unknown specimen set " + name)
+    SUITE = name
+    SPECIMENS = ORIGINAL_INPUTS.copy()
+    PREFAB_SPECIMENS = ORIGINAL_PREFABS.copy()
+    FLIP_BASE = "fbx_flat_ma"
+    for key, note in ORIGINAL_NOTES.items():
+        AXES[key]["note"] = note
+    if name == "original":
+        return
+    for key, note in {
+        "マテリアル": "両面表示のオン・オフで、描画用の材質の裏面設定が切り替わるか確認。",
+        "コラボ装備の除外": "2つのPAKで該当ファイルの混入を検査。除外装備の材質がある場合のみ個別比較。",
+        "入力形式:VRM": "公開7体と逆向きのVRM 1.0。うち1体は異常入力。",
+        "入力形式:FBX+humanoid.json": "Blenderで生成した同名の2体。材質、衣装の形とPAK内テクスチャを照合。",
+        "入力形式:prefab": "生成した4件の装飾Prefab、モデル、Editorスクリプトを確認。全身Prefab生成にはUnityが必要。",
+        "MA(Modular Avatar)対応": "配布パッケージと実際の合成を区別。実行には --allow-unity が必要。",
+        "入力形式:prefab(同名衝突)": "BlueとRedのPilot.prefabを個別に出力。",
+    }.items():
+        AXES[key]["note"] = note
+    del SPECIMENS["vrm_vrm1"], SPECIMENS["fbx_flat_ma"]
+    # Keep the original suite's incident notes out of current fork results.
+    for key, purpose in {
+        "vrm_kate": "単一テクスチャの最小構成",
+        "vrm_robothead": "画像を複数持つ単一材質",
+        "vrm_alicia051": "VRM 0.51 の複数材質とUVの確認",
+        "vrm_seed": "VRM 1.0 の正面方向の基準",
+        "vrm_sample_b": "画像30枚を使ったアトラスの確認",
+        "vrm_no_texture": "メッシュがない入力を指定の理由で拒否する",
+        "vrm_vita": "VRoid Studioから書き出したVRM 1.0",
+    }.items():
+        SPECIMENS[key] = dict(SPECIMENS[key], why=purpose)
+        SPECIMENS[key].pop("known_issue", None)
+    SPECIMENS["vrm_reversed"] = {
+        "path": os.path.join(FORK_DIR, "Seed-reversed.vrm"),
+        "input_format": "vrm", "n_images": 15, "n_materials": 17, "rows_estimate": 4,
+        "why": "Seed-sanと同じVRM 1.0のまま形状・スキン・骨格の正面を180度反転した対照",
+    }
+    for color in ("Blue", "Red"):
+        folder = os.path.join(FORK_DIR, "models", color)
+        SPECIMENS["fbx_" + color.lower()] = {
+            "path": os.path.join(folder, "Pilot.fbx"), "input_format": "fbx",
+            "humanoid_json": os.path.join(folder, "humanoid.json"),
+            "n_images": 4, "n_materials": 4, "rows_estimate": 2,
+            "why": "Blender生成の同名FBX。服の色とリボンの長さが異なる " + color,
+        }
+    FLIP_BASE = "fbx_blue"
+    PREFAB_SPECIMENS = {}
+    for key, project in FORK_CASES.items():
+        pair = key in ("blue", "red")
+        filename = "Pilot" if pair else project
+        PREFAB_SPECIMENS["prefab_" + key] = {
+            "path": os.path.join(FORK_DIR, "projects", project, "Assets", filename + ".prefab"),
+            "input_format": "prefab", "ma_expected": True, "scenario": key,
+            "collision_group": "Pilot" if pair else None,
+            "why": {"posed": "バインド行列の不一致", "plugin": "外部コンポーネントとNDMFの共存"}.get(
+                key, "同名の別プロジェクト " + project),
+        }
+
+
+select_suite("fork")

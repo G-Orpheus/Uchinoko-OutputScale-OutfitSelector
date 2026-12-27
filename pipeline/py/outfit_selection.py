@@ -24,17 +24,23 @@ def normalize_id(value):
     return value.strip("/")
 
 
-def catalog(manifest_path=MANIFEST):
+def catalog(manifest_path=MANIFEST, available=None):
     with open(manifest_path, encoding="utf-8") as f:
         manifest = json.load(f)
     result = []
-    for rel in list(manifest.get("vanilla", [])) + list(manifest.get("project", [])):
+    optional = [rel for rel in manifest.get("optional_outfits", [])
+                if available is None or available(rel)]
+    for rel in manifest.get("vanilla", []) + manifest.get("project", []) + optional:
         rel = rel.replace("\\", "/")
         if (rel.startswith("Player/Outfit/") and rel.endswith(".uasset")
                 and os.path.basename(rel).startswith("SK_")
                 and not vp_exclusions.is_excluded(rel)):
             result.append(normalize_id(rel))
     return sorted(set(result))
+
+
+def template_catalog(template_dir):
+    return catalog(available=lambda rel: os.path.isfile(os.path.join(template_dir, rel)))
 
 
 def selected(job, known=None, reject_empty=True):

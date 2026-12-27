@@ -196,9 +196,7 @@ UV_IN_RANGE_TOL = 1e-4
 # セル境界へ切り詰めてよい上限。実測 alicia m03(Alicia_eye)は v が
 # -0.004824 まで出ており、これは1タイル分のズレではなく単なる縁のはみ出し。
 # **本物のタイリングは必ず 1.0 以上ずれる**ので、この値との間には桁の開きがある。
-# ここを超えるはみ出しは切り詰めず、`vp_atlas_uvbake.py` の Pass 3
-# (セル包含チェック)にそのまま突き当てて**ビルドを止める**
-# ——見た目が壊れたものを黙って出さないための最後の砦であり、緩めてはならない。
+# 上限を超える境界またぎは切り詰めず、同じセル内に画像の繰り返しを焼く。
 UV_CELL_CLAMP_TOL = 0.02
 
 
@@ -280,6 +278,46 @@ def detect_tiling(u_min, u_max, v_min, v_max, extent_threshold=1.5, bound_margin
 SOLID_COLOR_PREFIX = "\x00solid_color\x00"
 
 
+# The generated layer samples one point. Its tangent cannot be inferred from
+# UV derivatives. Keep the marker on the baked copy for dump_avatar_mesh.
+SOLID_UV_MARKER = "uchinoko_solid_uv"
+
+
+def ensure_solid_uv(mesh, slot_names, slot_info, atlas_slots=None):
+    """UVのない単色メッシュだけに、セル中央を指す焼き込み前のUVを作る。
+
+    atlas_slots を渡す場合はこの後で面ごとにアトラス変換する。
+    渡さない場合はアトラス不要の単色画像への直接出力に限る。
+    """
+    if mesh.uv_layers:
+        return False
+    used = {face.material_index for face in mesh.polygons}
+    if not used:
+        raise RuntimeError(f"{mesh.name}: UVレイヤーも面もありません")
+    for index in sorted(used):
+        slot = slot_names[index] if 0 <= index < len(slot_names) else None
+        info = slot_info.get(slot, {})
+        color = info.get("base_color")
+        if info.get("texture"):
+            raise RuntimeError(
+                f"{mesh.name}: UVレイヤーが無い画像付きの材質です ({slot})。"
+                "元モデルでテクスチャ用のUVを設定してください。")
+        if not (isinstance(color, (list, tuple)) and len(color) == 4
+                and all(isinstance(c, (float, int)) and math.isfinite(c) for c in color)):
+            raise RuntimeError(
+                f"{mesh.name}: UVレイヤーが無い材質の単色を特定できません ({slot})")
+        if atlas_slots is not None and slot not in atlas_slots:
+            raise RuntimeError(f"{mesh.name}: 単色のアトラス領域がありません ({slot})")
+    if atlas_slots is None and slot_transforms(plan_avatar({"slots": slot_info})[0]):
+        raise RuntimeError(f"{mesh.name}: アトラス変換後のUVレイヤーがありません")
+
+    layer = mesh.uv_layers.new(name="Uchinoko_Solid", do_init=False)
+    for corner in layer.data:
+        corner.uv = (0.5, 0.5)
+    mesh[SOLID_UV_MARKER] = layer.name
+    return True
+
+
 def solid_color_key(rgba):
     """base_color(RGBA, 0..1 float 4要素)から、texture_orderで実PNGファイル名と
     衝突しない一意なキーを作る。同じ色は同じキーになるため、複数スロットが
@@ -344,7 +382,81 @@ def resize_nearest(rgba, new_w, new_h):
     return vp_texinject.resize_nearest(rgba, new_w, new_h)
 
 
-def build_atlas_image(images, cell_size=2048, max_canvas=4096):
+def repeat_windows(slot_transforms, slot_bounds, slot_info=None):
+    """タイル境界をまたぐ面に必要な範囲を、同じセルの全スロットで共有する。
+
+    Blender座標の (u_min, u_max, v_min, v_max)。単一アトラスでは変換が同じ
+    スロットは同じ画像を参照する。範囲内の別スロットにも同じ変換が必要。
+    透過素材のUVが端に近いときも、縮小や線形補間で隣のセルの色・
+    不透明度を拾わないように同じ画像の縁を余分に焼く。
+    """
+    slot_info = slot_info or {}
+    pad = 1.0 / 128
+    cells = {}
+    for slot, bounds in slot_bounds.items():
+        if not all(math.isfinite(value) for value in bounds):
+            raise ValueError(f"{slot}: UVに非有限値があります")
+        if detect_tiling(*bounds):
+            continue
+        cell = tuple(slot_transforms[slot])
+        cells.setdefault(cell, []).append(slot)
+
+    windows = {}
+    for slots in cells.values():
+        boxes = [slot_bounds[slot] for slot in slots]
+        near_alpha_edge = any(
+            (slot_info.get(slot, {}).get("alpha_mode") or "").upper() in ("MASK", "BLEND")
+            and min(u0, 1 - u1, v0, 1 - v1) < pad
+            for slot, (u0, u1, v0, v1) in zip(slots, boxes)
+        )
+        if not near_alpha_edge and max(map(bbox_overshoot, boxes)) <= UV_CELL_CLAMP_TOL:
+            continue
+        window = (min(0.0, min(b[0] for b in boxes)) - pad,
+                  max(1.0, max(b[1] for b in boxes)) + pad,
+                  min(0.0, min(b[2] for b in boxes)) - pad,
+                  max(1.0, max(b[3] for b in boxes)) + pad)
+        for slot in slots:
+            windows[slot] = window
+    return windows
+
+
+def window_transform(blender_transform, window):
+    """面内の補間を保ったまま、繰り返し範囲全体を1セルに写す。"""
+    u0, u1, v0, v1 = window
+    su, sv, ou, ov = blender_transform
+    su /= u1 - u0
+    sv /= v1 - v0
+    return su, sv, ou - u0 * su, ov - v0 * sv
+
+
+def cell_windows(info, reports):
+    """男女で共用する画像とUVのずれを、PNGを書き出す前に検出する。"""
+    by_texture = {}
+    for report in reports.values():
+        for slot, name in info["slot_texture"].items():
+            entry = report.get(slot)
+            if not entry or not entry.get("applied"):
+                continue
+            window = entry.get("repeat_window")
+            if by_texture.setdefault(name, window) != window:
+                raise ValueError(f"{slot}: 同じテクスチャを参照するUVの繰り返し範囲が一致しません")
+    return {index: by_texture[name] for index, name in enumerate(info["texture_order"])
+            if by_texture.get(name) is not None}
+
+
+def sample_repeat_window(rgba, size, window):
+    """セルの各画素中心で元のRGBAをWRAP参照する。中間のタイル画像は作らない。"""
+    import numpy as np
+    u0, u1, v0, v1 = window
+    height, width = rgba.shape[:2]
+    centers = (np.arange(size) + 0.5) / size
+    # PNGのVは下向き。UV頂点ごとに剰余を取ると境界をまたぐ面が反転する。
+    x = np.floor((u0 + centers * (u1 - u0)) * width).astype(np.int64) % width
+    y = np.floor((1.0 - v1 + centers * (v1 - v0)) * height).astype(np.int64) % height
+    return rgba[y[:, None], x]
+
+
+def build_atlas_image(images, cell_size=2048, max_canvas=4096, windows=None):
     """images: [(h,w,4) uint8 ndarray, ...] を順番に(index=i -> row,col=
     compute_grid経由の行優先配置)1枚のキャンバスへ敷き詰める。
 
@@ -361,12 +473,15 @@ def build_atlas_image(images, cell_size=2048, max_canvas=4096):
     canvas[:, :, 3] = 255
     for i, img in enumerate(images):
         r, c = divmod(i, cols)
-        resized = resize_nearest(img, cs, cs)
+        if windows and i in windows:
+            resized = sample_repeat_window(img, cs, windows[i])
+        else:
+            resized = resize_nearest(img, cs, cs)
         canvas[r * cs:(r + 1) * cs, c * cs:(c + 1) * cs] = resized
     return canvas, rows, cols, cs
 
 
-def build_atlas_from_paths(paths, cell_size=2048, max_canvas=4096):
+def build_atlas_from_paths(paths, cell_size=2048, max_canvas=4096, windows=None, on_decode=None):
     """PNGファイルパスのリスト(順序=グリッド配置順)からアトラスを合成する。
 
     要素が`solid_color_key()`で作った合成キー(実ファイルではない)の場合は
@@ -377,8 +492,10 @@ def build_atlas_from_paths(paths, cell_size=2048, max_canvas=4096):
             images.append(solid_color_image(parse_solid_color_key(p)))
         else:
             _, _, rgba = vp_tex.decode_png(p)
+            if on_decode is not None:
+                on_decode(p, rgba)
             images.append(rgba)
-    return build_atlas_image(images, cell_size=cell_size, max_canvas=max_canvas)
+    return build_atlas_image(images, cell_size=cell_size, max_canvas=max_canvas, windows=windows)
 
 
 # ------------------------------------------------------------ ラベル単位プラン

@@ -115,6 +115,7 @@ public static class DiveToPalworldExporter
             StripInactive(instance);                              // ② 見えない物を除去
             D2PDiagDump(instance, "04 after StripInactive");
             D2PDiagShot(instance, outDir, "04_isolated", "front", new[] { "Beret", "Ribbon", "Body" });
+            RestoreDisplacedLimbJoints(instance);
             ConvertStaticMeshesToSkinned(instance);               // ②-a 非スキンメッシュをSkinnedMeshRenderer化(以降の全工程を一様化)
             D2PDiagDump(instance, "04b after ConvertStaticMeshesToSkinned");
             D2PDiagShot(instance, outDir, "04b_isolated", "front", new[] { "Beret", "Ribbon", "Body" });
@@ -596,6 +597,54 @@ public static class DiveToPalworldExporter
         if (n > 0 || skipped > 0)
             Debug.Log("D2P: 非スキンメッシュのSkinnedMeshRenderer変換完了、" + n + "件変換、"
                        + skipped + "件スキップ(所属ボーン特定不可)");
+    }
+
+    // Only correct grossly displaced humanoid joints on the export clone.
+    // Both the stored Avatar and the mesh must agree on the joint's rest
+    // position. Keep intentional proportions, rotations and accessory bones.
+    static void RestoreDisplacedLimbJoints(GameObject root)
+    {
+        var animator = root.GetComponentInChildren<Animator>();
+        if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.avatar.isHuman)
+            return;
+        var skeleton = animator.avatar.humanDescription.skeleton;
+        if (skeleton == null || skeleton.Length == 0) return;
+        var renderers = root.GetComponentsInChildren<SkinnedMeshRenderer>(false);
+        foreach (var id in new[] {
+            HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm,
+            HumanBodyBones.LeftHand, HumanBodyBones.RightHand,
+            HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg,
+            HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot })
+        {
+            var joint = animator.GetBoneTransform(id);
+            if (!joint || !joint.parent || !joint.IsChildOf(root.transform)) continue;
+            var matches = Array.FindAll(skeleton, b => b.name == joint.name);
+            if (matches.Length != 1) continue;
+            var reference = matches[0].position;
+            var parent = joint.parent;
+            float normal = parent.TransformVector(reference).magnitude;
+            float current = parent.TransformVector(joint.localPosition).magnitude;
+            if (normal < 0.001f || Mathf.Abs(current - normal) < 0.10f
+                || (current < 2f * normal && current > 0.5f * normal)) continue;
+
+            bool confirmed = false;
+            foreach (var renderer in renderers)
+            {
+                if (!renderer.sharedMesh) continue;
+                var bones = renderer.bones;
+                int i = Array.IndexOf(bones, joint);
+                int j = Array.IndexOf(bones, parent);
+                if (i < 0 || j < 0) continue;
+                var bind = renderer.sharedMesh.bindposes;
+                if (i >= bind.Length || j >= bind.Length) continue;
+                var local = (bind[j] * bind[i].inverse).MultiplyPoint3x4(Vector3.zero);
+                confirmed = parent.TransformVector(local - reference).magnitude <= 0.001f;
+                if (!confirmed) break;
+            }
+            if (!confirmed) continue;
+            Debug.LogWarning("D2P: バインド行列が不一致。Avatarとメッシュの一致を確認して関節位置を復元: " + id);
+            joint.localPosition = reference;
+        }
     }
 
     // Unityのスキニングはノード変換を無視してバインド行列で解決するが、Blenderの

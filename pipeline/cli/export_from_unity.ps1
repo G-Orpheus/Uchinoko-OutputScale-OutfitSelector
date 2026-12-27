@@ -7,7 +7,8 @@
 param(
     [string]$Prefab = "",
     [string]$Out = "",
-    [switch]$ResolveUnityOnly
+    [switch]$ResolveUnityOnly,
+    [switch]$ResolveOutOnly
 )
 $ErrorActionPreference = "Stop"
 # 2026-07-26: 以前はこの設定が失敗しても空catchで無言で握りつぶしていた
@@ -133,8 +134,24 @@ if (-not $Prefab) {
 # "Microsoft.PowerShell.Core\FileSystem::\\server\share\..." というプロバイダ修飾形を返し、
 # 後段のJoin-Path等で壊れたパスになる(大崎商会PCでの`ReadAllBytes`失敗の実因)。
 # .ProviderPath はプロバイダ接頭辞なしの素のファイルシステムパスを返すのでこちらを使う。
-$Prefab = (Resolve-Path $Prefab).ProviderPath
+$Prefab = (Resolve-Path -LiteralPath $Prefab).ProviderPath
 if (-not $Prefab.ToLower().EndsWith(".prefab")) { Write-Error "prefabファイルを指定してください"; exit 1 }
+
+# GUIのPrefabExportFolderと同じ規則。別プロジェクトの同名モデルを分離する。
+if (-not $Out) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes($Prefab.ToUpperInvariant())
+        $id = [BitConverter]::ToString($sha.ComputeHash($bytes), 0, 8).Replace("-", "")
+        $Out = Join-Path $Root "work\Prefab_$($id)_export"
+    } finally {
+        $sha.Dispose()
+    }
+}
+if ($ResolveOutOnly) {
+    Write-Output "D2P_OUT=$Out"
+    exit 0
+}
 
 # 1) prefabパスからUnityプロジェクトルートを逆算(Assets/ の親)
 $dir = Split-Path $Prefab -Parent
@@ -251,24 +268,20 @@ $exporterCs = Join-Path $exporterDir "DiveToPalworldExporter.cs"
 try {
     New-Item -ItemType Directory -Force $exporterDir | Out-Null
     Copy-Item (Join-Path $Root "unity\DiveToPalworldExporter.cs") $exporterCs -Force
-    if (-not $Out) {
-        $name = [IO.Path]::GetFileNameWithoutExtension($Prefab)
-        $Out = Join-Path $Root "work\${name}_export"
-    }
     New-Item -ItemType Directory -Force $Out | Out-Null
     $log = Join-Path $Out "unity_export.log"
     Write-Host "Unityをヘッドレス起動中(初回はインポートで数分かかります)..."
     & $editor -batchmode -projectPath $proj -executeMethod DiveToPalworldExporter.ExportBatch `
         -vrm2palPrefab $assetRel -vrm2palOut $Out -quit -logFile $log | Out-Null
-    $done = Select-String -Path $log -Pattern "D2P_EXPORT_DONE" -Quiet
+    $done = Select-String -LiteralPath $log -Pattern "D2P_EXPORT_DONE" -Quiet
     if (-not $done) {
         Write-Error "輸出失敗 — ログ参照: $log"
-        Select-String -Path $log -Pattern "Exception|error CS" | Select-Object -First 5 | ForEach-Object Line
+        Select-String -LiteralPath $log -Pattern "Exception|error CS" | Select-Object -First 5 | ForEach-Object Line
         exit 1
     }
     Write-Host ""
     Write-Host "輸出完了: $Out"
-    Get-ChildItem $Out | Select-Object Name, Length | Format-Table -AutoSize
+    Get-ChildItem -LiteralPath $Out | Select-Object Name, Length | Format-Table -AutoSize
     Write-Host "この中のFBXをDiveToPalworldへD&Dしてください"
 }
 finally {

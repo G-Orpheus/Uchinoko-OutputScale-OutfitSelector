@@ -85,8 +85,10 @@ import vp_texinject  # noqa: E402
 import vp_core  # noqa: E402
 import live_template  # noqa: E402 (U50-fast: 影の濃さMIの生成)
 import convert_noue  # noqa: E402 (U50-fast: M_VPバリアント選択をフル変換と共有する)
+import outfit_sway
 import outfit_selection  # noqa: E402
 import avatar_assets  # noqa: E402
+import vp_sidedness  # noqa: E402
 
 # U50-fast: 影の濃さはテンプレートから切り離されたので、この2キーだけは
 # job.json が変わっていても中間成果(Blender成果/衣装SK注入/アトラス)を
@@ -286,8 +288,7 @@ def main():
         try:
             job = vp_core.load_job(job_path)
         except Exception as e:
-            print(f"[repack] job.json を vp_core.load_job() で読めなかった"
-                  f"(live_template解決不可。--job-dir相当の従来パスへ縮退): {e}")
+            raise SystemExit(f"{ERR_STALE}\njob.json を読み込めません: {e}")
 
     if job is not None:
         template = live_template.build_live_template(job)
@@ -339,10 +340,22 @@ def main():
     # 差分が SHADOW_ONLY_KEYS だけなら鮮度judgeの対象から外す。
     snap_path = os.path.join(build, "job_snapshot.json")
     job_diff_keys = None
-    if job is not None and os.path.exists(snap_path):
+    if os.path.exists(os.path.join(build, ".noue-incomplete")):
+        raise SystemExit(ERR_NO_FULL_BUILD + "\n前回のフル変換が完了していません。")
+    if not os.path.exists(snap_path):
+        raise SystemExit(ERR_STALE + "\n前回の両面表示の設定を確認できません。フル変換が必要です。")
+    with io.open(snap_path, encoding="utf-8-sig") as f:
+        snap = json.load(f)
+    if (snap.get("_repack_inputs") or {}).get("sidedness_version") != 1:
+        raise SystemExit(ERR_STALE + "\n旧版の変換結果です。両面表示を反映するためフル変換が必要です。")
+    two_sided, _ = vp_sidedness.for_atlas(atlas, snap)
+    if job is not None:
         try:
-            with io.open(snap_path, encoding="utf-8-sig") as f:
-                snap = json.load(f)
+            previous = snap.pop("_repack_inputs", None)
+            snap.pop("_built_head_sway", None)  # Derived output, not a job setting.
+            if (previous != convert_noue.repack_inputs(job, template)
+                    or outfit_sway.enabled(snap) != outfit_sway.enabled(job)):
+                raise SystemExit(ERR_STALE + "\nゲーム・骨格・両面表示の変更後はフル変換が必要です。")
             # 既にtemplate解決時にvp_core.load_job()済みのjobをそのまま使う
             # (二重ロード回避。palworld_locateのレジストリ/Steam探索を2回走らせない)
             cur = {k: v for k, v in job.items() if k != "job_dir"}
@@ -356,8 +369,7 @@ def main():
                 print(f"[repack] job.json の変更点: {job_diff_keys}  "
                       f"(控え: {_display_path(snap_path, _bases)})")
         except Exception as e:
-            job_diff_keys = None
-            print(f"[repack] job_snapshot.json と比較できなかった({e})。mtimeで判定する")
+            raise SystemExit(ERR_STALE + f"\n変換設定を確認できません。フル変換が必要です: {e}")
 
     for label, p in inputs:
         mt = os.path.getmtime(p)
@@ -370,7 +382,7 @@ def main():
             print(f"[repack] 入力     {label:16s}: 更新 {_fmt_mtime(p)}  {_path_facts(p)}"
                   f"  ← 差分は影の濃さのみ({job_diff_keys})。中間成果は有効")
             continue
-        if mt > cache_floor:
+        if mt > cache_floor or (label == "job.json" and job_diff_keys):
             stale.append(label)
             mark = "  ← ★キャッシュより新しい"
         print(f"[repack] 入力     {label:16s}: 更新 {_fmt_mtime(p)}  {_path_facts(p)}{mark}")
@@ -491,7 +503,7 @@ def main():
     for fn in sorted(os.listdir(mat_override)):
         n_mat += 1
 
-    known_outfits = outfit_selection.catalog()
+    known_outfits = outfit_selection.template_catalog(template)
     try:
         selected_outfits = outfit_selection.selected(job or {}, known_outfits)
     except ValueError as e:
@@ -513,7 +525,8 @@ def main():
     try:
         private_files, private_info = avatar_assets.build_private_assets(
             job or {}, template, selected_outfits, variant_dir,
-            tex_replace.get(TEX_SLOT_REL["body"]), mi_replace, private_root)
+            tex_replace.get(TEX_SLOT_REL["body"]), mi_replace, private_root,
+            two_sided=two_sided)
     except avatar_assets.AvatarAssetError as e:
         raise SystemExit(f"{ERR_NO_FULL_BUILD}\navatar-private asset build failed: {e}")
     print(f"[repack] avatar-private assets: namespace={private_info['namespace']} "
@@ -552,27 +565,28 @@ def main():
 
     out_pak = os.path.abspath(a.out)
     os.makedirs(os.path.dirname(out_pak) or ".", exist_ok=True)
-    info = vp_pakwrite.build_pak(final_files, out_pak)
-    print(f"[repack] pak生成: {_display_path(out_pak, _bases)} (総エントリ{info['n_entries']}件, "
-          f"差し替え{n_replaced}件, size={info['size']:,})")
+    with vp_pakwrite.pending_pak(out_pak) as pending:
+        info = outfit_sway.pack(final_files, pending, job or {}, selected_outfits, work)
+        print(f"[repack] pak生成: {_display_path(out_pak, _bases)} (総エントリ{info['n_entries']}件, "
+              f"差し替え{n_replaced}件, size={info['size']:,})")
 
-    # --- 検品(U51: エンドユーザー経路では必ず通す) ---
-    if a.preflight:
-        if not (job_path and os.path.exists(job_path)):
-            raise SystemExit("--preflight は --job(job.json)が要る")
-        preflight_py = os.path.join(REPO_DIR, "pipeline", "py", "preflight_pak.py")
-        print("[repack] === preflight_pak.py(最終チェック / 約17秒) ===")
-        r = subprocess.run([sys.executable, preflight_py, job_path, out_pak,
-                            template, live_template.COOK_LOG])
-        if r.returncode != 0:
-            raise SystemExit(
-                f"{ERR_PREFLIGHT}\n"
-                f"最終チェックに失敗しました(preflight_pak.py exit={r.returncode})。"
-                "このMODは使用しないでください。")
-        print("[repack] preflight PASS")
-    else:
-        print("[repack] ※ preflight は実行していない。責任者へ見せる前・記録前には "
-              "フル変換 + pipeline\\py\\preflight_pak.py を必ず通すこと。")
+        # --- 検品(U51: エンドユーザー経路では必ず通す) ---
+        if a.preflight:
+            if not (job_path and os.path.exists(job_path)):
+                raise SystemExit("--preflight は --job(job.json)が要る")
+            preflight_py = os.path.join(REPO_DIR, "pipeline", "py", "preflight_pak.py")
+            print("[repack] === preflight_pak.py(最終チェック / 約17秒) ===")
+            r = subprocess.run([sys.executable, preflight_py, job_path, pending,
+                                template, live_template.COOK_LOG])
+            if r.returncode != 0:
+                raise SystemExit(
+                    f"{ERR_PREFLIGHT}\n"
+                    f"最終チェックに失敗しました(preflight_pak.py exit={r.returncode})。"
+                    "このMODは使用しないでください。")
+            print("[repack] preflight PASS")
+        else:
+            print("[repack] ※ preflight は実行していない。責任者へ見せる前・記録前には "
+                  "フル変換 + pipeline\\py\\preflight_pak.py を必ず通すこと。")
     return 0
 
 

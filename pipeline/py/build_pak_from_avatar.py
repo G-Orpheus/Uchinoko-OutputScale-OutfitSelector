@@ -41,11 +41,14 @@ PIPELINE_DIR = os.path.dirname(HERE)                     # pipeline\
 REPO_DIR = os.path.dirname(PIPELINE_DIR)                 # リポジトリルート
 
 sys.path.insert(0, HERE)
+import vp_core  # noqa: E402
 import vp_exclusions  # noqa: E402
+import outfit_sway
 import outfit_selection  # noqa: E402
 import vp_pakwrite  # noqa: E402
 import vp_texinject  # noqa: E402
 import avatar_assets  # noqa: E402
+import vp_sidedness  # noqa: E402
 # U51(research\ue_exit→pipeline\py移設): build_avatar_variant*.py/dump_avatar_mesh.py
 # は元research\ue_exit\から無改変のままpipeline\py\へコピーされ、以降はHEREから
 # 直接import/参照する(research\ue_exit\側は開発参照用に残置、実行時には見ない)
@@ -162,9 +165,8 @@ def main():
     output_scale = 1.0
     job_cfg = {}
     if args.job_json and os.path.exists(args.job_json):
-        with open(args.job_json, encoding="utf-8") as f:
-            job_cfg = json.load(f)
-            output_scale = float(job_cfg.get("output_scale", 1.0))
+        job_cfg = vp_core.load_job(args.job_json)
+        output_scale = float(job_cfg.get("output_scale", 1.0))
     if not (0.01 <= output_scale <= 100.0):
         die(f"output_scaleは0.01〜100.0で指定してください: {output_scale}")
     print(f"[{TAG}] 出力倍率: {output_scale}")
@@ -200,6 +202,10 @@ def main():
     # 1箇所だけ(pipeline全体をgrep済み、他のBlender工程は呼んでいない)
     # なので、ここにだけ限定して付与する(全Blender工程に付けると遅くなる)。
     dump_blender_args = ["-t", "1"]
+    two_sided, back_slots = vp_sidedness.for_atlas(os.path.dirname(step02_female), job_cfg)
+    if vp_sidedness.for_atlas(os.path.dirname(step02_male), job_cfg) != (two_sided, back_slots):
+        die("男女の材質スロットで両面表示の設定が異なります")
+    print(f"[{TAG}] 両面表示: MI={two_sided}, 個別に裏面を追加={sorted(back_slots)}")
     dumps = {}
     for gender, blend in (("Female", step02_female), ("Male", step02_male)):
         out_json = os.path.join(dump_dir, f"avatar_{gender.lower()}.json")
@@ -207,7 +213,8 @@ def main():
         run([blender_exe, "--background", "--factory-startup", *dump_blender_args,
              "--python-exit-code", "1", "--python",
              DEFAULT_DUMP_SCRIPT, "--", blend, gender, out_json, str(args.max_influences),
-             os.path.join(os.path.dirname(blend), "avatar_meta.json"), str(output_scale)],
+             os.path.join(os.path.dirname(blend), "avatar_meta.json"), str(output_scale),
+             json.dumps(sorted(back_slots))],
             os.path.join(log_dir, f"dump_{gender}.log"))
         if not os.path.exists(out_json):
             die(f"{gender}ダンプの出力が無い: {out_json}")
@@ -257,7 +264,7 @@ def main():
         else:
             kept.append((u, a))
     pairs = kept
-    known_outfits = outfit_selection.catalog()
+    known_outfits = outfit_selection.template_catalog(template)
     try:
         selected_outfits = outfit_selection.selected(job_cfg, known_outfits)
     except ValueError as e:
@@ -272,6 +279,9 @@ def main():
             print(f"[{TAG}]   - {os.path.basename(u)} "
                   f"({vp_exclusions.excluded_reason(u)})")
     print(f"[{TAG}] 対象SK: {len(pairs)}件")
+    active = outfit_sway.plans(job_cfg, selected_outfits)
+    donors = outfit_sway.read_donors(job_cfg["paths"]["palworld_pak"]) if active else {}
+    rigid = {}
     targets_rel = []
     n_fail = 0
     gender_counts = {"Male": 0, "Female": 0}
@@ -284,6 +294,15 @@ def main():
         out_uexp = os.path.join(variant_dir, rel_uexp)
         out_uasset = out_uexp[:-5] + ".uasset"
         try:
+            if outfit_sway.enabled(job_cfg):
+                chain = active.get(outfit_sway.family(fn))
+                if chain:
+                    uasset_path, uexp_path = outfit_sway.extend(
+                        uasset_path, uexp_path, os.path.join(work, "sway_src"), chain, donors)
+                else:
+                    if gender not in rigid:
+                        rigid[gender] = outfit_sway.rigid_dump(dump)
+                    dump = rigid[gender]
             ok, errs, info = build_and_validate(uexp_path, uasset_path, dump, out_uexp, out_uasset)
         except Exception as e:
             ok, errs, info = False, [str(e)], {}
@@ -356,12 +375,13 @@ def main():
         print(f"[{TAG}] 影の濃さMI差し替え: {len(mi_override)}件 ({mi_dir})")
 
     # === Phase 3: pak化(残り375件はテンプレートのまま、vp_pakwriteでpak化) ===
-    print(f"[{TAG}] === Phase 3: pak化(mount={vp_pakwrite.DEFAULT_MOUNT}) ===")
+    print(f"[{TAG}] === Phase 3: pak化 ===")
     private_root = os.path.join(work, "avatar_assets")
     try:
         private_files, private_info = avatar_assets.build_private_assets(
             job_cfg, template, selected_outfits, variant_dir,
-            tex_replace.get(TEX_SLOT_REL["body"]), mi_override, private_root)
+            tex_replace.get(TEX_SLOT_REL["body"]), mi_override, private_root,
+            two_sided=two_sided)
     except avatar_assets.AvatarAssetError as e:
         die(f"avatar-private Material/Texture build failed: {e}")
     print(f"[{TAG}] avatar-private assets: namespace={private_info['namespace']} "
@@ -404,26 +424,27 @@ def main():
         die(f"差し替え対象{len(replace_map)}件のうち{n_replaced}件しか一致しなかった")
 
     os.makedirs(os.path.dirname(out_pak) or ".", exist_ok=True)
-    info = vp_pakwrite.build_pak(final_files, out_pak)
-    print(f"[{TAG}] pak生成: {out_pak} "
-          f"(総エントリ{info['n_entries']}件, 差し替え{n_replaced}件, size={info['size']})")
+    with vp_pakwrite.pending_pak(out_pak) as pending:
+        info = outfit_sway.pack(final_files, pending, job_cfg, selected_outfits, work)
+        print(f"[{TAG}] pak生成: {out_pak} "
+              f"(総エントリ{info['n_entries']}件, 差し替え{n_replaced}件, size={info['size']})")
 
-    # === Phase 4: preflight_pak.py 自動実行 ===
-    if args.skip_preflight:
-        print(f"[{TAG}] --skip-preflight指定のためpreflightをスキップ")
-    else:
-        job_json = os.path.abspath(args.job_json)
-        cook_log = os.path.abspath(args.cook_log)
-        if not (os.path.exists(job_json) and os.path.exists(cook_log)):
-            print(f"[{TAG}] job.json/cook.logが見つからないためpreflightをスキップ"
-                  f"(job_json={job_json} cook_log={cook_log}。"
-                  "--job-json/--cook-logで明示指定してください)")
+        # === Phase 4: preflight_pak.py 自動実行 ===
+        if args.skip_preflight:
+            print(f"[{TAG}] --skip-preflight指定のためpreflightをスキップ")
         else:
-            print(f"[{TAG}] === Phase 4: preflight_pak.py ===")
-            r = subprocess.run([sys.executable, DEFAULT_PREFLIGHT, job_json,
-                                out_pak, template, cook_log])
-            if r.returncode != 0:
-                die(f"preflight_pak.pyが{r.returncode}で終了(上の出力参照)")
+            job_json = os.path.abspath(args.job_json)
+            cook_log = os.path.abspath(args.cook_log)
+            if not (os.path.exists(job_json) and os.path.exists(cook_log)):
+                print(f"[{TAG}] job.json/cook.logが見つからないためpreflightをスキップ"
+                      f"(job_json={job_json} cook_log={cook_log}。"
+                      "--job-json/--cook-logで明示指定してください)")
+            else:
+                print(f"[{TAG}] === Phase 4: preflight_pak.py ===")
+                r = subprocess.run([sys.executable, DEFAULT_PREFLIGHT, job_json,
+                                    pending, template, cook_log])
+                if r.returncode != 0:
+                    die(f"preflight_pak.pyが{r.returncode}で終了(上の出力参照)")
 
     print(f"[{TAG}] done: {out_pak}")
     print(f"[{TAG}] 作業ディレクトリ(ダンプ/中間生成物/ログ): {work}")

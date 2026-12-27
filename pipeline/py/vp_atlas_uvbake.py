@@ -18,11 +18,9 @@ Blender側マテリアル名は"m00","m01",...のスロットIDそのもの)ご�
 (2026-07-23深夜ぱん裁定: タイリング検出のみ行い、修復(焼き込み)は
 しない。検出したスロットはアトラス化対象から外し、見た目崩れを許容する)。
 
-2026-07-26追加: 整数シフトを掛けてもなお `vp_atlas.UV_CELL_CLAMP_TOL` を超えて
-[0,1]をはみ出すスロット(=1個の面がタイル境界をまたいでいて、面単位の整数
-シフトでは原理的に解消できないケース。diag_E_uv.md実測)も、同じ思想で
-アトラス対象から除外する(閾値は変更しない。ビルドは止めずに見た目崩れを
-許容し、呼び出し元がユーザー向け警告を出す)。
+面がタイル境界をまたぎ、整数シフト後もUV_CELL_CLAMP_TOLを超える場合は、
+その画像を使う全スロットに共通の繰り返し範囲を割り当てる。呼び出し側が
+同じ範囲のテクスチャをセル内に合成する。頂点・ウェイトは変更しない。
 
 元のblend(呼び出し元の step02_female.blend / step02_male.blend)は
 一切変更しない(=新しいファイルパスへ`bpy.ops.wm.save_as_mainfile`で
@@ -39,6 +37,7 @@ transform.json (入力): {"m00": [su,sv,ou,ov], ...} (アトラス対象スロ�
 report.json (出力): {"m00": {"bbox":[umin,umax,vmin,vmax]|null,
   "bbox_normalized":[...], "wrap_shifted_faces":int,
   "overshoot_after_shift":float, "cell_clamped":bool,
+  "repeat_window":[umin,umax,vmin,vmax](繰り返し時のみ、Blender座標),
   "tiling":bool, "applied":bool, "note":str(省略可)}, ...}
 """
 import json
@@ -78,16 +77,27 @@ slot_faces = {}   # slot_name -> [(obj_name, [loop_index, ...]), ...]
 slot_loops = {}   # slot_name -> [(obj_name, loop_index), ...] (Pass 3 用)
 slot_bbox = {}     # slot_name -> [umin,umax,vmin,vmax] (シフト前)
 uv_by_obj = {}      # obj_name -> uv_layers[0].data (書き戻し用)
+# Use the same slot metadata as the image builder. Older standalone inputs
+# without metadata retain the original geometric wrapping policy.
+slot_info = {}
+meta_path = os.path.join(os.path.dirname(blend_in), "avatar_meta.json")
+if os.path.isfile(meta_path):
+    with open(meta_path, encoding="utf-8-sig") as source:
+        slot_info = json.load(source).get("slots", {})
 n_no_uv = 0
 
 for obj in mesh_objs:
+    obj_slot_names = [ms.material.name if ms.material else None
+                      for ms in obj.material_slots]
     if not obj.data.uv_layers:
+        # 同じメッシュを異なる材質で使う場合も、各面を一度だけ変換する。
+        if obj.data.users > 1:
+            obj.data = obj.data.copy()
+        vp_atlas.ensure_solid_uv(obj.data, obj_slot_names, slot_info, transform_map)
         n_no_uv += 1
-        continue
+        print(f"[{TAG}] {obj.name}: 単色の面にセル中央のUVを補完")
     uv_data = obj.data.uv_layers[0].data
     uv_by_obj[obj.name] = uv_data
-    obj_slot_names = [ms.material.name if ms.material else None
-                       for ms in obj.material_slots]
     for poly in obj.data.polygons:
         idx = poly.material_index
         slot_name = obj_slot_names[idx] if idx < len(obj_slot_names) else None
@@ -174,7 +184,7 @@ n_applied = 0
 n_tiling = 0
 n_wrap_normalized = 0
 n_clamped = 0
-n_overshoot_excluded = 0
+windows = vp_atlas.repeat_windows(transform_map, slot_norm_bbox, slot_info)
 for slot_name, xf in transform_map.items():
     bbox = slot_bbox.get(slot_name)
     if bbox is None:
@@ -190,43 +200,17 @@ for slot_name, xf in transform_map.items():
                               "wrap_shifted_faces": n_shifted,
                               "tiling": True, "applied": False}
         continue
-    # 整数シフトで吸収しきれなかったごく僅かなはみ出し(パディング・座標精度
-    # 由来。実測 alicia m03=Alicia_eye が -0.004824)は、セル境界へ切り詰める。
-    # 上限は vp_atlas.UV_CELL_CLAMP_TOL。
-    #
-    # 2026-07-26追加(diag_E_uv.md/オーナー裁定): それを超えるはみ出しは
-    # **UV_CELL_CLAMP_TOL を緩めて通す(切り詰める)のではなく**、上のタイリング
-    # 除外と同じ思想でこのスロットを丸ごとアトラス対象から外す(=元のUVのまま
-    # 触らず、applied=False にする)。原因は1個の面がタイル境界をまたいでいて
-    # 面単位の整数シフトでは原理的に[0,1]へ収まらないケース(境界またぎ面。
-    # diag_E_uv.md実測: vrm_sample_b m13/m14/m17)。ビルドは止めず、見た目崩れを
-    # 許容した上で警告する(呼び出し元 convert_noue.apply_atlas_uv_bake が
-    # ユーザー向け警告を出す)。閾値そのものは一切変更していない。
     overshoot = vp_atlas.bbox_overshoot(nbox)
-    if overshoot > vp_atlas.UV_CELL_CLAMP_TOL:
-        n_overshoot_excluded += 1
-        report[slot_name] = {"bbox": bbox, "bbox_normalized": nbox,
-                              "wrap_shifted_faces": n_shifted,
-                              "overshoot_after_shift": overshoot,
-                              "tiling": False, "applied": False,
-                              "excluded_reason": "overshoot",
-                              "note": (
-                                  f"面がUVタイル境界をまたぐため整数シフトでは"
-                                  f"[0,1]に収めきれなかった(overshoot={overshoot:.6f}"
-                                  f" > 上限{vp_atlas.UV_CELL_CLAMP_TOL})。アトラス"
-                                  "対象から除外し元のUVのまま残した"
-                                  "(見た目崩れの可能性あり)")}
-        print(f"[{TAG}][WARN] {slot_name}: overshoot={overshoot:.6f} が上限"
-              f"{vp_atlas.UV_CELL_CLAMP_TOL}を超えるためアトラス対象から除外"
-              "(面がタイル境界をまたぐUV。見た目崩れを許容) "
-              f"bbox_normalized={[round(x, 6) for x in nbox]}")
-        continue
-    do_clamp = vp_atlas.UV_IN_RANGE_TOL < overshoot <= vp_atlas.UV_CELL_CLAMP_TOL
+    window = windows.get(slot_name)
+    do_clamp = (window is None and
+                vp_atlas.UV_IN_RANGE_TOL < overshoot <= vp_atlas.UV_CELL_CLAMP_TOL)
     # U50-single修正(2026-07-25): xf は「アトラス画像の座標系(v下向き=UEのUV)」
     # で作られている。BlenderのUVは v上向きなので、そのまま適用すると行(v)方向
     # だけ上下逆のセルを指す(rows=1のときだけ恒等写像になるため今まで露見
     # しなかった)。詳細は vp_atlas.to_blender_transform() のdocstring。
     bxf = vp_atlas.to_blender_transform(xf)
+    if window is not None:
+        bxf = vp_atlas.window_transform(bxf, window)
     for obj_name, lis, ku, kv in slot_shift[slot_name]:
         uv_data = uv_by_obj[obj_name]
         for li in lis:
@@ -254,6 +238,8 @@ for slot_name, xf in transform_map.items():
                           "cell_clamped": do_clamp,
                           "tiling": False, "applied": True,
                           "blender_transform": list(bxf)}
+    if window is not None:
+        report[slot_name]["repeat_window"] = list(window)
 
 # --- Pass 3(U50-single、受入ゲート): 焼き込み後のUVが「意図したセルの中」に
 # 収まっているかを**UE座標系(v下向き)に直して**機械確認する。
@@ -291,7 +277,7 @@ with open(report_json, "w", encoding="utf-8") as f:
     json.dump(report, f, ensure_ascii=False, indent=1)
 
 print(f"[{TAG}] applied={n_applied} tiling_excluded={n_tiling} "
-      f"overshoot_excluded={n_overshoot_excluded} "
+      f"repeat_baked={len(windows)} "
       f"wrap_normalized={n_wrap_normalized} cell_clamped={n_clamped} "
-      f"total_transform_slots={len(transform_map)} objects_without_uv={n_no_uv} "
+      f"total_transform_slots={len(transform_map)} solid_uv_objects={n_no_uv} "
       f"-> {blend_out}")

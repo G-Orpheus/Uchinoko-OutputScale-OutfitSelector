@@ -168,6 +168,23 @@ def test_exclusions_pass_when_untouched():
     assert r.status == "PASS", r.detail
 
 
+@pytest.mark.parametrize("side", ["base", "flip", "clean", "empty", "unknown"])
+def test_excluded_source_slots_check_both_paks(monkeypatch, side):
+    body = "Player/Outfit/Cloth/SK_Player_Male_Outfit_Cloth001.uasset"
+    hidden = "Player/Outfit/Protected/MI_Extra"
+    table = {"base": [body], "flip": [body]}
+    if side == "base":
+        table["base"].append(hidden + ".uasset")
+    if side == "flip":
+        table["flip"].append("Model/Character/" + hidden.upper() + ".uexp")
+    monkeypatch.setattr(probes, "pak_entry_hashes", table.__getitem__)
+    path = "/Other/MI_Test" if side == "unknown" else "/Game/Pal/Model/Character/" + hidden
+    result = probes._check_omitted_materials(
+        "omitted", ["SK_Test"], set() if side == "empty" else {path},
+        {"normal": "base", "shadow": "flip"})
+    assert result.status == ("PASS" if side == "clean" else "FAIL")
+
+
 def test_exclusions_fail_when_collab_mi_modified():
     """負の対照: コラボ除外SK固有の MI が動いたら FAIL(除外が効いていない)。"""
     r = probes.gate_exclusions_untouched("t", "BASE", "FLIP",
@@ -251,19 +268,14 @@ def test_preflight_gate_passes_on_real_healthy_log():
     assert r.detail["n_pass"] == 12
 
 
-def test_shipcheck_gate_c_is_stale():
-    """**旧ゲートが健全なビルドを FAIL にする**ことの実証(退行の記録)。
-
-    `tests\\shipcheck\\gates.py::gate_c_preflight_from_log` は
-    `ok = total == 9` と件数を固定している。preflight に G10/G11 が
-    足された(2026-07-25, 7ac3d7b)ので、この条件はもう成立しない。
-    """
-    import gates as shipcheck_gates
-    old = shipcheck_gates.gate_c_preflight_from_log(REAL_PREFLIGHT_LOG)
-    assert old.status == "FAIL", (
-        "旧ゲートが通るようになった。preflight のゲート数が9件へ戻ったなら"
-        "この記録は不要になる: {}".format(old.detail))
-    assert old.detail["total"] == 12
+def test_shipcheck_gate_c_accepts_added_checks_but_not_missing_or_warned_ones():
+    import gates
+    extended = REAL_PREFLIGHT_LOG + "\n[PASS] G11 private\n[PASS] G12 material\n[PASS] G13 alpha"
+    result = gates.gate_c_preflight_from_log(extended)
+    assert result.status == "PASS" and result.detail["total"] == 15
+    assert gates.gate_c_preflight_from_log(extended.replace("[PASS] G8", "[PASS] G5b")).status == "FAIL"
+    assert gates.gate_c_preflight_from_log(extended.replace("[PASS] G13", "[WARN] G13")).status == "FAIL"
+    assert gates.gate_c_preflight_from_log("[WARN] G5b").status == "FAIL"
 
 
 @pytest.mark.parametrize("broken,why", [
@@ -347,6 +359,8 @@ def test_game_path_to_pak_rels():
     assert got == ["Player/Outfit/SK_A/v01/MI_A_M01.uasset",
                    "Player/Outfit/SK_A/v01/MI_A_M01.uexp"]
     assert probes.game_path_to_pak_rels("/Game/SomethingElse/X") == []
+    assert probes.game_path_to_pak_rels("/Game/Pal/Model/Character/Uchinoko/a/Materials/MI_Body") == [
+        "Uchinoko/a/Materials/MI_Body.uasset", "Uchinoko/a/Materials/MI_Body.uexp"]
 
 
 def test_pick_drop_bone_candidate():
@@ -385,8 +399,8 @@ def test_real_pak_live_reference_extraction():
 
     合格条件:
       * 生きた MI エントリが1件以上ある
-      * `ModelMaterials/MainShader/M_VP_*` が **dead 側に分類される**
-        (= 旧 shipcheck の期待パスが死んでいたことの実データによる裏付け)
+      * 専用MIを使うPAKでは、専用MIのバイナリペアが参照され旧M_VPは非収録
+      * 旧PAKでは、M_VP_* が参照されていない資産に分類される
     """
     pak = _any_existing_pak()
     if not pak:
@@ -395,14 +409,21 @@ def test_real_pak_live_reference_extraction():
     assert live["material_entries"], live
     assert live["mesh_entries"], live
     mvp = {e for e in live["dead_entries"] if "/M_VP_" in e}
-    assert mvp, ("M_VP_* が dead に分類されていない。"
-                 "参照解決が想定と違う可能性がある: {}".format(
-                     sorted(live["dead_entries"])[:10]))
+    entries = probes.pak_entries(pak)
+    private = {e for e in entries if e.endswith(("/Materials/MI_Body.uasset", "/Materials/MI_Body.uexp"))
+               and "Uchinoko/" in e}
+    if private:
+        assert len(private) == 2 and live["material_entries"] == private
+        assert not any("/M_VP_" in e for e in entries)
+    else:
+        assert mvp, ("M_VP_* が dead に分類されていない。"
+                     "参照解決が想定と違う可能性がある: {}".format(
+                         sorted(live["dead_entries"])[:10]))
     # 生きた MI は M_VP_* ではない(=旧期待パスとは別物)
     assert not any("/M_VP_" in e for e in live["material_entries"])
 
 
-def test_real_pak_old_expectation_would_have_passed_on_dead_path():
+def test_real_pak_old_expectation_would_have_passed_on_dead_path(tmp_path):
     r"""実データで、**旧方式なら通ってしまう**ことを示す。
 
     旧 `gate_h1_wiring` は「差分パスに `ModelMaterials/MainShader/` が
@@ -412,30 +433,38 @@ def test_real_pak_old_expectation_would_have_passed_on_dead_path():
     pak = _any_existing_pak()
     if not pak:
         pytest.skip("既存の pak が無い")
+    import outfit_sway
+    import vp_core
+    import vp_pakwrite
+
+    # 現行のPAKはM_VPを収録しない。実際の衣装SKと参照MIをそのまま使い、
+    # 未参照のM_VPだけが違う検査専用のPAKを一時フォルダに2つ作る。
+    mount, entries = vp_core.read_pak_entries(pak)
+    prefix = outfit_sway.BODY if mount == outfit_sway.COMMON else ""
     live = probes.live_reference_sets(pak)
-    dead_mvp = sorted(e for e in live["dead_entries"] if "/M_VP_" in e)
-    assert dead_mvp
+    outfit = next(e for e in sorted(live["mesh_entries"])
+                  if "/Outfit/" in e and e.endswith(".uasset"))
+    keep = {outfit, os.path.splitext(outfit)[0] + ".uexp"} | live["material_entries"]
+    files = []
+    with open(pak, "rb") as source:
+        for index, rel in enumerate(sorted(keep)):
+            data = tmp_path / str(index)
+            data.write_bytes(probes._read_entry_bytes(source, entries[rel]))
+            files.append((str(data), rel))
 
-    # 旧方式の判定を再現
-    old_categories = ["ModelMaterials/MainShader/"]
-    assert any(cat in p for p in dead_mvp for cat in old_categories), \
-        "旧期待カテゴリが M_VP_* に一致しない(前提が変わった)"
+    dead_mvp = {prefix + rel for rel in DEAD}
+    base, flip = str(tmp_path / "base.pak"), str(tmp_path / "flip.pak")
+    for path, value in [(base, b"A"), (flip, b"B")]:
+        decoy = tmp_path / "decoy"
+        decoy.write_bytes(value)
+        vp_pakwrite.build_pak(files + [(str(decoy), e) for e in dead_mvp], path, mount)
 
-    # 新方式は同じ差分を FAIL にする
-    def _live(_p):
-        return live
-
-    def _h(name, use_cache=True):
-        base = {e: "a" for e in
-                live["material_entries"] | live["mesh_entries"] | live["dead_entries"]}
-        if name == "BASE":
-            return base
-        flip = dict(base)
-        for e in dead_mvp:
-            flip[e] = "b"
-        return flip
-
-    r = probes.gate_live_diff("t", "BASE", "FLIP", kind="material",
-                              hasher=_h, live_fn=_live)
+    observed = probes.live_reference_sets(base)
+    assert observed["material_entries"] and observed["material_entries"] <= live["material_entries"]
+    assert dead_mvp <= observed["dead_entries"]
+    before, after = probes.pak_entry_hashes(base), probes.pak_entry_hashes(flip)
+    changed = {e for e in before if before[e] != after[e]}
+    assert changed == dead_mvp and any("ModelMaterials/MainShader/" in e for e in changed)
+    r = probes.gate_live_diff("t", base, flip, kind="material")
     assert r.status == "FAIL", r.detail
     assert r.detail["dead_only"] is True

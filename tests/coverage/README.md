@@ -1,5 +1,9 @@
 # tests\coverage — カバレッジ検査スイート(U53)
 
+標準の `fork` は公開VRM 7体、向きを反転したVRM 1体、同名のFBX 2体、Unity用の4プロジェクトを使います。最初に [検体の準備](SPECIMENS.md) と [テスト用Pythonの準備](../../BUILD.md#配布前の確認) を確認してください。
+
+検体不足は通常 `SKIP`、`--require-specimens` 指定時は失敗です。`--specimen-set original` のときだけ元の開発環境の検体を対象にします。ゲーム操作用の補助スクリプトは未同梱です。
+
 **「アバターを11体並べる」のは1つの軸を11回なぞっているだけ**という指摘を受けて、
 **入力形式 × 機能 × 人間の操作**の格子へ組み直した pytest スイート。
 
@@ -42,11 +46,11 @@ Get-Content -Wait work\u53_cov\reports\<timestamp>\progress.log
 # 負の対照(モック自己検証)だけ。実変換も実機接触もしない。数十秒
 pwsh -NoProfile -File tests\coverage\run_overnight.ps1 -SelfTestOnly
 
-# 配線確認だけ(検体2体)
+# 実変換の入力形式を2件に絞る。静的検査には全検体を用意する
 pwsh -NoProfile -File tests\coverage\run_overnight.ps1 -Specimens fast
 
-# 実機ゲートまで回す(Palworld を起動してよいときだけ)
-pwsh -NoProfile -File tests\coverage\run_overnight.ps1 -Machine
+# Unity の実検査も含める。ライセンスが必要
+pwsh -NoProfile -File tests\coverage\run_overnight.ps1 -Unity
 ```
 
 素の pytest で叩く場合(既定は**何も起こさない**):
@@ -55,7 +59,7 @@ pwsh -NoProfile -File tests\coverage\run_overnight.ps1 -Machine
 python -m pytest tests\coverage                      # 静的検査だけ。変換も実機も無し
 python -m pytest tests\coverage --allow-convert      # 実変換あり
 python -m pytest tests\coverage --allow-convert --allow-unity   # prefab 4体も通す
-python -m pytest tests\coverage -m machine --allow-machine --allow-convert
+python -m pytest tests\coverage --specimen-set original --require-specimens
 ```
 
 ---
@@ -66,30 +70,21 @@ python -m pytest tests\coverage -m machine --allow-machine --allow-convert
 |---|---|---|
 | `--allow-convert` | OFF | 指定しない限り `convert.ps1` を一切呼ばない(該当ケースは SKIP) |
 | `--allow-machine` | OFF | 指定しない限り Palworld に触らない |
-| `--allow-unity` | OFF | 指定しない限り Unity をヘッドレス起動しない。**他人の Unity プロジェクトへ書き込みが起きる**ため(下記) |
-| `pytest.ini` の `-m "not machine"` | 常時 | 実機ゲートは**マーカーの時点で収集されない**(二重の弁) |
+| `--allow-unity` | OFF | 指定しない限り Unity をヘッドレス起動しない。`fork` は専用の作業コピーを使用 |
+| `tests/conftest.py` | 既定 | 実機検査は `--allow-machine` がないと SKIP になります。 |
 
 ### `--allow-unity` を付ける前に
 
-`.prefab` 検体は `C:\UnityP\` にある**ぱんの作業中プロジェクト**を参照する。
-輸出のたびに `pipeline\cli\export_from_unity.ps1` が次を行う:
+`fork` は認証済みの Unity 2022.3 を使い、毎回 `work\u53_cov\unity-*\` にプロジェクトを生成します。書き出し先にも `-Out` でケースごとに新しいフォルダを指定します。古い書き出し結果は流用しません。`coverage.md` で合成確認数を確認してください。
 
-* `<project>\Assets\Editor\DiveToPalworldExporter.cs` を複製(冪等)
-* FBX Exporter 未導入なら `<project>\Packages\manifest.json` へ `com.unity.formats.fbx` を追記
-  (実測: 4体とも未導入 → **初回は4プロジェクトすべての manifest が書き換わる**)
-
-さらに **Unity でそのプロジェクトを開いていると起動できない**(Unity の二重起動禁止)。
-開いていた場合は `gate_unity_export` が FAIL ではなく **SKIP**(環境都合)として切り分ける。
-
-出力先は必ず `-Out` を明示して `work\u53_cov\exports\<case>\` へ出す。
-既定(`work\<prefab名>_export`)に任せてはならない — 下の「同名衝突」を参照。
+`original` は指定した外部プロジェクトへ書き込みます。専用のコピーを用意し、エディターを閉じてから実行してください。書き出しスクリプトが `Assets\Editor\` へエクスポーターを複製し、必要に応じて `Packages\manifest.json` に FBX Exporter を追加します。
 
 `Global\DiveToPalworld_pipeline` mutex は待たずに即エラーで返るので、
 `probes.run_convert` が **90秒間隔で最大40回(≒1時間)リトライ**する。
 1本の変換は **60分でタイムアウト**する(必ず朝までに終わる)。
 
-作業域は `work\u53_cov\` 配下だけ(`devtools\new_experiment.ps1 -Name u53_cov` で作成)。
-ケースごとに `work\u53_cov\cases\<case>\` を分けるので、既存の `work\` は一切触らない。
+検体の生成先は `work\fork-qa\`、変換作業と結果の保存先は `work\u53_cov\` です。
+変換ケースごとに `cases\<case>\` を分けて保存します。
 
 ---
 
@@ -99,27 +94,27 @@ python -m pytest tests\coverage -m machine --allow-machine --allow-convert
 
 | 軸 | カバー | どこで | 備考 |
 |---|---|---|---|
-| **入力形式: VRM** | ✔ | `test_inputs.py::test_input_format` | VRM 0.x 6体 + VRM 1.0 1体 |
-| **入力形式: FBX + humanoid.json** | ✔ | 同上 | **flatVer2 の1体だけ**(手元にある唯一の FBX) |
-| **入力形式: prefab** | ✔ `--allow-unity` 時 | `test_prefab.py` | **検体4体**(2026-07-26 責任者提供、`C:\UnityP\` 配下)。静的検査(実在・Unity プロジェクトの解決・NDMF 導入・配線・同名衝突)は常時。端から端まで(Unity 輸出→変換→pak)は `--allow-unity` 時のみ |
+| **入力形式: VRM** | ✔ | `test_inputs.py::test_input_format` | VRM 0.x、1.0、逆向きの対照、想定した理由で止まる異常入力 |
+| **入力形式: FBX + humanoid.json** | ✔ | `test_inputs.py` | 同名の青と赤のモデルの中身を照合。ベーステクスチャの使い回しも確認 |
+| **入力形式: prefab** | △ 実行は任意 | `test_prefab.py` | 4件の素材、スクリプト、パッケージを照合。`--allow-unity --allow-convert` で全身Prefab生成からPAKまで検査 |
 | **MA(Modular Avatar)対応** | ✔ `--allow-unity` 時 | `test_prefab.py::test_prefab_end_to_end` | ベイクが**実際に走ったこと**を `unity_export.log` の `D2P: NDMFベイク完了` で判定する。`BakeNdmf` は NDMF が無いと**例外を投げず素通りする**ので、成果物の存在では証拠にならない(DEV_NOTES(29)§4 の構図) |
-| **入力形式: prefab(同名衝突)** | ✔ | `test_prefab.py::test_prefab_name_collision` | Agyo / Jinbe の `flatVer2.prefab`(1.5MB と 190KB の別物)。**既定の出力先は prefab のファイル名だけで決まる**ので衝突する。詳細は下記 |
+| **入力形式: prefab(同名衝突)** | ✔ | `test_prefab.py::test_prefab_name_collision` | Blue と Red の `Pilot.prefab`。既定の出力先が衝突するため別のフォルダへ書き出す |
 | **UE非依存** | ✔ | `test_ue_independence.py` | ①UE 指紋ファイルが無い(gate D)②ログに UnrealPak/UnrealEditor-Cmd/RunUAT/BuildCookRun が1回も出ない ③**`paths.ue_root`/`ue_project` を丸ごと落とした job.json** でも変換が成立する |
 | **影の調整: 値が出力に届く** | ✔ | `test_settings.py::test_setting_flip` | `shadow_lift` 0→0.7 / 0→1.0 / `unlit` |
 | **影の調整: 影のみ更新経路** | ✔ | `test_materials_only_equivalence` | `convert.ps1 -MaterialsOnly`(= `fast_repack.py`)の出力が**フル変換と同一の MI バイト**になること + preflight |
 | **削除ボーン** | ✔ | `test_setting_flip[drop_bones_one]` | 旧 shipcheck に検査ケースが無かった。ボーン名は baseline の `avatar_meta.json` から自動選定 |
-| **テクスチャ枚数(アトラス行数)** | ✔ | `test_input_format` + `test_atlas_rows_coverage` | rows=1/2/3/4/6 を踏む検体を選定。**軸を本当に振れたか自体を検査する** |
+| **テクスチャ枚数(アトラス行数)** | ✔ | `test_input_format` + `test_atlas_rows_coverage` | 生成したUVの縦倍率とPNGの寸法を照合し、画像比較を通過した3種類以上の行数を要求。3行以上を最低1件含め、アトラス不要の検体は行数に含めず、フォークでは元のPNGと完成PAKの最上位ミップを全ブロック照合 |
 | **コラボ装備の除外** | ✔ | `test_exclusions_untouched` ほか | 除外SK**固有の** MI が設定フリップで1バイトも動かないこと |
-| **両面表示 / 指を固定 / 肩の開き** | ✔ | `test_setting_flip` | `force_two_sided` は**既定と違う側(False)**へ倒す(旧スイートは既定値と同値だった) |
+| **両面表示 / 指を固定 / 肩の開き** | ✔ | `test_setting_flip` | 両面表示は既定のオンとオフで、衣装が参照する材質の本体と `TwoSided` の値を確認する。未反映なら失敗 |
 | **実機: クラッシュ / プレイ開始 / 見た目** | △ 既定除外 | `test_machine_coverage.py` | `-m machine --allow-machine` を明示したときだけ。2026-07-26: `test_machine_visual_vrm_fbx` / `test_machine_visual_prefab` を追加し、`machine_base` 1検体だけでなく **SPECIMENS/PREFAB_SPECIMENS の全検体**を実機に立たせて `run_dir\shots\` へ正面SSを集約するようにした(判定はクラッシュ/UI失敗/成功の3値のみ。見た目そのものの合否は引き続き人間が画像を見て判断する。1検体あたり概ね60〜150秒、全件で概ね+10〜25分) |
 
 ### カバーされていないもの(正直に)
 
 | 項目 | 理由 |
 |---|---|
-| `.prefab` / MA ベイクの**既定実行** | 検体は揃ったが、Unity 起動は他人のプロジェクトを書き換えるので `--allow-unity` を明示したときだけ。素の一晩実行には**入っていない** |
+| `.prefab` / MA ベイク | Unity起動時のみ。パッケージの存在だけで合成成功と判定しない |
 | `.unitypackage` を直接入力にする経路 | GUI のフィルタは `.vrm/.fbx/.prefab` のみ。`test\cc0avatar\Shapell_v1_0_3.zip` の `.unitypackage` を使うには人が Unity へ取り込む段が要る |
-| **設定フリップの入力形式** | すべて `FLIP_BASE`(= FBX の flatVer2)の上でしか行っていない。VRM 入力で設定が同じように効くかは未検査 |
+| **設定の切り替え** | `FLIP_BASE` は `fork` で青のFBX、`original` でflatVer2。VRMの削除ボーン検査は別途実施 |
 | 見た目の正しさ | 差分の**有無と宛先**しか見ていない。「その差分が正しい絵になるか」は実機ゲート G(advisory)と人の目 |
 | `shadow_lift` の単調性(0.35 < 0.7 < 1.0 で陰影が単調に減る) | pak のバイト差分では測れない。実機の撮影が要る(`work\u50_unify\SHADOW_REPORT.md` 相当) |
 | UE モード(`engine_mode: "ue"`) | 本スイートは noue 固定。UE は CLI 開発者向けとして残っているだけ |
@@ -127,7 +122,7 @@ python -m pytest tests\coverage -m machine --allow-machine --allow-convert
 
 ---
 
-## prefab 検体と、そこで見つかった同名衝突(2026-07-26)
+## 元の検体と同名衝突の調査記録（original、2026-07-26）
 
 検体4体(いずれも Unity 2022.3.22f1、MA + NDMF 導入済みを実測確認):
 
@@ -161,7 +156,7 @@ app\DiveToPalworld.cs:982     同じ規則で GUI も組み立てる
 * `test_same_name_prefabs_produce_different_paks` … 2体の pak の SHA1 が
   **別であること**を実測する(どこかがファイル名を鍵に共有していれば一致する)
 
-未修正の欠陥であり、**GUI 側にも同じ規則がある**(= エンドユーザーも踏む)。
+この節の記録は当時の実装に基づきます。現在のGUIでの再現は別途確認が必要です。
 
 ### 負の検体(`vrm_no_texture`)
 
@@ -199,23 +194,16 @@ Player/ModelMaterials/MainShader/   … pak 内 16 ファイルだけ(M_VP_* 12 
 * 差分が死んだ経路だけ → FAIL(`dead_only=True`。**今日の事故はここで落ちる**)
 * 期待した種類(material / mesh)に届いていない → FAIL
 
-### もう1つ見つかった古いゲート: shipcheck の gate C
+### 変換後の事前検査
 
-`tests\shipcheck\gates.py::gate_c_preflight_from_log` は
-**preflight のゲート数がちょうど 9 件**であることを合格条件にしている
-(`ok = total == 9 and not fails`)。ところが 2026-07-25 のコミット `7ac3d7b` で
-preflight に G10/G11 が足され、G5b と合わせて **実測 12 件**出るようになった。
-
-つまりあのゲートは **健全なビルドを必ず FAIL と判定する**
-(2026-07-26 実測: 12 PASS / 0 FAIL のログに対して gate C は FAIL)。
-本スイートは件数を固定しない `probes.gate_preflight` を使う:
+coverage と shipcheck は同じ判定を使います。検査の追加で件数が増えても合否が変わらないよう、次の3点を確認します。
 
 * `[FAIL] G*` が 0 件
 * `[WARN] G*` が 0 件(G10/G11 は `soft_gate` なので NG は WARN で出る。
   「ソフト」はパイプライン側の都合であって、出荷検査で見逃してよい理由ではない)
 * 最低ライン G1〜G9 が全部揃っている(preflight が途中で死んでいない)
 
-この件は `selftest::test_shipcheck_gate_c_is_stale` が実証つきで記録している。
+検査項目の追加、必須項目の欠落、新しい項目の警告を自己テストで確認しています。
 
 ---
 
@@ -268,7 +256,7 @@ tests\coverage\
   probes.py        新ゲートの判定ロジック(pytest 非依存の純関数)
   conftest.py      オプション・job.json 生成・ビルド・逐次記録
   cov_report.py    report.md / coverage.md の生成
-  pytest.ini       既定で -m "not machine"(実機ゲートを収集しない)
+  ../conftest.py   実機検査の制御と共通オプション
   test_inputs.py           入力形式軸(VRM/FBX)・テクスチャ枚数軸・検体宣言の整合
   test_prefab.py           入力形式 prefab・MA ベイクの実行・同名衝突(--allow-unity)
   test_settings.py         設定フリップ・影のみ更新・コラボ除外

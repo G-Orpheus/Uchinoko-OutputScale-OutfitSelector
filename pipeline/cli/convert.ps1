@@ -606,13 +606,7 @@ if ($MaterialsOnly) {
     }
     $Out = Join-Path $JobDir "build"
     $ModPak = Join-Path $Out "${Avatar}_PlayerSwap_P.pak"
-    # 失敗したときに前回の正常なpakを失わないよう、書き換える前に退避する
-    # (拡張子が変わるのでGUIの一覧 "*_PlayerSwap_P.pak" には出ない)。
-    # コピーではなくリネームなので735MBでも一瞬
-    $PrevPak = "$ModPak.prev"
-    Remove-Item $PrevPak -Force -ErrorAction SilentlyContinue
-    if (Test-Path $ModPak) { Move-Item $ModPak $PrevPak -Force -ErrorAction SilentlyContinue }
-
+    # fast_repack.py は検品合格後にのみ既存PAKを置換する。
     Progress 8 "Checking previous conversion results"
     $__t0 = Get-Date
     $repackLines = New-Object System.Collections.ArrayList
@@ -638,9 +632,6 @@ if ($MaterialsOnly) {
 
     if ($repackExit -ne 0) {
         Report-PhaseFailure "Materials-only update (noue, fast_repack.py)" $repackExit $repackLogPath $__t0
-        # 前回の正常なpakを戻す(壊れた/古いpakを一覧に残さない)
-        Remove-Item $ModPak -Force -ErrorAction SilentlyContinue
-        if (Test-Path $PrevPak) { Move-Item $PrevPak $ModPak -Force -ErrorAction SilentlyContinue }
         Write-Host ""
         # マーカーの定義は pipeline\py\fast_repack.py 冒頭(ERR_*)。片方だけ変えないこと
         if ($repackText -match '##REPACK_ERROR## STALE') {
@@ -657,7 +648,6 @@ if ($MaterialsOnly) {
         }
         exit 1
     }
-    Remove-Item $PrevPak -Force -ErrorAction SilentlyContinue
 
     Progress 100 "Done"
     Write-Host ""
@@ -764,6 +754,13 @@ function Run-Blender($script, $extraArgs, [switch]$NonFatal) {
 # 同時書き込みし、片方のログが失われる/破損する(この関数を作った理由そのもの)。
 $script:Phase1GenderWorkerScript = {
     param($Blender, $Pipeline, $JobPath, $LogDir, $Gender)
+    # Start-Job の別プロセスも Blender の UTF-8 出力を同じ設定で読む。
+    try {
+        [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+        $OutputEncoding = [System.Text.Encoding]::UTF8
+    } catch {
+        Write-Warning "Could not set UTF-8 in $Gender worker: $($_.Exception.Message)"
+    }
     $env:PYTHONIOENCODING = "utf-8"
     $env:PYTHONUTF8 = "1"
     $env:PYTHONUNBUFFERED = "1"

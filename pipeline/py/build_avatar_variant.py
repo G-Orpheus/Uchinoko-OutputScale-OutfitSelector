@@ -346,6 +346,77 @@ def patch_refskeleton_positions(data, uexp_path, uasset_path, bones, avatar_worl
     return bytes(out)
 
 
+def _smoothstep(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
+def distribute_forearm_twist(vertices, bones, heads, used_names, max_influences):
+    """Share forearm roll with Pal's animated helper before building the BoneMap.
+
+    Hand and forearm can differ by ~159 degrees in the crossbow pose. A direct
+    blend collapses the wrist. Use only the existing forearm's share, on rigs
+    with a fitted, collinear twist joint and no authored twist weights.
+    """
+    if not heads or max_influences < 2:
+        return vertices
+    arms = {}
+    for side in ('l', 'r'):
+        arm, hand, twist = ('lowerarm_' + side, 'hand_' + side, 'lowerarm_twist_01_' + side)
+        if (arm not in used_names or hand not in used_names or twist in used_names
+                or not all(k in bones and k in heads for k in (arm, hand, twist))
+                or bones[hand]['parent'] != arm or bones[twist]['parent'] != arm):
+            continue
+        elbow = heads[arm]
+        axis = tuple(h - e for h, e in zip(heads[hand], elbow))
+        length_sq = sum(x*x for x in axis)
+        if not length_sq > 1e-10:
+            continue
+        helper = tuple(h - e for h, e in zip(heads[twist], elbow))
+        along = sum(x*y for x, y in zip(helper, axis)) / length_sq
+        if not (0.05 < along < 0.95 and
+                sum((x - y*along)**2 for x, y in zip(helper, axis)) <= 0.01**2 * length_sq):
+            continue
+        arms[arm] = twist, elbow, axis, length_sq
+    # Section-local skin indices occupy one byte in this writer.
+    if not arms or len(used_names) + len(arms) > 256:
+        return vertices
+
+    result = list(vertices)
+    for index, vertex in enumerate(vertices):
+        weights = vertex['weights']
+        arm = next((k for k, w in weights if k in arms and w > 0), None)
+        if arm is None or len(weights) >= max_influences:
+            continue
+        twist, elbow, axis, length_sq = arms[arm]
+        pos = vm.blender_pos_to_ue_cm(*vertex['pos'])
+        delta = tuple(p - e for p, e in zip(pos, elbow))
+        u = sum(x*y for x, y in zip(delta, axis)) / length_sq
+        if not 0.15 < u < 1.4:
+            continue
+        # Approximate the native forearm falloff. Fade out away from the
+        # arm axis (e.g. a wide sleeve) and beyond the base of the hand.
+        radius = (sum((x - y*u)**2 for x, y in zip(delta, axis)) / length_sq)**0.5
+        fraction = (0.85 * _smoothstep((u - 0.15) / 0.82)
+                    * _smoothstep((0.5 - radius) / 0.24)
+                    * _smoothstep((1.4 - u) / 0.2))
+        if fraction <= 0:
+            continue
+
+        # Split the original byte, including its rounding remainder. Re-rounding
+        # the float weights separately can alter a hand or finger by one unit.
+        keys = [k for k, w in weights if w > 0]
+        local = {k: i for i, k in enumerate(keys)}
+        encoded = vm.encode_skin_weight(weights, local, max_influences=max_influences)
+        quantized = [(keys[i], w) for i, w in zip(encoded[:max_influences], encoded[max_influences:]) if w]
+        share = round(dict(quantized).get(arm, 0) * fraction)
+        if share:
+            adjusted = [(k, (w - share if k == arm else w) / 255.0) for k, w in quantized]
+            adjusted.append((twist, share / 255.0))
+            result[index] = dict(vertex, weights=adjusted)
+    return result
+
+
 def build_uexp_variant(uexp_path, uasset_path, dump):
     with open(uexp_path, 'rb') as f:
         data = f.read()
@@ -483,6 +554,11 @@ def build_uexp_variant(uexp_path, uasset_path, dump):
         unknown = used_names - set(bone_names)
         if unknown:
             raise AvatarBuildError(f"RefSkeletonに存在しないボーン名: {sorted(unknown)}")
+        fitted = distribute_forearm_twist(
+            sec_verts, bones, avatar_world_pos, used_names, max_bone_influences)
+        if fitted is not sec_verts:
+            sec_verts = fitted
+            used_names = {k for v in sec_verts for k, w in v['weights'] if w > 0}
         bone_map = sorted(bone_names.index(n) for n in used_names)
         if len(bone_map) > 65535:
             raise AvatarBuildError(f"セクション{i}の使用ボーン数が上限を超える: {len(bone_map)}")

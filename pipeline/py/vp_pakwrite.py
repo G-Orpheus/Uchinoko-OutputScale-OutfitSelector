@@ -47,6 +47,8 @@ FPakInfo footer(221バイト、EOF直前):
     はFullDirectoryIndexのみで動作することを実測確認(docs\\REPORT_U6_*.md)
   - オフセット/サイズは全エントリ32bit範囲内(<4GB)前提(флаги固定0xE0000000)
 """
+from contextlib import contextmanager
+import tempfile
 import hashlib
 import io
 import os
@@ -85,6 +87,15 @@ def collect_files(root):
             out.append((full, rel))
     out.sort(key=lambda t: t[1])
     return out
+
+
+@contextmanager
+def pending_pak(destination):
+    """Keep the last usable PAK until writing and any requested checks finish."""
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(destination))) as tmp:
+        path = os.path.join(tmp, "pending.pak")
+        yield path
+        os.replace(path, destination)
 
 
 def build_pak(files, out_path, mount_point=DEFAULT_MOUNT):
