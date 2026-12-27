@@ -6,6 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "py"))
 import local_avatar
+import local_controller
 
 
 ROUTE = {"/Game/Pal/A.A": ("/Game/Pal/B.B", None, "/Game/Pal/M.M")}
@@ -36,3 +37,13 @@ def test_outfit_scoped_fit_in_lua(scale, gliders, seats, weapons):
     ticks = ctx.globals().exerciseFit(source, scale, gliders, seats, next(iter(ROUTE)),
                                       mesh, mat, None, weapons)
     assert ticks > 210
+
+
+def test_no_periodic_tasks_in_direct_or_mo2_exports():
+    src = local_avatar.lua_source(ROUTE)
+    for runtime in (src, local_avatar.with_alignment(src, 0.8, True, True, True),
+                    local_controller.controller_lua()):
+        assert "LoopInGameThreadWithDelay" not in runtime
+        assert "LoopAsync" not in runtime
+        assert "RegisterHook" in runtime
+        assert "ExecuteInGameThreadWithDelay" in runtime

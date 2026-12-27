@@ -121,7 +121,7 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
         return #queued
     end
     function ExecuteInGameThreadWithDelay(ms,fn)
-        assert(ms == 16)
+        if ms~=16 then return delayed(ms,fn) end
         queued[#queued+1] = fn
         return #queued
     end
@@ -129,12 +129,18 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
     local seatClass = dir.."BP_ActionSitChair_Player.BP_ActionSitChair_Player_C"
     local base = dir.."BP_ActionSit_Player_Base.BP_ActionSit_Player_Base_C:"
     engine(seatClass,"Class")
-    for _,name in ipairs({"MoveCharacterToSit","OnEndAction"}) do engine(base..name,"Function") end
+    for _,name in ipairs({"OnBeginAction","MoveCharacterToSit","OnEndAction"}) do engine(base..name,"Function") end
     function RegisterHook(name,fn)
+        if name:sub(1,8)=="/Script/" then return bind(name,fn) end
         assert(not hooks[name])
         hooks[name] = fn
     end
-    function body:Montage_IsActive(m) assert(m==mont) return self.montage == m end
+    local poseReads = 0
+    function body:Montage_IsActive(m)
+        poseReads=poseReads+1
+        assert(m==mont)
+        return self.montage == m
+    end
     local idle = v(0,0,-90)
     body.RelativeLocation, body.count = idle, 0
     local function bones()
@@ -160,19 +166,19 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
     assert(load(source))()
     body.asset = unselected
     body.montage = mont
-    tick(3)
+    changed(3)
     assert(hand.count==0 and pack.count==0 and body.count==0, "unselected outfit")
     player.isLocal = false
     body.asset = selected
-    tick(3)
+    changed(3)
     assert(hand.count==0 and pack.count==0 and body.count==0, "other player")
     player.isLocal = true
     body.reject = true
-    tick(3)
+    changed(3)
     assert(hand.count==0 and pack.count==0 and body.count==0, "failed swap")
     body.reject = false
     body.montage = "ground"
-    tick(30)
+    changed(30)
     assert(body.asset==avatar)
     checkSize(hand,s,"glider")
     checkSize(pack,s,"wing pack")
@@ -180,6 +186,9 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
     checkSize(blade,w,"held sword")
     checkSize(holster,w,"stowed sword")
     assert(body.count==0, "ground sit")
+    local reads=poseReads
+    tick(300)
+    assert(#jobs==0 and poseReads==reads,"standing must never poll the seated pose")
     points.neck_01 = v(0,0,132)
     local start = hooks[glideClass..":OnStartGliding"]
     local visible = hooks[glideClass..":OnChangeGliderVisibility"]
@@ -195,6 +204,12 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
         assert(#queued==0)
         verify(hand.RelativeLocation,v(0,0,0),"another player's launch")
         function component:GetOwner() return player end
+        function component:IsAlwaysVisibleJetpack() return true end
+        pack.RelativeScale3D = v(1,1.2,0.8)
+        visible(event,flag(true))
+        checkSize(pack,s,"visible wing pack")
+        assert(#queued==0, "no deployment tracking on the wing pack")
+        function component:IsAlwaysVisibleJetpack() return false end
         local all = children
         children = {}
         start(event)
@@ -209,12 +224,12 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
         points.weapon_l.Z,points.weapon_r.Z = 148,148
         nextFrame()
         assert(#queued == 1,"duplicate start invalidated")
-        verify(hand.RelativeLocation,v(-5*scale,-6*scale,-6*scale),"both hands before 200 ms poll")
+        verify(hand.RelativeLocation,v(-5*scale,-6*scale,-6*scale),"both hands within deployment")
         stop(event)
         points.weapon_r.Z = 80
         nextFrame()
         assert(#queued == 0,"cancel queued frames")
-        tick()
+        changed()
         verify(hand.RelativeLocation,v(0,0,0),"restore after launch")
         -- Reproduce the collapsing attachment during deployment. Projection
         -- onto the hand must survive both a tiny scale and a jump back to 1.
@@ -255,14 +270,14 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
             last = now
         end
         verify(last,v(-5*scale,-6*scale,-6*scale),"handoff ends at exact two-palm centre")
-        -- A fresh visibility callback and the ordinary timer must agree.
+        -- A fresh visibility callback and a separate equipment event must agree.
         visible(event,flag(true))
-        tick()
+        changed()
         verify(hand.RelativeLocation,last,"restart at full reach")
         stop(event)
         nextFrame()
         points.weapon_r.Z = 80
-        tick()
+        changed()
         EngineTickAvailable = false
         children = {}
         start(event)
@@ -273,23 +288,22 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
         visible(event,flag(false))
         nextFrame()
         assert(#queued==0)
-        tick()
+        changed()
         start(event)
         for _=1,182 do nextFrame() end
         assert(#queued == 0,"no permanent opening loop")
-        tick()
         verify(hand.RelativeLocation,v(0,0,0),"low arm offset expired")
         start(event)
         body.asset = unselected
         nextFrame()
         assert(#queued == 0,"no follow after equipment change")
         body.asset = avatar
-        tick()
+        changed()
     else
         assert(not start and not visible and not stop)
     end
     points.weapon_l,points.weapon_r = v(-17,9,148),v(29,9,148)
-    tick(10)
+    changed(10)
     local corrected = gliders and v(-5*scale,-6*scale,-6*scale) or v(0,0,0)
     verify(hand.RelativeLocation,corrected,"grip alignment in rotated parent")
     verify(pack.RelativeLocation,v(0,0,0),"wing pack must not shift")
@@ -299,7 +313,7 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
     points.hand_l,points.hand_r = v(-17,9,142),v(29,9,142)
     points.middle_01_l,points.middle_01_r = v(-17,9,150),v(29,9,150)
     points.weapon_l.Z,points.weapon_r.Z,gap = 180,180,19
-    tick(3)
+    changed(3)
     if gliders then
         verify(hand.RelativeLocation,v(-5*scale,-6*scale,-6*scale-19),"actual palms and fixed gap")
         local pos = hand:K2_GetComponentLocation()
@@ -308,16 +322,16 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
         -- heading differs from world X and is independent of the mesh pitch.
         function player:GetActorForwardVector() return v(0,0.8,0.6) end
         points.middle_02_l,points.middle_02_r = v(-16,12,151),v(30,12,151)
-        tick(6)
+        changed(6)
         verify(hand.RelativeLocation,v(-2*scale,-6*scale,-6*scale-19),"finger depth without drift")
         points.middle_02_l.Y,points.middle_02_r.Y = 16,16
-        tick(3)
+        changed(3)
         verify(hand.RelativeLocation,v(-2*scale,-6*scale,-6*scale-19),"forward adjustment capped")
         points.middle_02_l = nil
-        tick(3)
+        changed(3)
         verify(hand.RelativeLocation,v(-5*scale,-6*scale,-6*scale-19),"missing finger keeps palms")
         points.middle_02_l,points.middle_02_r = v(-17,5,151),v(29,5,151)
-        tick(3)
+        changed(3)
         verify(hand.RelativeLocation,v(-5*scale,-6*scale,-6*scale-19),"never pull backwards")
         points.middle_02_l,points.middle_02_r = nil,nil
         verify(pack.RelativeLocation,v(0,0,0),"finger correction must ignore wing pack")
@@ -326,37 +340,42 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
     points.hand_l,points.hand_r,gap = nil,nil,0
     points.weapon_l.Z = 148
     points.weapon_r = v(29,9,81)
-    tick()
+    changed()
     verify(hand.RelativeLocation,v(0,0,0),"lowered arm restores offset")
     points.weapon_r = v(29,9,500)
-    tick()
+    changed()
     verify(hand.RelativeLocation,v(0,0,0),"implausible span")
     points.weapon_r = v(29,9,148)
-    tick()
+    changed()
     body.asset = unselected
-    tick()
+    changed()
     verify(hand.RelativeLocation,v(0,0,0),"outfit switch restores grip")
     body.asset,points = selected,bones()
-    tick()
+    changed()
+    local action = object("chair",seatClass)
+    function action:GetActionCharacter() return player end
+    local event = {get=function() return action end}
+    local begin,enter,leave = hooks[base.."OnBeginAction"],hooks[base.."MoveCharacterToSit"],hooks[base.."OnEndAction"]
+    local function beginOnly()
+        if seats then begin(event) end
+        tick(4)
+    end
     missing[mont.name],body.montage = true,mont
-    tick(3)
+    beginOnly()
     missing[mont.name],points.calf_l = false,nil
-    tick(3)
+    beginOnly()
     points.calf_l = v(-40,-8,8)
-    tick(3)
+    beginOnly()
     assert(body.count==0, "invalid seat")
     points = bones()
     -- Sitting off-centre must never translate the character along the bench.
     for key,p in pairs(points) do if key~="root" then p.Y=p.Y+3 end end
     if seats then
-        EXPECT.seat()
+        beginOnly()
         verify(body.RelativeLocation,seated,"apply on first valid pose")
         body.montage = nil
-        EXPECT.seat()
+        leave(event)
         verify(body.RelativeLocation,idle,"no slide when standing")
-        local action = object("chair",seatClass)
-        local event = {get=function() return action end}
-        local enter,leave = hooks[base.."MoveCharacterToSit"], hooks[base.."OnEndAction"]
         assert(enter and leave,"chair hooks")
         function action:GetActionCharacter() return peer end
         enter(event)
@@ -374,20 +393,32 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
         tick(3)
         verify(body.RelativeLocation,idle,"missed cancellation")
         enter(event)
-        EXPECT.seat()
+        advance(25)
         verify(body.RelativeLocation,seated,"no slide during montage start")
         body.montage = mont
     end
     tick(3)
-    local moves,scales = body.count,hand.count
+    local moves,scales,checks = body.count,hand.count,poseReads
     tick(100)
     verify(body.RelativeLocation,seated,"sit")
-    assert(body.count==moves and hand.count==scales, "drift")
+    assert(body.count==moves and hand.count==scales and poseReads==checks and #jobs==0, "seat drift or polling")
+    if seats then leave(event) end -- end event before the montage stops
     body.montage = nil
     tick()
     verify(body.RelativeLocation,idle,"stand")
+    if seats then
+        enter(event)
+        body.montage = mont
+        leave(event)
+        enter(event)
+        tick(3)
+        verify(body.RelativeLocation,seated,"resit cancels earlier stand")
+        body.montage = nil
+        leave(event)
+        verify(body.RelativeLocation,idle,"immediate stand")
+    end
     body.montage = mont
-    tick(3)
+    beginOnly()
     verify(body.RelativeLocation,seated,"sit again")
     if alt then
         local otherBody = engine(alt.original, "SkeletalMesh")
@@ -399,10 +430,10 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
             -- Leave the wing and holstered weapon detached during the change.
             children = {all[1],all[3]}
             body.asset,scale = otherBody,alt.scale
-            tick(3)
+            changed(3)
             assert(body.asset==otherMesh and body.mat==otherMat and body.layer==otherLayer)
             children = all
-            tick(2)
+            changed(2)
             checkSize(hand,alt.gliders and scale or 1,"second glider")
             checkSize(pack,alt.gliders and scale or 1,"second wing reattached")
             checkSize(crossbow,alt.weapons and scale or 1,"second weapon")
@@ -410,9 +441,9 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
             verify(body.RelativeLocation,alt.seats and v(0,0,-90+44*(1-scale)) or idle,"second seat")
             children = {all[2],all[5]}
             body.asset,scale = selected,originalScale
-            tick(3)
+            changed(3)
             children = all
-            tick(2)
+            changed(2)
             assert(body.asset==avatar and body.mat==StaticFindObject(mat))
             checkSize(hand,s,"first glider again")
             checkSize(pack,s,"first wing again")
@@ -424,30 +455,62 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
     local saved = children
     children = {saved[1],saved[3]}
     body.asset = unselected
-    tick()
+    changed()
     checkSize(hand,1,"outfit switch mid-glide")
     checkSize(crossbow,1,"outfit switch holding weapon")
     verify(body.RelativeLocation,idle,"outfit switch seated")
     children = saved
-    tick(3)
+    changed(3)
     checkSize(pack,1,"reattach to vanilla outfit")
     checkSize(holster,1,"weapon reattached on other outfit")
     body.asset = selected
-    tick(3)
+    changed(3)
     checkSize(hand,s,"re-equip")
     checkSize(pack,s,"re-equip wing")
     children = {}
     body.asset = unselected
-    tick()
+    changed()
     body.asset = selected
-    tick()
+    changed()
     children = saved
-    tick(3)
+    changed(3)
     checkSize(pack,s,"reactivate without double scaling")
+    if weapons then
+        local loadout = "/Script/Pal.PalPlayerInventoryData:OnUpdateLoadoutSlot"
+        local held = "/Script/Pal.PalJetpackGliderComponent:OnWeaponChanged"
+        local component = object("weapon selector","/Script/Pal.PalJetpackGliderComponent")
+        function component:GetOwner() return peer end
+        notify(held,component)
+        notify(loadout,peer.controller.inventory)
+        assert(#jobs==0,"foreign equipment events")
+        function component:GetOwner() return player end
+        crossbow.RelativeScale3D = v(1,1.2,0.8)
+        notify(held,component)
+        advance(2)
+        checkSize(crossbow,w,"weapon drawn")
+        children = {}
+        holster.RelativeScale3D = v(1,1.2,0.8)
+        for _=1,5 do notify(loadout,controller.inventory) end
+        assert(#jobs==2,"coalesce loadout notifications")
+        advance(75)
+        children = saved
+        advance(100)
+        checkSize(holster,w,"stowed weapon attached after notification")
+        assert(#jobs==0)
+        children = {}
+        body.asset = unselected
+        changed()
+        children = saved
+        notify(held,component)
+        advance(2)
+        checkSize(holster,1,"reattach when no longer selected")
+        body.asset = selected
+        changed()
+    end
     -- Repeated transient glider spawns must not evict a still-equipped item.
     for _=1,70 do
         local transient = item(wood, "Socket_Weapon_L")
-        tick()
+        changed()
         checkSize(transient,s,"new item")
         table.remove(children)
     end
@@ -458,9 +521,9 @@ function exerciseFit(source, scale, gliders, seats, original, replacement, mat, 
     if not weapons and not (alt and alt.weapons) then assert(crossbow.count+blade.count+holster.count==0) end
     pack.RelativeScale3D = v(7,7,7)
     body.RelativeLocation = v(1,2,3)
-    tick(3)
+    changed(3)
     body.asset = unselected
-    tick(3)
+    changed(3)
     checkSize(hand,1,"restored after repeat")
     checkSize(crossbow,1,"restored weapon")
     verify(pack.RelativeScale3D,v(7,7,7),"other mod size")

@@ -65,6 +65,7 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
     function visual:GetFName() return {ToString=function() return "Weapon" end} end
     visual.RelativeScale3D = {X=1,Y=1,Z=1}
     function visual:SetRelativeScale3D(s) self.RelativeScale3D=s end
+    function model:GetComponentByClass() return self.Mesh end
     function model.Mesh:GetNumChildrenComponents() return 1 end
     function model.Mesh:GetChildComponent(i) assert(i==0) return root end
     function player.Mesh:GetNumChildrenComponents() return 0 end
@@ -95,6 +96,7 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         engine(ui..":ReceiveEndPlay","Function")
         engine(ui..":CopyWeapon","Function")
         function RegisterHook(name,fn)
+            if name:sub(1,8)=="/Script/" then return bind(name,fn) end
             if name==inventory..":Construct" then constructed=fn return end
             if name==inventory..":Destruct" then closed=fn return end
             if name==ui..":ReceiveEndPlay" then actorEnd=fn return end
@@ -150,6 +152,7 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         assert(model.Mesh.asset==target,"swap before first visible capture without timer tick")
         w.closed = false
     end
+    if not weaponScale then changed(1) end
     tick(3)
     local selfLists,owners = 0,0
     local playerParts,playerOwner = player.K2_GetComponentsByClass,stats.GetPlayerController
@@ -166,7 +169,7 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
     function StaticFindObject(name) lookups = lookups+1 return find(name) end
     tick(20)
     assert(scans==start and actors==worldScans and partScans==parts and selfLists==0,"stable inventory must not walk parts")
-    assert(owners==20,"idle inventory must skip chair polling")
+    assert(owners==0 and #jobs==0,"idle inventory must do no work")
     if weaponScale then
         assert(closed and actorEnd and copied)
         assert(lookups==0, "no global object lookups during steady capture")
@@ -178,6 +181,11 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         end
         assert(lookups==0 and EXPECT.writes==before and partScans==parts and selfLists==0,
                "repeated notifications must not trigger lookups or reapply the same model")
+        -- In 1.1.1 the reflected property can be a TrivialObject. Verify
+        -- the component shortcut against the known preview in that case.
+        model.SkeletalMesh = {IsValid=function() return false end}
+        callback(obj(model))
+        assert(EXPECT.writes==before and partScans==parts and not next(jobs))
         -- On a transient lookup miss the old timer scanned the whole world
         -- and every inventory widget once every 2 seconds.
         missing[w.name],missing[model.Mesh.name] = true,true
@@ -212,9 +220,9 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         assert(selfLists>checks,"resume on actor end even without widget close")
         -- Open while wearing an unmatched outfit, equip the selected
         -- armour in the same menu, then take it off. The inventory actor's
-        -- change can arrive before the timer notices the field outfit.
+        -- change can arrive before the field outfit event arrives.
         player.Mesh.asset,model.Mesh.asset,model.Mesh.mat = unselected,unselected,nil
-        tick(2)
+        changed(2)
         w.closed,open = false,true
         constructed(obj(w))
         callback(obj(model))
@@ -234,7 +242,7 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         actorEnd(obj(model))
         w.closed,open = true,false
         player.Mesh.asset = selected
-        tick(2)
+        changed(2)
         -- The game creates a fresh preview on the next open.
         model.Mesh.asset,model.Mesh.mat = selected,nil
         model.parts[2].bHiddenInGame,model.parts[3].bHiddenInGame,model.parts[4].bHiddenInGame = false,false,false
@@ -249,24 +257,28 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
     assert(visual.RelativeScale3D.X == (weaponScale or 1), "inventory crossbow size")
     assert(not model.Mesh.layer and not model.Mesh.RelativeLocation and not model.Mesh.RelativeScale3D)
     player.Mesh.asset = unselected
-    tick(2)
+    changed(2)
     assert(model.Mesh.asset==selected and not model.Mesh.mat, "restore original UI")
     assert(visual.RelativeScale3D.X == 1, "inventory crossbow restored")
     check(model,false,false,false)
     player.Mesh.asset = selected
-    tick(2)
+    changed(2)
     assert(model.Mesh.asset==target)
     model.Mesh.asset,model.Mesh.mat = unselected,other
+    if callback then callback({get=function() return model end}) else changed() end
     tick(3)
     assert(model.Mesh.asset==unselected and model.Mesh.mat==other, "preserve new UI outfit")
     check(model,false,false,false)
     model.Mesh.asset = selected
+    if callback then callback({get=function() return model end}) else changed() end
     tick(2)
     assert(model.Mesh.asset==target)
     open = false
+    w.closed = true
     player.Mesh.asset = unselected
-    tick(5)
-    open = true
+    changed(5)
+    open,w.closed = true,false
+    if constructed then constructed({get=function() return w end}) else changed() end
     tick(5)
     assert(model.Mesh.asset==selected)
     check(model,false,false,false)

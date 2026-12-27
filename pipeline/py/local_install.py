@@ -65,9 +65,10 @@ def _require_loader(pak, mod):
     loader = mod.parent.parent
     dll = loader / "UE4SS.dll"
     helper = mod.parent / "shared" / "UEHelpers" / "UEHelpers.lua"
-    if (not dll.is_file() or not helper.is_file()
-            or b"LoopInGameThreadWithDelay\x00" not in dll.read_bytes()):
-        raise ValueError("UE4SS with a game-thread timer and UEHelpers is required")
+    api = dll.read_bytes() if dll.is_file() else b""
+    if (not helper.is_file() or b"RegisterHook\x00" not in api
+            or b"ExecuteInGameThreadWithDelay\x00" not in api):
+        raise ValueError("UE4SS with RegisterHook, ExecuteInGameThreadWithDelay and UEHelpers is required")
     # Catch installations from a different copy/version of this GUI as well.
     for path in pak.parent.rglob("*.[pP][aA][kK]"):
         name = path.name.lower()

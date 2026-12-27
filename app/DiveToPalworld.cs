@@ -795,7 +795,7 @@ namespace DiveToPalworld
         // 旧版で入れたMODを新版で確実に解除できるよう、両方とも対象に残す
         static readonly string[] LegacyInstallNames = { "DiveToPalworld_P.pak", "VRM2Palworld_P.pak" };
         const string ManagedPakPrefix = "Uchinoko_Multi_";
-        const string ToolVersion = "v2.2.13.25";
+        const string ToolVersion = "v2.2.13.26";
 
         sealed class AppliedModRecord
         {

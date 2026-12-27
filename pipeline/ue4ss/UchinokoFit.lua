@@ -309,6 +309,26 @@ do
         trimDetached()
     end
 
+    if adjustWeapons then
+        -- A weapon placed on the back does not trigger OnWeaponChanged.
+        -- The loadout signal can precede attachment, so settle it once.
+        requestEquipment = function(pawn,loadout)
+            if count == 0 and not (state and fitOf(state).weapons) then return end
+            local appearance,id = state,pawn:GetAddress()
+            local function apply()
+                if state ~= appearance then return end
+                local p,b = ownedBody()
+                if not p or p:GetAddress() ~= id then return end
+                if state and (id ~= state.pawn or b:GetAddress() ~= state.body
+                    or pathOf(b:GetSkeletalMeshAsset()) ~= state.route.mesh) then return end
+                -- A pooled weapon can reattach after changing back to vanilla.
+                fitEquipment(p,b,state ~= nil,false)
+            end
+            defer("weapon",1,apply)
+            if loadout then defer("back",150,apply) end
+        end
+    end
+
     if adjustGliders then
         local componentClass = "/Game/Pal/Blueprint/Component/Glider/BP_GliderComponent.BP_GliderComponent_C"
         local function schedule(fn)
@@ -324,8 +344,7 @@ do
         -- it on the following frames, only during this local deployment.
         local function openingStep(window)
             if launch ~= window then return end
-            if state ~= window.appearance or window.left <= 0
-                or (window.untilTime and os.clock() >= window.untilTime) then
+            if state ~= window.appearance then
                 launch = nil
                 return
             end
@@ -333,6 +352,11 @@ do
             if not pawn or pawn:GetAddress() ~= state.pawn or body:GetAddress() ~= state.body
                 or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh then
                 launch = nil
+                return
+            end
+            if window.left <= 0 or (window.untilTime and os.clock() >= window.untilTime) then
+                launch = nil
+                fitEquipment(pawn,body,true,false)
                 return
             end
             window.left = window.left-1
@@ -348,19 +372,28 @@ do
         end
 
         local function event(context,name,visible)
-            if not state or not fitOf(state).gliders then return end
+            if count == 0 and not (state and fitOf(state).gliders) then return end
             local component = context:get()
             if not typed(component,componentClass) then return end
             local pawn,body = ownedBody()
-            if not pawn or pawn:GetAddress() ~= state.pawn or body:GetAddress() ~= state.body
-                or not same(component:GetOwner(),pawn)
-                or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh then return end
+            if not pawn or not same(component:GetOwner(),pawn) then return end
+            if state and (pawn:GetAddress() ~= state.pawn or body:GetAddress() ~= state.body
+                or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh) then return end
+            if not state or not fitOf(state).gliders then
+                fitEquipment(pawn,body,state ~= nil,false)
+                return
+            end
             if name == "OnChangeGliderVisibility" and type(visible) ~= "boolean" then
                 visible = visible and visible:get()
             end
             if name == "OnEndGliding" or (name == "OnChangeGliderVisibility" and visible ~= true) then
                 launch = nil
                 fitEquipment(pawn,body,true,false,"cancel")
+                return
+            end
+            if component.IsAlwaysVisibleJetpack and component:IsAlwaysVisibleJetpack() then
+                launch = nil
+                fitEquipment(pawn,body,true,false)
                 return
             end
             -- Startup and visibility can arrive together. Supersede the
@@ -382,9 +415,9 @@ do
                     logOnce("glider-event-"..name,"Glider event skipped: "..tostring(reason))
                 end
             end)
-            if not ok then logOnce(path,"Glider timer fallback: "..tostring(err)) end
-            bound[name] = true
-            return true
+            if not ok then logOnce(path,"Glider event unavailable: "..tostring(err)) end
+            bound[name] = ok
+            return ok
         end
         watchGlider = function()
             if type(RegisterHook) ~= "function" then return end
@@ -437,36 +470,28 @@ do
     local function fitChair(pawn,body,active,entering)
         local saved = state.seat
         if not active and not saved then return end
-        local seated = active and sitting(body)
-        -- MoveCharacterToSit can run just before the montage starts. Expire
-        -- on cancellation even if OnEndAction was unavailable.
-        if saved and seated then saved.grace = 0 end
-        if active and saved and saved.grace > 0 and not seated then
-            saved.grace = saved.grace-1
-            seated = true
-        end
-        if not seated and not entering and not saved then return end
+        local seated = active and (entering or sitting(body))
+        if not seated and not saved then return end
         local parent = body:GetAttachParent()
         if not same(parent,pawn:K2_GetRootComponent()) then return end
         local current = copy(body.RelativeLocation)
         if not saved then
             local scale = fitOf(state).scale
-            -- Before the first pose use the 1.1.1 chair contact height
-            -- (observed 43.5 and 45 cm). Never sample the standing pelvis.
+            -- 1.1.1 chair contact height observed at 43.5 and 45 cm.
             local shift = entering and {X=0,Y=0,Z=44*(1-scale)} or chairShift(body,parent,scale)
             if not shift or not (math.abs(shift.Z) <= 65) then return end
-            saved = {before=current, after=plus(current,shift), grace=entering and 12 or 0}
+            saved = {before=current, after=plus(current,shift)}
             state.seat = saved
         elseif not close(current,saved.after) and not close(current,saved.before) then
             if not seated then state.seat = nil end
             return
         end
-        local target = (seated or entering) and saved.after or saved.before
+        local target = seated and saved.after or saved.before
         if not close(current,target) then
             body:K2_SetRelativeLocation(target,false,{},true)
             if not close(body.RelativeLocation,target) then return end
         end
-        if not seated and not entering then
+        if not seated then
             state.seat = nil
         else
             logOnce("fit-chair-"..state.route.mesh,string.format("Seat offset (cm) 0 0 %.1f (%s)",
@@ -478,7 +503,7 @@ do
         local folder = "/Game/Pal/Blueprint/Action/Palmi/"
         local class = folder.."BP_ActionSitChair_Player.BP_ActionSitChair_Player_C"
         local base = folder.."BP_ActionSit_Player_Base.BP_ActionSit_Player_Base_C:"
-        local function seatEvent(context,entering)
+        local function seatEvent(context,name)
             if not state or not fitOf(state).seats then return end
             local action = context:get()
             if not typed(action,class) then return end
@@ -486,45 +511,61 @@ do
             if not pawn or pawn:GetAddress() ~= state.pawn or body:GetAddress() ~= state.body
                 or not same(action:GetActionCharacter(),pawn)
                 or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh then return end
-            if entering then
-                if not state.seat then fitChair(pawn,body,true,true) end
-            elseif state.seat then
-                -- Keep the offset until the game releases the seated pose.
-                state.seat.grace = 0
+            -- MoveCharacterToSit precedes the first valid pose. The end can
+            -- also arrive before the montage has stopped. Recheck just these
+            -- transitions, superseding a stale callback if the player resits.
+            local appearance = state
+            local ending = name == "OnEndAction"
+            pending.chair = nil
+            if ending and not state.seat then return end
+            if name == "MoveCharacterToSit" then fitChair(pawn,body,true,true)
+            elseif ending then
                 fitChair(pawn,body,true)
+                if not state.seat then return end
             end
+            local function settle(left)
+                if state ~= appearance then return end
+                local p,b = ownedBody()
+                if not p or p:GetAddress() ~= state.pawn or b:GetAddress() ~= state.body
+                    or pathOf(b:GetSkeletalMeshAsset()) ~= state.route.mesh then return end
+                fitChair(p,b,not ending or left>0)
+                if left>0 and ((ending and state.seat) or (not ending and not state.seat)) then
+                    defer("chair",100,function() settle(left-1) end)
+                end
+            end
+            defer("chair",ending and 30 or 320,function() settle(3) end)
         end
-        local function register(name,entering)
-            if not valid(StaticFindObject(base..name)) then return false end
-            local ok,err = pcall(RegisterHook,base..name,function(context)
-                local success,reason = pcall(seatEvent,context,entering)
-                if not success then logOnce("seat-event", "Seat callback skipped: "..tostring(reason)) end
-            end)
-            if not ok then logOnce("seat-hook-"..name,"Seat pose fallback: "..tostring(err)) end
-            return true
-        end
-        local startHook,endHook
+        local bound = {}
         watchSeat = function()
-            if type(RegisterHook) ~= "function" then return end
-            if not startHook then startHook = register("MoveCharacterToSit",true) end
-            if not endHook then endHook = register("OnEndAction",false) end
-            if startHook and endHook then watchSeat = nil end
-        end
-        animateSeat = function()
-            if not state or not fitOf(state).seats then return end
-            local pawn,body = ownedBody()
-            if not pawn or pawn:GetAddress() ~= state.pawn or body:GetAddress() ~= state.body then return end
-            fitChair(pawn,body,pathOf(body:GetSkeletalMeshAsset()) == state.route.mesh)
+            local all = true
+            for _,name in ipairs({"OnBeginAction","MoveCharacterToSit","OnEndAction"}) do
+                if not bound[name] and valid(StaticFindObject(base..name)) then
+                    local ok,err = pcall(RegisterHook,base..name,function(context)
+                        local success,reason = pcall(seatEvent,context,name)
+                        if not success then logOnce("seat-event", "Seat callback skipped: "..tostring(reason)) end
+                    end)
+                    if ok then bound[name] = true
+                    else logOnce("seat-hook-"..name,"Seat event unavailable: "..tostring(err)) end
+                end
+                if not bound[name] then all = false end
+            end
+            if all then watchSeat = nil end
         end
     end
 
-    updateFit = function(pawn,body,active,inventory)
-        if not active and not inventory then launch = nil end
+    updateFit = function(pawn,body,active,inventory,newAppearance)
+        if not active and not inventory then
+            launch = nil
+            pending.weapon,pending.back = nil,nil
+        end
         local function safely(key,fn)
             local ok,err = pcall(fn,pawn,body,active,inventory)
             if not ok then logOnce("fit-error-"..key,key.." skipped: "..tostring(err)) end
         end
         if adjustGliders or adjustWeapons then safely("Equipment",fitEquipment) end
-        if adjustSeats and state and not active and not inventory then safely("Chair",fitChair) end
+        if adjustSeats and state and not inventory and fitOf(state).seats then
+            if not active then pending.chair = nil end
+            if newAppearance or not active then safely("Chair",fitChair) end
+        end
     end
 end

@@ -22,8 +22,10 @@ local function pathOf(o)
 end
 
 local function typed(o, class)
+    if not valid(o) then return false end
+    if class:sub(1,6) == "/Game/" and pathOf(o:GetClass()) == class then return true end
     local t = StaticFindObject(class)
-    return valid(o) and valid(t) and o:IsA(t)
+    return valid(t) and o:IsA(t)
 end
 
 local function ownedBody()
@@ -42,17 +44,21 @@ end
 
 -- Same package/object FName convention as UE4SS BPModLoaderMod on UE 5.1.
 local function asset(path, class)
-    local object = StaticFindObject(path)
-    if not valid(object) then
-        local package, name = path:match("^(.+)%.([^%.]+)$")
-        local registry = StaticFindObject("/Script/AssetRegistry.Default__AssetRegistryHelpers")
-        if valid(registry) then
-            object = registry:GetAsset({
+    -- Searching the live object list for a cooked /Game/ path is expensive.
+    -- Resolve the allowlisted package directly. Some loaders only support
+    -- the resident object lookup, so keep that as the fallback.
+    local package, name = path:match("^(.+)%.([^%.]+)$")
+    local registry = StaticFindObject("/Script/AssetRegistry.Default__AssetRegistryHelpers")
+    if package and valid(registry) then
+        local ok,object = pcall(function()
+            return registry:GetAsset({
                 PackageName = helpers.FindOrAddFName(package),
                 AssetName = helpers.FindOrAddFName(name)
             })
-        end
+        end)
+        if ok and pathOf(object) == path and typed(object, class) then return object end
     end
+    local object = StaticFindObject(path)
     if pathOf(object) == path and typed(object, class) then return object end
     logOnce(path, "Asset not available: " .. path)
 end
@@ -107,21 +113,41 @@ local function clearMaterials(body,appearance)
     end
 end
 
-local function applyMaterials(body,appearance)
+local function applyMaterials(body,appearance,material)
     local route = appearance.route
     -- Palworld may apply dynamic body materials after equipping an item.
     for slot = 0, body:GetNumMaterials() - 1 do
         if pathOf(body:GetMaterial(slot)) ~= route.material then
-            local material = asset(route.material, "/Script/Engine.MaterialInstanceConstant")
-            if material then
-                body:SetMaterial(slot, material)
-                appearance.slots[slot] = true
-            end
+            material = material or asset(route.material, "/Script/Engine.MaterialInstanceConstant")
+            if not material then return false end
+            body:SetMaterial(slot, material)
+            appearance.slots[slot] = true
         end
+    end
+    return true
+end
+
+-- One-shot jobs share a key only while pending. A map change invalidates all
+-- callbacks from the old world, including delayed retries. Never keep a UObject.
+local pending = {}
+local function defer(key,ms,fn)
+    if pending[key] then return end
+    local token = {}
+    pending[key] = token
+    local ok,err = pcall(ExecuteInGameThreadWithDelay,ms,function()
+        if pending[key] ~= token then return end
+        pending[key] = nil
+        local success,reason = pcall(fn)
+        if not success then logOnce("job-"..key,key.." skipped: "..tostring(reason)) end
+    end)
+    if not ok or err == false then
+        pending[key] = nil
+        logOnce("defer-"..key,"Cannot queue "..key..": "..tostring(err))
     end
 end
 
-local updateFit, animateSeat, watchSeat, watchGlider
+local requestBody, requestMenu
+local updateFit, watchSeat, watchGlider, requestEquipment
 
 -- The inventory has its own actor. Character creation uses the same actor
 -- class, so resolve it only through this player's inventory widget and the
@@ -132,10 +158,10 @@ local function sceneClass(name)
     return scene..name.."."..name.."_C"
 end
 
-local preview, widgetPath, nextSearch = nil, nil, 0
+local preview, widgetPath
 local hookReady, checkingMenu, widgetHook = false,false,false
 local widgetID, closeHook, actorEndHook, copyHook = nil, false, false, false
-local quiet, needsRefresh, weaponChanged = false, false, false
+local needsRefresh, weaponChanged = false, false
 local menuSessions, pendingDisplay = 0, nil
 local initialMenuProbe = true
 
@@ -152,7 +178,8 @@ local function closeInventory()
             preview.idle,preview.updates,preview.scans,preview.copies,preview.peak))
         preview.idle,preview.updates,preview.scans,preview.copies,preview.peak = 0,0,0,0,0
     end
-    widgetID,widgetPath,nextSearch,quiet,needsRefresh,weaponChanged = nil,nil,0,false,false,false
+    widgetID,widgetPath,needsRefresh,weaponChanged = nil,nil,false,false
+    pending.menu, pending.show = nil,nil
     -- A hidden widget may be recycled. Keep the original outfit until
     -- a different actor is observed or this one is restored.
     if preview then preview.open,preview.observed = false,false end
@@ -164,13 +191,14 @@ local function rememberWidget(context)
     if pawn and typed(menu,menuClass) and same(menu:GetOwningPlayerPawn(),pawn) then
         pendingDisplay = nil
         widgetPath = menu:GetFullName():match(" (.+)$")
-        widgetID,quiet,needsRefresh = menu:GetAddress(),false,true
-        nextSearch = 0
+        widgetID,needsRefresh = menu:GetAddress(),true
+        -- Construct precedes camera creation. The display callback usually
+        -- applies the avatar immediately; only probe if it never arrives.
+        requestMenu(true)
     end
 end
-local function inventoryActor(pawn, tick, expected)
-    -- Once Construct/Destruct are available we don't need a world search
-    -- every 400 ms while the inventory is closed.
+local function inventoryActor(pawn, expected)
+    -- A view created before the hooks were ready may already be open.
     if not expected and not widgetID and menuEventsReady() and not needsRefresh and not initialMenuProbe then return end
     local kind = StaticFindObject(sceneClass("BP_PalPlayerCaptureSet_InGame"))
     if not valid(kind) then return end
@@ -194,21 +222,13 @@ local function inventoryActor(pawn, tick, expected)
         end
     end
     if widgetPath then
-        local actor = inspect(StaticFindObject(widgetPath))
-        if actor then return actor end
+        local widget = StaticFindObject(widgetPath)
+        if valid(widget) and widget:GetAddress() == widgetID then
+            return inspect(widget)
+        end
         widgetPath = nil
     end
-    -- A known widget already proves camera ownership and world. Never
-    -- enumerate the world's actors on that path. Limit fallback searches
-    -- when a transient widget cannot be resolved again by name.
-    if not expected then
-        if tick < nextSearch then return end
-        nextSearch = tick + 2
-        if not valid(helpers.GetGameplayStatics():GetActorOfClass(pawn,kind)) then return end
-    end
-    if hookReady and preview and state and preview.route == state.route then
-        nextSearch = tick + 10
-    end
+    if not expected and not valid(helpers.GetGameplayStatics():GetActorOfClass(pawn,kind)) then return end
     if preview then preview.scans = preview.scans+1 end
     for _,menu in ipairs(FindAllOf("WBP_InventoryEquipment_C") or {}) do
         local actor = inspect(menu)
@@ -220,12 +240,8 @@ local function inventoryActor(pawn, tick, expected)
     end
 end
 
--- A miss on a transient widget path used to restart a global scan every
--- two seconds. With verified lifetime hooks, wait for an actual change.
--- No widget pointers survive a callback. Never mutate via a cached address.
--- While a confirmed capture is idle, no widget lookup is needed. Check only
--- identity through the viewport. Numeric addresses are never dereferenced.
--- All writes, including an outfit change, still go through ownedBody().
+-- Reject duplicate display events using identities only. Do not retain or
+-- dereference an old UObject, even if the UI reuses a widget after travel.
 local function idleCapture()
     if not (preview and preview.open and preview.observed and menuEventsReady()
         and state and preview.route == state.route and widgetID and not needsRefresh) then return false end
@@ -242,44 +258,30 @@ local function idleCapture()
     return valid(mesh) and mesh:GetAddress() == preview.field
 end
 
-local function stableMenu(pawn)
-    if not preview or not preview.open or needsRefresh or not widgetPath
-        or not state or preview.route ~= state.route then return false end
-    if preview.transient then return true end
-    local menu = StaticFindObject(widgetPath)
-    if not valid(menu) then
-        -- Some transient UI names cannot be looked up again. Only wait on
-        -- events when both lifetime notifications are available. The field
-        -- mesh and local player are still verified before every early return.
-        preview.transient = hookReady and closeHook and actorEndHook and preview.observed
-        return preview.transient
+-- BP_Player_ForUI.SkeletalMesh is a TrivialObject in some UE4SS builds.
+-- A component shortcut is usable only if it matches the previously verified
+-- capture. Otherwise fall through to the complete component/owner checks.
+local function previewBody(actor)
+    local model = actor.SkeletalMesh
+    if not valid(model) then
+        model = actor:GetComponentByClass(StaticFindObject("/Script/Engine.SkeletalMeshComponent"))
     end
-    if menu:GetAddress() ~= widgetID or not menu:IsVisible()
-        or not same(menu:GetOwningPlayerPawn(),pawn) then return false end
-    local render = menu.WBP_PalPlayerInframeRender
-    if not valid(render) or not render:IsVisible() then return false end
-    local camera = render.CaptureCamera
-    local child = valid(camera) and camera.ChildActor
-    local actor = valid(child) and child.ChildActor
-    if not valid(actor) or actor:GetAddress() ~= preview.actor then return false end
-    local part = preview.model and StaticFindObject(preview.model)
-    if not valid(part) then return hookReady and preview.observed end
-    return part:GetAddress() == preview.part and same(part:GetOwner(),actor)
-        and pathOf(part:GetSkeletalMeshAsset()) == preview.route.mesh
+    if valid(model) and model:GetAddress() == preview.part and same(model:GetOwner(),actor) then
+        return model
+    end
 end
 
-local function updateInventory(pawn, body, tick, expected)
+local function updateInventory(pawn, body, expected)
     if not state and not preview then return end
-    local actor = inventoryActor(pawn,tick,expected)
+    local actor = inventoryActor(pawn,expected)
     if not actor then return end
     needsRefresh = false
     -- A weapon copy need not rebuild the head, body or material lists.
     if weaponChanged and not expected and preview and state and state.route == preview.route
         and actor:GetAddress() == preview.actor and preview.open then
         weaponChanged = false
-        local model = StaticFindObject(preview.model)
-        if valid(model) and model:GetAddress() == preview.part and same(model:GetOwner(),actor)
-            and pathOf(model:GetSkeletalMeshAsset()) == state.route.mesh
+        local model = previewBody(actor)
+        if model and pathOf(model:GetSkeletalMeshAsset()) == state.route.mesh
             and pathOf(body:GetSkeletalMeshAsset()) == state.route.mesh then
             if updateFit then updateFit(actor,model,true,true) end
             return
@@ -307,7 +309,7 @@ local function updateInventory(pawn, body, tick, expected)
         -- If the game already equipped something else, keep its new mesh.
         if current == preview.route.mesh then
             local original = asset(preview.original, "/Script/Engine.SkeletalMesh")
-            if not original or not same(inventoryActor(pawn,tick,expected),actor)
+            if not original or not same(inventoryActor(pawn,expected),actor)
                 or not valid(model) or not same(model:GetOwner(),actor)
                 or pathOf(model:GetSkeletalMeshAsset()) ~= current then return end
             model:SetSkeletalMeshAsset(original)
@@ -323,24 +325,24 @@ local function updateInventory(pawn, body, tick, expected)
     if not preview then
         -- Both sides must independently match the same selected outfit.
         if outfits[current] ~= route then return end
-        local material = StaticFindObject(route.material)
-        if pathOf(material) ~= route.material then return end
+        if pathOf(body:GetMaterial(0)) ~= route.material then return end
         model:SetSkeletalMeshAsset(field)
         if pathOf(model:GetSkeletalMeshAsset()) ~= route.mesh then return end
         preview = {id=id, original=current, route=route, hidden={}, slots={},
-                   actor=actor:GetAddress(), part=model:GetAddress(), model=model:GetFullName():match(" (.+)$"),
+                   actor=actor:GetAddress(), part=model:GetAddress(),
                    field=field:GetAddress(), updates=0, scans=0, idle=0, copies=0, peak=0}
         logOnce("inventory-on","Inventory avatar applied.")
     end
-    preview.open,preview.transient = true,false
-    -- The UI can signal a wardrobe change before the field timer has
+    preview.open = true
+    -- The UI can signal a wardrobe change before the field character has
     -- selected a route. Consume that hint only after validating the actual
     -- local capture chain, model and outfit above.
     preview.observed = preview.observed or expected ~= nil or pendingDisplay == preview.actor
     pendingDisplay = nil
     preview.updates = preview.updates+1
     visibility(parts,true,preview)
-    applyMaterials(model,preview)
+    local material = body:GetMaterial(0)
+    applyMaterials(model,preview,pathOf(material) == route.material and material or nil)
     if updateFit then updateFit(actor,model,pathOf(model:GetSkeletalMeshAsset()) == route.mesh,true) end
 end
 
@@ -350,7 +352,7 @@ local function release(body, parts)
     visibility(parts, false, state)
     local anim = body:GetAnimInstance()
     if state.layer and valid(anim) then
-        local layer = StaticFindObject(state.layer)
+        local layer = asset(state.layer, "/Script/Engine.AnimBlueprintGeneratedClass")
         if valid(layer) and valid(anim:GetLinkedAnimLayerInstanceByClass(layer)) then
             anim:UnlinkAnimClassLayers(layer)
         end
@@ -380,53 +382,59 @@ end
 local private = {}
 for _, route in pairs(outfits) do private[route.mesh] = route end
 
--- No UObject references survive a tick. Resolve the pawn and all owners again
--- after respawn, travel, model changes and possession changes.
-local tick = 0
--- OnAppliedBodyMesh_Binded belongs to the inventory/creator display actor.
--- Run after its own mesh change, before the next capture when possible.
--- Keep a timer fallback on older UE4SS builds.
 local function refreshMenu(pawn,body,expected)
     if checkingMenu then return end
     checkingMenu = true
     local start = os and os.clock and os.clock()
-    local ok,err = pcall(updateInventory,pawn,body,tick,expected)
+    local ok,err = pcall(updateInventory,pawn,body,expected)
     checkingMenu = false
     if start then
         local ms = (os.clock()-start)*1000
         if preview then preview.peak = math.max(preview.peak,ms) end
         if ms >= 8 then
-            local mode = expected and "callback" or "poll"
+            local mode = expected and "callback" or "deferred"
             logOnce("inventory-slow-"..mode,string.format("Inventory %s took %.1f ms",mode,ms))
         end
     end
     if not ok then logOnce("inventory","Inventory skipped: "..tostring(err)) end
 end
 
+requestMenu = function(opening)
+    defer(opening and "show" or "menu",opening and 250 or 1,function()
+        if not needsRefresh or not widgetID then return end
+        local pawn,body = ownedBody()
+        if not pawn then return end
+        if not state or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh then
+            requestBody()
+        else
+            refreshMenu(pawn,body,nil)
+        end
+    end)
+end
+
 local function onDisplayMesh(context)
     if checkingMenu then return end
     local actor = context:get()
-    if not state then
-        if widgetID and valid(actor) then pendingDisplay = actor:GetAddress() end
-        return
-    end
-    if preview and preview.open and preview.observed and state.route == preview.route
+    if state and preview and preview.open and preview.observed and state.route == preview.route
         and valid(actor) and actor:GetAddress() == preview.actor and not needsRefresh then
         -- A notification may be repeated without a mesh change. Read the
         -- event's component directly, never save or reconstruct a UObject.
-        local model = actor.SkeletalMesh
-        if valid(model) and model:GetAddress() == preview.part and same(model:GetOwner(),actor)
-            and pathOf(model:GetSkeletalMeshAsset()) == preview.route.mesh
-            and pathOf(model:GetMaterial(0)) == preview.route.material and idleCapture() then return end
+        local model = previewBody(actor)
+        if model and pathOf(model:GetSkeletalMeshAsset()) == preview.route.mesh
+            and pathOf(model:GetMaterial(0)) == preview.route.material and idleCapture() then
+            preview.idle = preview.idle+1
+            return
+        end
     end
     if not typed(actor,sceneClass("BP_Player_ForUI"))
         or not typed(actor:GetParentActor(),sceneClass("BP_PalPlayerCaptureSet_InGame")) then return end
     if widgetID then pendingDisplay = actor:GetAddress() end
     local pawn,body = ownedBody()
-    if pawn and pawn:GetAddress()==state.pawn and body:GetAddress()==state.body
+    if pawn and state and pawn:GetAddress()==state.pawn and body:GetAddress()==state.body
         and pathOf(body:GetSkeletalMeshAsset()) == state.route.mesh then
-        quiet = false
         refreshMenu(pawn,body,actor)
+    elseif widgetID then
+        requestBody()
     end
 end
 
@@ -455,18 +463,23 @@ local function watchMenu()
     end
     local display = sceneClass("BP_Player_ForUI")..":"
     closeHook = closeHook or menuHook(menuClass..":Destruct",function(menu)
-        if valid(menu) and menu:GetAddress() == widgetID then closeInventory() end
+        if valid(menu) and menu:GetAddress() == widgetID then
+            closeInventory()
+            requestBody()
+        end
     end)
     actorEndHook = actorEndHook or menuHook(display.."ReceiveEndPlay",function(actor)
         if preview and valid(actor) and actor:GetAddress() == preview.actor then
             closeInventory()
             preview = nil
+            requestBody()
         end
     end)
     copyHook = copyHook or menuHook(display.."CopyWeapon",function(actor)
         if updateFit and preview and preview.open and valid(actor) and actor:GetAddress() == preview.actor then
             preview.copies = preview.copies+1
             weaponChanged,needsRefresh = true,true
+            requestMenu()
         end
     end)
     if hookReady then return end
@@ -477,50 +490,28 @@ local function watchMenu()
         local success,reason = pcall(onDisplayMesh,context)
         if not success then logOnce("display-hook","Inventory callback skipped: "..tostring(reason)) end
     end)
-    if not ok then hookReady = false; logOnce("hook-error","Inventory timer fallback: "..tostring(err)) end
+    if not ok then hookReady = false; logOnce("hook-error","Inventory event unavailable: "..tostring(err)) end
 end
 
-local retry = {}
+-- Reacquire and revalidate the owner after every event, never write via
+-- a reference that survived an asynchronous load or a previous possession.
 local function update()
-    tick = tick + 1
-    if idleCapture() then
-        preview.idle = preview.idle+1
-        if preview.idle == 1 then logOnce("event-idle","Inventory idle; event-driven updates.") end
-        quiet = true
-        return
-    end
-    quiet = false
-    local pawn, body = ownedBody()
-    if not pawn then
-        if preview and preview.open then closeInventory() end
-        return
-    end
+    local pawn,body = ownedBody()
+    if not pawn then return end
     local id = pawn:GetFullName() .. "#" .. pawn:GetAddress() .. "/" .. body:GetAddress()
     if state and state.id ~= id then
         closeInventory()
         state,preview = nil,nil
     end
+    -- The default spawn mesh may belong to another outfit or sex.
+    if not pawn:IsCharacterMakeInfoInitialized() or body:IsApplyingMakeInfo() then
+        return nil,nil,true
+    end
     local current = pathOf(body:GetSkeletalMeshAsset())
-    if weaponChanged and preview and preview.open and state and preview.route == state.route
-        and current == state.route.mesh then
-        quiet = true
-        return pawn,body
-    end
-    if state and current == state.route.mesh and stableMenu(pawn) then
-        -- Keep checking the local outfit. Skip all part lists, equipment
-        -- walks, animation and material work until a change or close.
-        preview.idle = preview.idle+1
-        if preview.idle == 1 then logOnce("idle","Inventory idle; part scans suspended.") end
-        quiet = true
-        return
-    end
-    if current then
-        logOnce("owner", "Confirmed owning player and body.")
-        if not outfits[current] and not private[current] then
-            logOnce("vanilla", "No matching outfit. Keeping the original model.")
-        end
-    end
+    if not current then return nil,nil,true end
+    logOnce("owner", "Confirmed owning player and body.")
     local route = outfits[current] or private[current]
+    if not route then logOnce("vanilla", "No matching outfit. Keeping the original model.") end
     if updateFit and (not state or current ~= state.route.mesh) then
         updateFit(pawn,body,false)
     end
@@ -531,78 +522,153 @@ local function update()
     end
     if not route then return pawn, body end
 
-    if not state then
-        if (retry[route] or 0) > tick then return end
-        retry[route] = tick + 25
+    local entering,material = not state,nil
+    if entering then
         local replacement = asset(route.mesh, "/Script/Engine.SkeletalMesh")
-        local material = asset(route.material, "/Script/Engine.MaterialInstanceConstant")
-        if not replacement or not material then return end
+        material = asset(route.material, "/Script/Engine.MaterialInstanceConstant")
+        if not replacement or not material then return nil,nil,true end
         -- Asset loading can dispatch engine work. Re-check before any changes.
         local owner, target = ownedBody()
         if not same(owner, pawn) or not same(target, body)
-            or pathOf(body:GetSkeletalMeshAsset()) ~= current then return end
+            or pathOf(body:GetSkeletalMeshAsset()) ~= current then return nil,nil,true end
         if current ~= route.mesh then body:SetSkeletalMeshAsset(replacement) end
         if pathOf(body:GetSkeletalMeshAsset()) ~= route.mesh then
             logOnce("failed" .. route.mesh, "Mesh swap failed: " .. route.mesh)
-            return
+            return nil,nil,true
         end
-        retry[route] = nil
         state = { id = id, pawn = pawn:GetAddress(), body = body:GetAddress(),
-                  route = route, hidden = {}, slots = {}, nextLink = 0 }
+                  route = route, hidden = {}, slots = {} }
         logOnce("selected" .. route.mesh, "Selected " .. route.mesh)
     end
 
     visibility(parts, true, state)
-    applyMaterials(body,state)
-    if route.layer and tick >= state.nextLink then
-        state.nextLink = tick + 5
-        link(body, route)
+    local painted = applyMaterials(body,state,material)
+    if route.layer then
+        state.layer = nil
+        link(body,route)
     end
     if updateFit then
-        updateFit(pawn,body,pathOf(body:GetSkeletalMeshAsset()) == state.route.mesh)
+        updateFit(pawn,body,pathOf(body:GetSkeletalMeshAsset()) == state.route.mesh,false,entering)
     end
-    return pawn, body
+    return pawn,body,not painted or (route.layer and not state.layer)
 end
 
-if type(LoopInGameThreadWithDelay) ~= "function" then
-    logOnce("timer", "UE4SS game-thread timer unavailable. No changes made.")
+if type(RegisterHook) ~= "function" or type(ExecuteInGameThreadWithDelay) ~= "function" then
+    logOnce("api","UE4SS hooks and delayed game-thread callbacks are required. No changes made.")
     return
 end
-logOnce("start", "Started, waiting for a locally controlled player.")
-if animateSeat then
-    LoopInGameThreadWithDelay(25, function()
-        if quiet and not (state and state.seat) then return false end
-        local ok,err = pcall(animateSeat)
-        if not ok then logOnce("seat-error","Chair skipped: "..tostring(err)) end
-        return false
+
+local updating = false
+local function listen(path,fn)
+    local ok,err = pcall(RegisterHook,path,function(context,...)
+        if updating or checkingMenu then return end
+        local success,reason = pcall(fn,context:get(),...)
+        if not success then logOnce(path,"Event skipped: "..tostring(reason)) end
     end)
+    if not ok then logOnce(path,"Event unavailable: "..path.." "..tostring(err)) end
+    return ok
 end
-LoopInGameThreadWithDelay(200, function()
-    local prior = state
-    local start = os and os.clock and os.clock()
-    local ok, pawn, body = pcall(update)
-    if start then
-        local ms = (os.clock()-start)*1000
-        if ms >= 8 and state and state == prior then
-            logOnce("body-slow","Body update took "..tostring(ms).." ms")
-        end
+
+local function localCharacter(pawn)
+    return valid(pawn) and pawn:IsLocallyControlled() and same(pawn,ownedBody())
+end
+
+local function characterChanged(pawn)
+    if localCharacter(pawn) then requestBody() end
+end
+
+-- On 1.1.1 the slot event comes before the asynchronous mesh load. This BP
+-- receives a separate completion for the body, hair and head, in any order.
+local applied = "/Game/Pal/Blueprint/System/Volume/BP_PickMainMeshVolume.BP_PickMainMeshVolume_C:OnAppliedMakeInfo"
+local appliedHook = false
+local function bindBlueprints()
+    if not appliedHook and valid(StaticFindObject(applied)) then
+        appliedHook = listen(applied,function(_,param)
+            local part = param:get()
+            if not valid(part) then return end
+            local owner = part:GetOwner()
+            if valid(owner) and same(owner,ownedBody()) then requestBody() end
+        end)
     end
-    if not ok then
-        logOnce("update", "Update failed: " .. tostring(pawn))
-    elseif pawn then
-        if watchSeat and tick % 5 == 1 then
-            local ok,err = pcall(watchSeat)
-            if not ok then logOnce("seat-watcher","Seat hook skipped: "..tostring(err)) end
-        end
-        if watchGlider and tick % 5 == 1 then
-            local ok,err = pcall(watchGlider)
-            if not ok then logOnce("glider-watcher","Glider hook skipped: "..tostring(err)) end
-        end
-        if not menuEventsReady() and tick % 5 == 1 then
-            local watched,problem = pcall(watchMenu)
-            if not watched then logOnce("menu-monitor","Inventory monitor skipped: "..tostring(problem)) end
-        end
+    if watchSeat then watchSeat() end
+    if watchGlider then watchGlider() end
+    if not menuEventsReady() then watchMenu() end
+end
+
+-- Wait only for an incomplete transition. Completion notifications supersede
+-- the wait, including after a slow disk load. A missing pawn at the title
+-- screen is handled by the next possession event.
+local delays = {25,75,150,300,600,1200,2400,4800}
+local function refreshBody(attempt,possessing)
+    local ok,err = pcall(bindBlueprints)
+    if not ok then logOnce("bind","Blueprint hooks skipped: "..tostring(err)) end
+    local prior = state
+    updating = true
+    local success,pawn,body,incomplete = pcall(update)
+    updating = false
+    if not success then
+        logOnce("update","Update failed: "..tostring(pawn))
+        return
+    end
+    if pawn and (needsRefresh or initialMenuProbe or prior ~= state or not menuEventsReady()) then
         refreshMenu(pawn,body,nil)
     end
-    return false
+    if delays[attempt] and (incomplete or (not pawn and possessing and attempt <= 4)) then
+        defer("retry",delays[attempt],function() refreshBody(attempt+1,possessing) end)
+    end
+end
+
+requestBody = function(possessing)
+    if updating or checkingMenu then return end
+    pending.retry = nil
+    pending.possessing = pending.possessing or possessing
+    defer("body",1,function()
+        local restart = pending.possessing
+        pending.possessing = nil
+        refreshBody(1,restart)
+    end)
+end
+
+local function resetWorld()
+    pending = {}
+    state,preview = nil,nil
+    closeInventory()
+    initialMenuProbe = true
+end
+
+local function restart(controller)
+    if valid(controller) and controller:IsLocalPlayerController() then requestBody(true) end
+end
+local function localInventory(inventory)
+    local pawn = ownedBody()
+    if not pawn then return end
+    local playerState = pawn:GetController().PlayerState
+    if valid(playerState) and same(inventory,playerState:GetInventoryData()) then return pawn end
+end
+
+listen("/Script/Engine.PlayerController:ClientRestart",restart)
+listen("/Script/Engine.PlayerController:ServerAcknowledgePossession",restart)
+for _,name in ipairs({"OnCompleteInitializeParameter","OnRep_CharacterMakeInfo",
+                     "SetCharacterMakeInfo_ToAll","CallRespawnDelegate"}) do
+    listen("/Script/Pal.PalPlayerCharacter:"..name,characterChanged)
+end
+listen("/Script/Pal.PalPlayerInventoryData:OnUpdateEquipmentSlot",function(inventory)
+    if localInventory(inventory) then requestBody() end
 end)
+if requestEquipment then
+    listen("/Script/Pal.PalPlayerInventoryData:OnUpdateLoadoutSlot",function(inventory)
+        local pawn = localInventory(inventory)
+        if pawn then requestEquipment(pawn,true) end
+    end)
+    listen("/Script/Pal.PalJetpackGliderComponent:OnWeaponChanged",function(component)
+        if not valid(component) then return end
+        local pawn = component:GetOwner()
+        if localCharacter(pawn) then requestEquipment(pawn,false) end
+    end)
+end
+if type(RegisterLoadMapPreHook) == "function" then RegisterLoadMapPreHook(resetWorld) end
+if type(RegisterLoadMapPostHook) == "function" then
+    RegisterLoadMapPostHook(function() requestBody() end)
+end
+logOnce("start","Started, event-driven local appearance.")
+requestBody()

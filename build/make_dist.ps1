@@ -35,7 +35,7 @@
 # 未改修の場合がある。旧レイアウト前提のまま_internal\へchannel.txtを書き続けている
 # 可能性があり、その場合は追随が必要。fail-closed設計によりチャネル不明="unknown"に
 # 倒れるだけで、変換・起動自体は損なわれない)
-param([string]$Version = "v2.2.13.25", [string]$Suffix = "", [ValidateSet("booth", "itch", "github", "dev")][string]$Channel = "", [string]$CheckExeOut = "")
+param([string]$Version = "v2.2.13.26", [string]$Suffix = "", [ValidateSet("booth", "itch", "github", "dev")][string]$Channel = "", [string]$CheckExeOut = "")
 $ErrorActionPreference = "Stop"
 $Root = Split-Path $PSScriptRoot -Parent
 $Stage = Join-Path $Root "dist\stage\Uchinoko_for_Palworld"

@@ -99,7 +99,7 @@ def game(tmp_path, monkeypatch):
     helpers.mkdir(parents=True)
     paks.mkdir(parents=True)
     (paks / "Pal-Windows.pak").write_bytes(b"game")
-    (loader / "UE4SS.dll").write_bytes(b"LoopInGameThreadWithDelay\x00")
+    (loader / "UE4SS.dll").write_bytes(b"RegisterHook\x00ExecuteInGameThreadWithDelay\x00")
     (helpers / "UEHelpers.lua").touch()
     def stage(paths, pak, *, calm_hair=False):
         assert not calm_hair
@@ -148,6 +148,19 @@ def test_swap_rollback_if_lua_rename_fails(game, monkeypatch):
     assert pak.read_bytes() == b"old"
 
 
+@pytest.mark.parametrize("api", [
+    b"LoopInGameThreadWithDelay\x00",
+    b"RegisterHook\x00",
+    b"ExecuteInGameThreadWithDelay\x00",
+])
+def test_incompatible_loader_cannot_install_event_controller(game, api):
+    pak, mod = install._targets(game)
+    (mod.parent.parent / "UE4SS.dll").write_bytes(api)
+    with pytest.raises(ValueError, match="UE4SS"):
+        install.change(game, ["new"])
+    assert not pak.exists() and not mod.exists()
+
+
 def test_loader_or_global_conflict_never_falls_back_to_global(game):
     pak, mod = install._targets(game)
     other = game / "~mods" / "Uchinoko_Multi_123_P.pak"
@@ -188,6 +201,15 @@ def test_ownership_lifecycle_in_lua(wrapped):
         avatar.lua_source(routes), one, two, source("F", "Grass"), source("M", "Desert"),
         head, hair, gear, mesh, mesh + "2", mat, mat + "2", layer, wrapped)
     assert loops >= 90 and foreign == 0
+
+
+def test_lua_updates_only_on_local_events_or_incomplete_transitions():
+    lua = pytest.importorskip("lupa.lua54")
+    ctx = lua.LuaRuntime(unpack_returned_tuples=True)
+    ctx.execute(Path(__file__).with_name("local_avatar_mock.lua").read_text(encoding="utf-8"))
+    original, mesh, mat = "/Game/Pal/A.A", "/Game/Pal/B.B", "/Game/Pal/MI.MI"
+    source = avatar.lua_source({original: (mesh, None, mat)})
+    ctx.globals().exerciseEvents(source, original, mesh, mat)
 
 
 @pytest.mark.parametrize("weapon_scale,late", [(None, False), (0.8, False), (1.25, False), (0.5, True)])

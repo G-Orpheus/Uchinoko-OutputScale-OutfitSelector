@@ -8,6 +8,7 @@ local function object(name, class)
     function o:GetAddress() return self.address end
     function o:GetFullName() return self.class .. " " .. self.name end
     function o:IsA(t) return self.class == t.name end
+    function o:GetClass() return objects[self.class] end
     objects[name] = o
     return o
 end
@@ -27,10 +28,43 @@ local registry = engine("/Script/AssetRegistry.Default__AssetRegistryHelpers", "
 function registry:GetAsset(data)
     return StaticFindObject(data.PackageName .. "." .. data.AssetName)
 end
-function LoopInGameThreadWithDelay(ms, fn)
-    if ms == 25 then EXPECT.seat = fn return end
-    assert(ms == 200)
-    EXPECT.tick = fn
+-- Simulated game-thread queue. Advancing time alone never emits an event.
+local clock, jobs, signals = 0, {}, {}
+local function delayed(ms,fn)
+    assert(ms > 0)
+    jobs[#jobs+1]={at=clock+ms,fn=fn}
+    return #jobs
+end
+ExecuteInGameThreadWithDelay = delayed
+function LoopInGameThreadWithDelay() error("No permanent polling in the generated mod") end
+local function bind(name,fn)
+    assert(not signals[name],"duplicate hook "..name)
+    signals[name]=fn
+end
+RegisterHook = bind
+function RegisterLoadMapPreHook(fn) bind("preMap",fn) end
+function RegisterLoadMapPostHook(fn) bind("postMap",fn) end
+local function advance(ms)
+    local untilMs=clock+ms
+    local steps=0
+    while true do
+        local pos
+        for k,job in ipairs(jobs) do
+            if job.at<=untilMs and (not pos or job.at<jobs[pos].at) then pos=k end
+        end
+        if not pos then break end
+        local pending=table.remove(jobs,pos)
+        clock=pending.at
+        steps=steps+1
+        assert(steps<250, "unbounded work after event")
+        pending.fn()
+    end
+    clock=untilMs
+    assert(EXPECT.failures==0)
+end
+local function notify(name,actor)
+    local fn=assert(signals[name],name)
+    fn({get=function() return actor end})
 end
 local world, view = engine("world", "World"), engine("view", "Viewport")
 function view:GetWorld() return world end
@@ -82,6 +116,8 @@ local function actor(name, mine)
     function a:GetWorld() return self.world end
     function a:GetController() return self.controller end
     function a:IsLocallyControlled() return self.isLocal end
+    function a:IsCharacterMakeInfoInitialized() return not self.initializing end
+    function a.Mesh:IsApplyingMakeInfo() return self.loading end
     function a:K2_GetComponentsByClass(class)
         if self.tableList == "wrapped" then
             -- UE4SS c838a8ac returns a plain table of RemoteUnrealParam.
@@ -101,6 +137,9 @@ local function actor(name, mine)
     c.isLocal, c.Player, c.pawn = mine, engine("user" .. name, "LocalPlayer"), a
     function c:IsLocalPlayerController() return self.isLocal end
     function c:K2_GetPawn() return self.pawn end
+    c.PlayerState = engine("state" .. name, "PlayerState")
+    c.inventory = object("bag" .. name,"/Script/Pal.PalPlayerInventoryData")
+    function c.PlayerState:GetInventoryData() return c.inventory end
     a.controller = c
     return a
 end
@@ -115,14 +154,16 @@ package.loaded["UEHelpers"] = {
     FindOrAddFName = function(s) return s end
 }
 local function tick(n)
-    for _ = 1, n or 1 do
-        assert(EXPECT.tick() == false)
-        if EXPECT.seat then
-            for i=1,8 do assert(EXPECT.seat() == false) end
-        end
-        EXPECT.loops = EXPECT.loops + 1
-        assert(EXPECT.failures == 0)
-    end
+    advance((n or 1)*200)
+    EXPECT.loops = EXPECT.loops+(n or 1)
+end
+local function restart(n)
+    notify("/Script/Engine.PlayerController:ClientRestart",controller)
+    tick(n)
+end
+local function changed(n)
+    notify("/Script/Pal.PalPlayerInventoryData:OnUpdateEquipmentSlot",controller.inventory)
+    tick(n)
 end
 local function check(actor, h, a, g)
     assert(actor.parts[2].bHiddenInGame == h and actor.parts[3].bHiddenInGame == a
@@ -147,36 +188,36 @@ function exercise(source, one, two, skip, male, headpath, hairpath, gearpath,
     player.parts[6] = peer.parts[2] -- deliberately foreign component in list
     controller = peer.controller
     assert(load(source))()
-    tick()
+    changed()
     assert(EXPECT.writes == 0)
     controller = player.controller
     controller.Player.valid = false
-    tick()
+    changed()
     controller.Player.valid = true
     controller.pawn = peer
-    tick()
+    changed()
     controller.pawn = player
     player.world = peer
-    tick()
+    changed()
     player.world = world
     player.Mesh.owner = peer
-    tick()
+    changed()
     player.Mesh.owner = player
     player.Mesh.asset = opposite
-    tick()
+    changed()
     assert(EXPECT.writes == 0)
     player.Mesh.asset = selected
     missing[privateOne] = true
-    tick()
+    changed()
     assert(EXPECT.writes == 0)
     player.Mesh.reject = true
     missing[privateOne] = false
-    tick(25)
+    changed(25)
     check(player, false, false, false)
     assert(player.Mesh.asset == selected)
     player.Mesh.reject = false
     player.parts[3].bHiddenInGame = true -- already hidden by game
-    tick(25)
+    changed(25)
     assert(player.Mesh.asset == target and player.Mesh.mat == mat and player.Mesh.layer == abp)
     check(player, true, true, true)
     local writes = EXPECT.writes
@@ -184,35 +225,122 @@ function exercise(source, one, two, skip, male, headpath, hairpath, gearpath,
     assert(EXPECT.writes == writes)
     player.parts[4].bHiddenInGame = false
     player.Mesh.layer = nil
-    tick(5)
+    changed(5)
     assert(player.Mesh.layer == abp)
     check(player, true, true, true)
     player.Mesh.asset = unselected
-    tick()
+    changed()
     assert(player.Mesh.asset == unselected and not player.Mesh.layer and not player.Mesh.mat)
     check(player, false, true, false)
     player.tableList = true
     player.Mesh.asset = selected
     player.parts[3].bHiddenInGame = false
-    tick()
+    changed()
     assert(player.Mesh.asset == target and player.Mesh.layer == abp)
     player.Mesh.asset = second
-    tick()
+    changed()
     assert(player.Mesh.asset == targetTwo and not player.Mesh.layer and player.Mesh.mat == matTwo)
     check(player, true, true, true)
     player.Mesh.asset, player.Mesh.mat = opposite, other
-    tick()
+    changed()
     assert(player.Mesh.asset == opposite and player.Mesh.mat == other)
     check(player, false, false, false)
     player = actor("respawn", true)
     controller = player.controller
-    tick()
+    restart()
     assert(player.Mesh.asset == target)
     check(player, true, true, true)
     controller = peer.controller
     writes = EXPECT.writes
-    tick(10)
+    changed(10)
     assert(EXPECT.writes == writes and peer.Mesh.asset == selected)
     check(peer, false, false, false)
     return EXPECT.loops, EXPECT.failures
+end
+
+-- Timing cases captured with the 1.1.1 client. No simulated event is sent merely
+-- because the clock advances. A completion may follow all bounded retries.
+function exerciseEvents(source, original, replacement, materialName)
+    selected = engine(original, "SkeletalMesh")
+    unselected = engine("/Game/Other.Other", "SkeletalMesh")
+    local target = engine(replacement, "SkeletalMesh")
+    local material = engine(materialName, "MaterialInstanceConstant")
+    local peer = actor("remote",false)
+    player = actor("first",true)
+    controller = player.controller
+    player.initializing = true
+    local applied = "/Game/Pal/Blueprint/System/Volume/BP_PickMainMeshVolume.BP_PickMainMeshVolume_C:OnAppliedMakeInfo"
+    local function completed(part)
+        signals[applied]({get=function() return nil end},{get=function() return part end})
+    end
+    local reads, scans = 0, 0
+    local get, collect = stats.GetPlayerController, player.K2_GetComponentsByClass
+    function stats:GetPlayerController(v,n) reads=reads+1 return get(self,v,n) end
+    function player:K2_GetComponentsByClass(t) scans=scans+1 return collect(self,t) end
+    assert(load(source))()
+    advance(1)
+    assert(not signals[applied] and #jobs==1)
+    engine(applied,"Function")
+    advance(60000)
+    assert(#jobs==0 and EXPECT.writes==0, "never map the temporary spawn mesh")
+    assert(signals[applied], "bind after the class appears")
+    local before = reads
+    advance(60000)
+    assert(reads==before, "gave up on unfinished spawn")
+    player.initializing=false
+    notify("/Script/Pal.PalPlayerCharacter:OnCompleteInitializeParameter",peer)
+    notify("/Script/Pal.PalPlayerInventoryData:OnUpdateEquipmentSlot",peer.controller.inventory)
+    completed(peer.Mesh)
+    assert(#jobs==0,"foreign events must not start local updates")
+    notify("/Script/Pal.PalPlayerCharacter:OnCompleteInitializeParameter",player)
+    for _=1,12 do completed(player.Mesh) end
+    assert(#jobs==1,"coalesce native and BP notifications")
+    advance(1)
+    assert(player.Mesh.asset==target and player.Mesh.mat==material and scans==1)
+    assert(#jobs==0)
+    before=reads
+    advance(60000)
+    assert(reads==before and scans==1 and EXPECT.swaps==1,"no idle work")
+    -- In one frame, the old avatar is still resident and the game has
+    -- temporarily changed its material. Do not write during the transition.
+    player.Mesh.mat,player.Mesh.loading=nil,true
+    notify("/Script/Pal.PalPlayerInventoryData:OnUpdateEquipmentSlot",controller.inventory)
+    advance(120)
+    assert(player.Mesh.mat==nil and scans==1 and #jobs==1)
+    player.Mesh.asset=unselected
+    completed(player.Mesh)
+    advance(1)
+    player.Mesh.loading=false
+    advance(20000)
+    assert(player.Mesh.asset==unselected and player.Mesh.mat==nil and scans==2 and #jobs==0)
+    -- No mesh callback: the slot event and a finite retry still suffice.
+    player.Mesh.loading=true
+    notify("/Script/Pal.PalPlayerInventoryData:OnUpdateEquipmentSlot",controller.inventory)
+    advance(150)
+    player.Mesh.asset,player.Mesh.loading=selected,false
+    advance(200)
+    assert(player.Mesh.asset==target and EXPECT.swaps==2 and #jobs==0)
+    -- Supersede a long load by leaving the world. No stale job can apply
+    -- the old avatar to a new pawn before its own event.
+    player.Mesh.loading=true
+    completed(player.Mesh)
+    advance(5)
+    assert(#jobs==1)
+    signals.preMap()
+    player=actor("next",true)
+    controller=player.controller
+    before=reads
+    advance(60000)
+    assert(reads==before and player.Mesh.asset==selected)
+    controller.pawn=nil
+    signals.postMap()
+    advance(10)
+    assert(#jobs==0,"title screen does not poll for a pawn")
+    notify("/Script/Engine.PlayerController:ClientRestart",controller)
+    advance(40)
+    assert(#jobs==1,"possession may arrive before the pawn")
+    controller.pawn=player
+    advance(100)
+    assert(player.Mesh.asset==target and EXPECT.swaps==3 and #jobs==0)
+    assert(peer.Mesh.asset==selected and EXPECT.failures==0)
 end
