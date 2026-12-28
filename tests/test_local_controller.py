@@ -23,7 +23,7 @@ CLOTH = "SK_Player_Male_Outfit_Cloth001"
 COLD = "SK_Player_Male_Outfit_Cloth001_v03"
 
 
-def profile(name, keys, scale=0.8, gliders=True, weapons=True, seats=True, layer="default"):
+def profile(name, keys, scale=0.8, gliders=True, weapons=True, seats=True, layer="default", others=False):
     saved = dict(avatar_name=name, vrm_path="private/input/" + name + ".vrm", output_scale=scale)
     paths = avatar_assets.package_paths(saved)
     ns = paths["namespace"]
@@ -37,7 +37,7 @@ def profile(name, keys, scale=0.8, gliders=True, weapons=True, seats=True, layer
             local_avatar._object(root + "Meshes/SK_Uchi_" + key.removeprefix("SK_")),
             local_avatar._object(root + "Layers/" + abp, "_C") if abp else None,
             local_avatar._object(paths["mi"]))
-    text = "\n".join(local_controller._profile_lines(saved, routes, False, gliders, weapons, seats)) + "\n"
+    text = "\n".join(local_controller._profile_lines(saved, routes, False, gliders, weapons, seats, others)) + "\n"
     return saved, routes, text
 
 
@@ -205,3 +205,31 @@ def test_legacy_or_global_cannot_run_with_shared_controller(tmp_path):
         result, log = discover(tmp_path, {legacy: "old", **good})
         assert not result and "Disable old" in log
     assert not discover(tmp_path, {})[0]
+
+
+def test_shared_and_private_avatars_are_isolated_by_player_and_outfit(tmp_path):
+    a = profile("both", [IRON], others=True)
+    b = profile("mine", [CLOTH], 0.5, layer="none")
+    ctx = lua_context(tmp_path, {**files(a), **files(b)})
+    ctx.execute((ROOT / "tests/local_avatar_mock.lua").read_text(encoding="utf-8"))
+
+    def identity(group):
+        original, (mesh, layer, mat) = next(iter(group[1].items()))
+        return ctx.table(original=original, mesh=mesh, mat=mat, layer=layer)
+
+    head = next(iter(local_avatar._heads()))
+    failures = ctx.globals().exerciseAudience(local_controller.controller_lua(), identity(a), identity(b), head)
+    assert failures == 0 and ctx.globals().scans == 1
+    assert "skipped:" not in "".join(ctx.globals().logs.values())
+
+
+@pytest.mark.parametrize("before,after", [
+    ("others=1", "others=0"), ("others=1", "others=true"), ("others=1", ""),
+    ("others=1", "others=1\nothers=1"), ("Avatar/2", "Avatar/1"), ("Avatar/2", "Avatar/3")])
+def test_only_explicit_v2_profiles_can_change_other_players(tmp_path, before, after):
+    saved, routes, text = profile("both", [IRON], others=True)
+    legacy = profile("mine", [CLOTH])
+    data = {**files((saved, routes, text.replace(before, after))), **files(legacy)}
+    result, logs = discover(tmp_path, data)
+    assert list(result) == list(legacy[1]) and "Invalid or unreadable" in logs
+    assert not next(iter(result.values())).others

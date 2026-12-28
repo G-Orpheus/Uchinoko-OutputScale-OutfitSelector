@@ -72,7 +72,8 @@ local selected, second, unselected, opposite = nil, nil, nil, nil
 local head, hair, gear, other
 local player, controller
 local function written(o)
-    if not controller.isLocal or not player.isLocal or (o.owner ~= player and o.owner ~= EXPECT.preview) then
+    if not controller.isLocal or not player.isLocal or (o.owner ~= player and o.owner ~= EXPECT.preview
+        and not (EXPECT.allowed and EXPECT.allowed[o.owner])) then
         EXPECT.failures = EXPECT.failures + 1
     end
     EXPECT.writes = EXPECT.writes + 1
@@ -343,4 +344,115 @@ function exerciseEvents(source, original, replacement, materialName)
     advance(100)
     assert(player.Mesh.asset==target and EXPECT.swaps==3 and #jobs==0)
     assert(peer.Mesh.asset==selected and EXPECT.failures==0)
+end
+
+-- Deliberately mix a legacy self-only profile with an opt-in profile.
+function exerciseAudience(source, a, b, headPath)
+    head = engine(headPath,"SkeletalMesh")
+    selected,second = engine(a.original,"SkeletalMesh"),engine(b.original,"SkeletalMesh")
+    local target,ownOnly = engine(a.mesh,"SkeletalMesh"),engine(b.mesh,"SkeletalMesh")
+    local material = engine(a.mat,"MaterialInstanceConstant")
+    engine(b.mat,"MaterialInstanceConstant")
+    local layer = engine(a.layer,"AnimBlueprintGeneratedClass")
+    engine("/Script/Pal.PalPlayerState","Class")
+    local pack = "/Script/Pal.PalGliderObject"
+    engine(pack,"Class")
+    local gearPath = "/Game/Pal/Model/Character/Player/JetPack/JetPack001/SK_Player_Jetpack001.SK_Player_Jetpack001"
+    local gearAsset = engine(gearPath,"SkeletalMesh")
+    local function participant(name,isLocal)
+        local p = actor(name,isLocal)
+        local ps = object("ps-"..name,"/Script/Pal.PalPlayerState")
+        p.PlayerState,p.controller.PlayerState = ps,ps
+        function ps:GetPawn() return p end
+        local item = object(name..".pack",pack)
+        local root = engine(name..".mount","SceneComponent")
+        local model = mesh(item,"wing",gearAsset)
+        function item:K2_GetRootComponent() return root end
+        function item:GetAttachParentActor() return p end
+        function item:GetComponentByClass() return model end
+        function root:GetOwner() return item end
+        function root:GetAttachParent() return p.Mesh end
+        function root:GetAttachSocketName() return {ToString=function() return "spine_03" end} end
+        function model:GetAttachParent() return root end
+        function model:K2_GetComponentToWorld() return self end
+        model.RelativeScale3D = {X=1,Y=1,Z=1}
+        function model:SetRelativeScale3D(v) written(p.Mesh) self.RelativeScale3D=v end
+        function p.Mesh:GetNumChildrenComponents() return 1 end
+        function p.Mesh:GetChildComponent() return root end
+        p.pack = model
+        return p
+    end
+    player = participant("self",true)
+    controller = player.controller
+    local remote = participant("remote",false)
+    local newcomer = participant("later",false)
+    local foreign = participant("other world",false)
+    foreign.world = engine("other","World")
+    local ghost = participant("display",false)
+    ghost.PlayerState = player.PlayerState
+    local roster = {player.PlayerState,remote.PlayerState,foreign.PlayerState,ghost.controller.PlayerState}
+    local lookups = 0
+    function stats:GetNumPlayerStates(v)
+        assert(v == view)
+        lookups = lookups+1
+        return #roster
+    end
+    function stats:GetPlayerState(v,i)
+        assert(v == view and i>=0 and i<#roster)
+        return roster[i+1]
+    end
+    local applied = "/Game/Pal/Blueprint/System/Volume/BP_PickMainMeshVolume.BP_PickMainMeshVolume_C:OnAppliedMakeInfo"
+    engine(applied,"Function")
+    local function changedMesh(p)
+        signals[applied]( {get=function() return p end}, {get=function() return p.Mesh end} )
+    end
+    EXPECT.allowed = {[remote]=true,[newcomer]=true}
+    player.Mesh.asset = second
+    assert(load(source))()
+    advance(50)
+    assert(player.Mesh.asset==ownOnly and player.pack.RelativeScale3D.X==0.5)
+    assert(remote.Mesh.asset==target and remote.Mesh.mat==material and remote.Mesh.layer==layer)
+    assert(remote.pack.RelativeScale3D.X==0.8)
+    check(remote,true,false,false)
+    assert(foreign.Mesh.asset==selected and ghost.Mesh.asset==selected)
+    local count = lookups
+    advance(30000)
+    assert(#jobs==0 and lookups==count,"roster polling")
+    -- Remote player changes into a self-only outfit, local changes into shared.
+    remote.Mesh.asset,player.Mesh.asset=second,selected
+    for i=1,3 do changedMesh(remote) changedMesh(player) end
+    advance(20)
+    assert(remote.Mesh.asset==second and not remote.Mesh.mat and not remote.Mesh.layer)
+    check(remote,false,false,false)
+    assert(remote.pack.RelativeScale3D.X==1 and player.pack.RelativeScale3D.X==0.8)
+    assert(player.Mesh.asset==target and player.Mesh.mat==material)
+    -- Late replication, no foreign controller, reordered roster and two peers.
+    newcomer.controller=nil
+    notify("/Script/Engine.Pawn:OnRep_PlayerState",newcomer)
+    advance(30)
+    assert(newcomer.Mesh.asset==selected)
+    table.insert(roster,1,newcomer.PlayerState)
+    advance(300)
+    assert(newcomer.Mesh.asset==target)
+    remote.Mesh.asset=selected
+    changedMesh(remote)
+    advance(10)
+    assert(remote.Mesh.asset==target and remote.pack.RelativeScale3D.X==0.8)
+    -- The same player can also lose a pawn between notification and apply.
+    remote.Mesh.asset=selected
+    changedMesh(remote)
+    table.remove(roster,3)
+    advance(50)
+    assert(remote.Mesh.asset==selected)
+    newcomer.Mesh.asset=second
+    changedMesh(newcomer)
+    advance(30)
+    assert(newcomer.Mesh.asset==second and newcomer.pack.RelativeScale3D.X==1)
+    assert(player.Mesh.asset==target and player.pack.RelativeScale3D.X==0.8)
+    newcomer.Mesh.asset=selected
+    changedMesh(newcomer)
+    signals.preMap()
+    advance(30000)
+    assert(newcomer.Mesh.asset==selected and #jobs==0)
+    return EXPECT.failures
 end

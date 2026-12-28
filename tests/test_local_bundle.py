@@ -17,7 +17,7 @@ from test_local_controller import CLOTH, IRON, profile
 
 
 def make_item(directory, name, key, label, scale, calm):
-    saved, routes, _ = profile(name, [key], scale)
+    saved, routes, _ = profile(name, [key], scale, gliders=scale != 1, weapons=scale != 1, seats=scale != 1)
     outfit = next(o for o in outfit_selection.catalog() if Path(o).name == key)
     saved.update(selected_outfits=[outfit], sway_intensity="normal", _built_head_sway=calm)
     build = directory / name / "build"
@@ -195,3 +195,74 @@ def test_reject_ambiguous_mode(tmp_path, builds, mode):
     with pytest.raises(ValueError):
         local_bundle.export_bundle(dict(mode=mode, items=builds), dest)
     assert dest.read_bytes() == b"old"
+
+
+def test_default_alignment_and_opt_in_scope_per_row(tmp_path, builds):
+    items = builds[:2]
+    for item in items:
+        del item["gliders"], item["seats"]
+    items[0]["others"] = True
+    dest = tmp_path / "per-avatar.zip"
+    local_bundle.export_bundle(dict(items=items), dest)
+    with zipfile.ZipFile(dest) as z:
+        guide = z.read("README_Uchinoko.txt").decode("utf-8-sig")
+        assert "自分と他人 / Me and others" in guide and "自分だけ / Me only" in guide
+        assert "others=ON" not in guide
+        configs = [z.read(p).decode() for p in z.namelist() if p.endswith(".uchinoko")]
+        assert len(configs) == 2
+        shared = next(v for v in configs if IRON in v)
+        mine = next(v for v in configs if CLOTH in v)
+        assert shared.startswith("UchinokoAvatar/2\n") and "\nothers=1\n" in shared
+        assert mine.startswith("UchinokoAvatar/1\n") and "others=" not in mine
+        for text in configs:
+            assert "gliders=1\n" in text and "seats=1\n" in text
+
+
+@pytest.mark.parametrize("scale,enabled", [(1, False), (0.5, True), (1.25, True)])
+def test_auto_alignment_uses_snapshot_not_weapon_choice(tmp_path, scale, enabled):
+    item, _ = make_item(tmp_path, "User", CLOTH, "布の服", scale, False)
+    del item["gliders"], item["seats"]
+    item["weapons"] = False
+    plan, _ = local_bundle._plan(dict(items=[item]))
+    assert plan[0][-1] == dict(seats=enabled, gliders=enabled, weapons=False, others=False, calm=False)
+
+
+@pytest.mark.parametrize("value", ["false", None, 0, 1, "yes"])
+def test_invalid_scope_cannot_enable_others(builds, value):
+    builds[0]["others"] = value
+    with pytest.raises(ValueError, match="others"):
+        local_bundle._plan(dict(items=builds[:1]))
+
+
+def test_direct_plan_binds_settings_to_the_extracted_routes(tmp_path, monkeypatch):
+    import local_avatar
+    import local_install
+    items, paths = [], {}
+    for i, (key, scale) in enumerate([(CLOTH, 0.5), (IRON, 0.8)]):
+        item, (ns, routes) = make_item(tmp_path, "A" + str(i), key, "防具", scale, bool(i))
+        del item["gliders"], item["seats"]
+        item["others"] = i == 1
+        items.append(item)
+        paths[Path(item["pak"])] = ns, routes, bool(i)
+
+    def extract(path, routes, add, *, namespace, calm_hair):
+        ns, new, expected_calm = paths[path]
+        assert ns == namespace and calm_hair == expected_calm
+        routes.update(new)
+        add(local_avatar.PRIVATE + ns + "/Mesh", (b"header", b"body"))
+
+    monkeypatch.setattr(local_avatar, "_extract", extract)
+    plan, _ = local_bundle._plan(dict(items=items))
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    assert local_install._stage(stage, list(paths), plan=plan) == 2
+    script = (stage / local_install.MOD / local_install.SCRIPT).read_text(encoding="utf-8")
+    assert str(tmp_path) not in script
+    ctx = pytest.importorskip("lupa.lua54").LuaRuntime()
+    ctx.compile(script)
+    rules = ctx.execute(script.split("local headParts")[0] + "return outfits")
+    for path, (ns, routes, shared) in paths.items():
+        rule = rules[next(iter(routes))]
+        assert bool(rule.others) == shared and ns in rule.mesh
+        assert rule.fit.scale == (0.8 if shared else 0.5)
+        assert rule.fit.weapons != shared and rule.fit.seats and rule.fit.gliders

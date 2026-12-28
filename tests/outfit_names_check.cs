@@ -249,6 +249,7 @@ namespace DiveToPalworld
                     RequireOutfit(lang != Lang.Ja || (localOption.Text == "UE4SS版" && normalOption.Text == "通常版" &&
                         dialog.Controls["zipNormalHelp"].Text.Contains("頭部が消え") &&
                         dialog.Controls["zipLocalHelp"].Text.Contains("他のプレイヤー") &&
+                        dialog.Controls["zipLocalHelp"].Text.Contains("自分の画面だけ") &&
                         dialog.Controls["zipLocalHelp"].Text.Contains("UE4SS本体が必要")), "Both explanations visible");
                     RequireOutfit(dialog.Controls.OfType<RadioButton>().Count() == 2 && dialog.Controls["zipMode"] == null &&
                         ZipMode(dialog) == "bundle" && localOption.Checked && !normalOption.Checked &&
@@ -257,21 +258,25 @@ namespace DiveToPalworld
                     RequireOutfit(grid.Rows.Count == 2 && grid.Rows[0].Cells["scale"].Value.Equals("0.65×") &&
                         grid.Rows[1].Cells["outfits"].Value.Equals(OutfitDisplayName(other)), "Bundle builds");
                     RequireOutfit(grid.Rows[0].Cells["calm"].ReadOnly && !grid.Rows[1].Cells["calm"].ReadOnly &&
-                        grid.Rows[1].Cells["gliders"].ReadOnly && grid.Rows[1].Cells["weapons"].ReadOnly &&
-                        grid.Rows[1].Cells["seats"].ReadOnly, "Unavailable bundle options");
+                        grid.Rows[1].Cells["weapons"].ReadOnly, "Unavailable bundle options");
+                    var scope = (DataGridViewComboBoxColumn)grid.Columns["audience"];
+                    RequireOutfit(grid.Columns["gliders"] == null && grid.Columns["seats"] == null &&
+                        scope.Items.Count == 2 && scope.Items[0].Equals(T("SelfOnly")) &&
+                        scope.Items[1].Equals(T("BothPlayers")) && grid.Rows.Cast<DataGridViewRow>()
+                        .All(row => row.Cells["audience"].Value.Equals(scope.Items[0])), "Safe audience defaults");
                     string first = BundleRequest(dialog);
                     RequireOutfit(JsonBool(first, "root_builder", false) && !first.Contains("separate") &&
                         first.Contains(OutfitDisplayName(cloth)) && first.Contains(OutfitDisplayName(other)) &&
-                        first.Contains("\"gliders\":true,\"weapons\":true,\"seats\":true,\"calm\":false") &&
-                        first.Contains("\"gliders\":false,\"weapons\":false,\"seats\":false,\"calm\":true"), "Bundle defaults");
+                        first.Contains("\"others\":false,\"weapons\":true,\"calm\":false") &&
+                        first.Contains("\"others\":false,\"weapons\":false,\"calm\":true"), "Bundle defaults");
                     foreach (string key in BundleFlags) ToggleBundleColumn(grid, grid.Columns[key].Index);
                     string disabledRequest = BundleRequest(dialog);
                     foreach (string key in BundleFlags)
                         RequireOutfit(!disabledRequest.Contains("\"" + key + "\":true"), "Cannot disable default " + key);
-                    ToggleBundleColumn(grid, grid.Columns["gliders"].Index);
-                    ToggleBundleColumn(grid, grid.Columns["seats"].Index);
+                    grid.Rows[0].Cells["audience"].Value = scope.Items[1];
+                    ToggleBundleColumn(grid, scope.Index);
                     ToggleBundleColumn(grid, grid.Columns["calm"].Index);
-                    grid.Rows[1].Cells["seats"].Value = true; // A read-only cell must never be exported.
+                    grid.Rows[1].Cells["weapons"].Value = true; // A read-only cell must never be exported.
                     root.Checked = false;
                     RequireOutfit(!JsonBool(BundleRequest(dialog), "root_builder", true), "Standard layout");
                     root.Checked = true;
@@ -287,12 +292,12 @@ namespace DiveToPalworld
                             request.Contains("Small_PlayerSwap_P.pak") &&
                             request.Contains("Normal_PlayerSwap_P.pak"), "Checked selection");
                         RequireOutfit(request.Contains("\"snapshot\"") == local && request.Contains("\"calm\"") == local &&
-                            request.Contains("\"gliders\"") == local && request.Contains("\"weapons\"") == local &&
-                            request.Contains("\"seats\"") == local,
+                            request.Contains("\"others\"") == local && request.Contains("\"weapons\"") == local &&
+                            !request.Contains("\"seats\"") && !request.Contains("\"gliders\"") && scope.Visible == local,
                             "Settings leaked into another ZIP mode");
                         if (local)
-                            RequireOutfit(request.Contains("\"gliders\":true,\"weapons\":false,\"seats\":true,\"calm\":false") &&
-                                request.Contains("\"gliders\":false,\"weapons\":false,\"seats\":false,\"calm\":true"),
+                            RequireOutfit(request.Contains("\"others\":true,\"weapons\":false,\"calm\":false") &&
+                                request.Contains("\"others\":false,\"weapons\":false,\"calm\":true"),
                                 "Per-avatar bundle options");
                         foreach (Control option in dialog.Controls.OfType<ButtonBase>())
                             RequireOutfit(option.Left + option.GetPreferredSize(Size.Empty).Width <= dialog.ClientSize.Width,
@@ -303,7 +308,21 @@ namespace DiveToPalworld
                         RequireOutfit(dialog.Controls["zipSave"].Bottom < dialog.ClientSize.Height, "Clipped save");
                     }
                     localOption.Checked = true;
-                    RequireOutfit(BundleRequest(dialog).Contains("\"calm\":true"), "Settings lost after mode change");
+                    RequireOutfit(BundleRequest(dialog).Contains("\"calm\":true") &&
+                        BundleRequest(dialog).Contains("\"others\":true"), "Settings lost after mode change");
+                }
+                using (var direct = CreateAvatarDialog(items, true))
+                {
+                    var grid = (DataGridView)direct.Controls["bundleGrid"];
+                    RequireOutfit(direct.Controls["zipSave"].Enabled && !direct.Controls["bundleRoot"].Enabled &&
+                        !BundleRequest(direct).Contains("\"others\":true"), "Direct defaults");
+                    grid.Rows[1].Cells["audience"].Value = T("BothPlayers");
+                    string request = BundleRequest(direct);
+                    RequireOutfit(request.Contains("\"others\":true,\"weapons\":false,\"calm\":true") &&
+                        request.Contains("\"others\":false,\"weapons\":true,\"calm\":false"), "Direct per-avatar scope");
+                    foreach (Label label in direct.Controls.OfType<Label>())
+                        RequireOutfit(label.GetPreferredSize(new Size(label.Width, 0)).Height <= label.Height,
+                            "Direct wrap " + label.Text);
                 }
             }
             Strings.Current = Lang.Ja;
@@ -323,10 +342,8 @@ namespace DiveToPalworld
                     var grid = (DataGridView)dialog.Controls["bundleGrid"];
                     RequireOutfit(dialog.Controls["zipWarning"].Text == T("BundleOverlap") &&
                         dialog.Controls["zipSave"].Enabled, "Overlapping local targets");
-                    RequireOutfit(grid.Rows[1].Cells["gliders"].ReadOnly == (scale != 1.25) &&
-                        CheckedOption(grid.Rows[1], "gliders") == (scale == 1.25) &&
+                    RequireOutfit(grid.Rows[1].Cells["weapons"].ReadOnly == (scale != 1.25) &&
                         CheckedOption(grid.Rows[1], "weapons") == (scale == 1.25) &&
-                        CheckedOption(grid.Rows[1], "seats") == (scale == 1.25) &&
                         grid.Rows[1].Cells["calm"].ReadOnly && !CheckedOption(grid.Rows[1], "calm"),
                         "Scale and missing physics");
                     ((RadioButton)dialog.Controls["zipNormal"]).Checked = true;
@@ -338,7 +355,7 @@ namespace DiveToPalworld
             using (var dialog = CreateBundleDialog(new List<ListViewItem> { items[1] }))
             {
                 RequireOutfit(BundleRequest(dialog).Contains(
-                    "\"gliders\":true,\"weapons\":true,\"seats\":true,\"calm\":true"), "All four defaults");
+                    "\"others\":false,\"weapons\":true,\"calm\":true"), "Available checkbox defaults");
             }
             File.Delete(snapshot);
             using (var dialog = CreateBundleDialog(new List<ListViewItem> { items[1] }))

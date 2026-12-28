@@ -228,3 +228,12 @@ def test_inventory_uses_only_the_local_inventory_camera_and_matching_outfit(weap
         source = avatar.with_alignment(source, weapon_scale, True, True, True)
     loops = ctx.globals().exerciseInventory(source, original, mesh, mat, layer, head, hair, gear, weapon_scale, late)
     assert loops > (30 if late else 70)
+
+
+@pytest.mark.parametrize("request_data", [None, {}, {"mode": "normal"}, {"mode": "bundle", "items": []}])
+def test_invalid_direct_plan_never_removes_install(game, request_data):
+    install.change(game, ["A"])
+    pak, mod = install._targets(game)
+    with pytest.raises(ValueError):
+        install.apply_plan(game, request_data)
+    assert pak.read_bytes() == b"A" and (mod / install.SCRIPT).read_bytes() == b"--A"

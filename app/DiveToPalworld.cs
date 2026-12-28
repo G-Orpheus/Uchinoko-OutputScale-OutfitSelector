@@ -102,11 +102,13 @@ namespace DiveToPalworld
             { "UnknownTargets", new[] { "記録なし（旧版）", "No record (legacy)", "기록 없음 (이전 버전)", "無記錄（舊版）", "无记录（旧版）" } },
             { "OutfitSummary", new[] { "{0}件（{1} ほか）", "{0} incl. {1}", "{0}개 ({1} 등)", "{0} 件（{1} 等）", "{0} 件（{1} 等）" } },
             { "AllTargets", new[] { "全防具（{0}件）", "All outfits ({0})", "모든 방어구 ({0}개)", "全部防具（{0} 件）", "全部防具（{0} 件）" } },
-            { "BundleHelp", new[] { "使える補正は最初からオンです。列名をクリックするとまとめて切り替えられます。灰色の項目は使えません。\n髪や頭飾りの揺れが不自然なときは「髪の揺れ抑制」をオンのままにしてください。", "Available options start on. Click a column heading to toggle them together. Grey cells are unavailable.\nLeave Dampen hair on if hair or head accessories move unnaturally.", "사용 가능한 보정은 기본으로 켜져 있습니다. 열 제목을 클릭하면 일괄 전환합니다. 회색 항목은 사용할 수 없습니다.\n머리카락이나 머리 장식이 부자연스럽게 흔들리면 머리카락 보정을 켜 두세요.", "可用的修正預設開啟。按欄名可一次切換該欄。灰色項目無法使用。\n頭髮或頭飾擺動不自然時，請保持「減少擺動」開啟。", "可用的调整默认开启。单击列名可以批量切换该列。灰色项目不可用。\n头发或头饰摆动不自然时，请保持「减小摆动」开启。" } },
+            { "BundleHelp", new[] { "着座時の腰の高さと滑空装備は倍率に合わせて自動補正します。武器と髪の揺れ抑制は列名のクリックで一括切り替えできます。\n髪や頭飾りの動きが不自然なときは「髪の揺れ抑制」をオンにしてください。灰色の項目は使えません。", "Seat height and gliding gear adjust automatically to scale. Click a checkbox heading to toggle the column.\nUse Dampen hair if hair or head accessories move unnaturally. Grey cells are unavailable.", "배율에 따라 착석 높이와 활공 장비가 자동 조정됩니다. 체크 열 제목을 누르면 일괄 전환됩니다.\n머리카락이나 머리 장식이 부자연스럽게 움직이면 흔들림 억제를 켜세요. 회색 항목은 사용할 수 없습니다.", "依倍率自動調整坐姿高度與滑翔裝備。按核取方塊的欄名可切換整欄。\n若頭髮或頭飾擺動不自然，請開啟減少擺動。灰色項目無法使用。", "按倍率自动调整坐姿高度和滑翔装备。点击复选框列名可切换整列。\n若头发或头饰摆动不自然，请开启减小摆动。灰色项目不可用。" } },
+            { "Audience", new[] { "適用先", "Apply to", "적용 대상", "套用對象", "应用对象" } },
+            { "SelfOnly", new[] { "自分だけ", "Me only", "나만", "僅自己", "仅自己" } },
+            { "BothPlayers", new[] { "自分と他人", "Me and others", "나와 다른 플레이어", "自己和其他玩家", "自己和其他玩家" } },
+            { "ApplyUE", new[] { "ゲームに適用", "Apply to game", "게임에 적용", "套用至遊戲", "应用到游戏" } },
             { "BundleScale", new[] { "倍率", "Scale", "배율", "倍率", "倍率" } },
-            { "BundleGliders", new[] { "滑空装備", "Gliders", "활공 장비", "滑翔裝備", "滑翔装备" } },
             { "BundleWeapons", new[] { "武器", "Weapons", "무기", "武器", "武器" } },
-            { "BundleSeat", new[] { "椅子の高さ", "Seat height", "의자 높이", "座椅高度", "座椅高度" } },
             { "BundleHair", new[] { "髪の揺れ抑制", "Dampen hair", "머리카락 보정", "減少頭髮擺動", "减小头发摆动" } },
             { "BundleRoot", new[] { "Root Builder用に配置する（使わない場合はオフ）", "Use the Root Builder layout (uncheck for standard installation)", "Root Builder용으로 배치 (사용하지 않으면 해제)", "使用 Root Builder 配置（不使用時取消勾選）", "使用 Root Builder 布局（不使用时取消勾选）" } },
             { "BundleOverlap", new[] { "同じ性別・防具が重複しています。重複した防具では元の姿に戻ります。", "Overlapping outfits keep their original appearance.", "성별과 방어구가 겹치는 경우 해당 방어구는 원래 모습으로 표시됩니다.", "性別和防具重複時，該防具會維持原貌。", "性别和防具重复时，该防具会保持原貌。" } },
@@ -115,7 +117,7 @@ namespace DiveToPalworld
             { "TipZipExport", new[] { "左端でチェックしたアバターをまとめて1つのZIPに出力します。", "Check avatars on the left to export them in a single ZIP.", "왼쪽에서 체크한 아바타를 ZIP 하나로 내보냅니다.", "將左側勾選的虛擬形象匯出為一個 ZIP。", "将左侧勾选的虚拟形象导出为一个 ZIP。" } },
             { "ZipContent", new[] { "出力内容", "Contents", "내보낼 항목", "匯出內容", "导出内容" } },
             { "ZipSet", new[] { "UE4SS版", "UE4SS", "UE4SS 버전", "UE4SS 版", "UE4SS 版" } },
-            { "ZipSetHelp", new[] { "対象防具以外でも頭部が消えず、同じ防具を装備した他のプレイヤーの見た目も変わりません。", "Heads stay visible in other outfits. Other players in the same outfit keep their original appearance.", "다른 방어구에서도 머리가 사라지지 않고, 같은 방어구를 착용한 다른 플레이어의 모습도 바뀌지 않습니다.", "穿其他防具時頭部仍會顯示，穿著相同防具的其他玩家外觀也不會改變。", "穿其他防具时头部仍会显示，穿着相同防具的其他玩家外观也不会改变。" } },
+            { "ZipSetHelp", new[] { "対象外の防具では頭が残ります。「自分と他人」なら同じ防具の他のプレイヤーも自分の画面だけで変わります。", "Heads stay visible in other outfits. “Me and others” also changes players in matching outfits on your screen only.", "다른 방어구에서도 머리가 보입니다. ‘나와 다른 플레이어’는 같은 방어구를 입은 플레이어도 내 화면에서만 바꿉니다.", "穿其他防具時頭部仍會顯示。「自己和其他玩家」僅在你的畫面上也改變穿相同防具的玩家。", "穿其他防具时头部仍会显示。“自己和其他玩家”仅在你的画面上也改变穿相同防具的玩家。" } },
             { "ZipNeedsUE", new[] { "UE4SS本体が必要です。", "Requires UE4SS.", "UE4SS 본체가 필요합니다.", "需要 UE4SS 本體。", "需要 UE4SS 本体。" } },
             { "ZipInstall", new[] { "チェックしたアバターと共通制御MODが入っています。UE4SS本体を別途用意し、このZIPをMO2に導入してください。", "Includes the checked avatars and controller. Install UE4SS separately and add this ZIP to MO2.", "체크한 아바타와 공통 제어 MOD가 포함되어 있습니다. UE4SS를 별도로 준비하고 ZIP을 MO2에 설치하세요.", "包含勾選的虛擬形象及共用控制 MOD。請另備 UE4SS 並將 ZIP 安裝到 MO2。", "包含勾选的虚拟形象及共用控制 MOD。请另备 UE4SS 并将 ZIP 安装到 MO2。" } },
             { "ZipChecked", new[] { "チェックしたアバター　{0}件", "Checked avatars　{0}", "체크한 아바타 {0}개", "已勾選 {0} 個虛擬形象", "已勾选 {0} 个虚拟形象" } },
@@ -126,13 +128,11 @@ namespace DiveToPalworld
             { "CountMods", new[] { "チェック中　{0} / {1} 件", "Checked　{0} / {1}", "체크됨　{0} / {1}개", "已勾選　{0} / {1} 個", "已勾选　{0} / {1} 个" } },
             { "ZipNormal", new[] { "通常版", "Standard", "일반 버전", "一般版", "普通版" } },
             { "ZipNormalHelp", new[] { "対象防具以外では頭部が消え、同じ防具を装備したすべてのプレイヤーの見た目が変わります。", "Heads disappear in other outfits. Everyone wearing the target outfit changes appearance on your screen.", "대상 외 방어구에서는 머리가 사라지며, 같은 방어구를 착용한 모든 플레이어의 모습이 바뀝니다.", "穿其他防具時頭部會消失，穿著相同目標防具的所有玩家都會改變外觀。", "穿其他防具时头部会消失，穿着相同目标防具的所有玩家都会改变外观。" } },
-            { "FitGliders", new[] { "グライダーとウイングパックをアバターと同じ倍率に合わせる（試験版）", "Match glider and wing pack scale to the avatar (experimental)", "글라이더와 윙 팩을 아바타와 같은 배율로 조정 (실험 기능)", "將滑翔傘和滑翔翼背包調整為與虛擬形象相同的倍率（試驗版）", "将滑翔伞和滑翔翼背包调整为与虚拟形象相同的倍率（试验版）" } },
             { "FitWeapons", new[] { "手に持つ武器・背中の武器をアバターと同じ倍率に合わせる（試験版）", "Match held and back-mounted weapons to the avatar's scale (experimental)", "손에 들거나 등에 멘 무기를 아바타와 같은 배율로 조정 (실험 기능)", "將手持與背上的武器調整為與虛擬形象相同的倍率（試驗版）", "将手持和背上的武器调整为与虚拟形象相同的倍率（试验版）" } },
             { "FitWeaponNote", new[] { "武器の種類によっては、手の位置や発射位置、エフェクトがずれることがあります。", "Some weapons may show misaligned grips, firing positions or effects.", "무기에 따라 손 위치, 발사 위치 또는 효과가 어긋날 수 있습니다.", "部分武器的握持位置、發射位置或特效可能偏移。", "部分武器的握持位置、发射位置或特效可能偏移。" } },
-            { "FitSeat", new[] { "椅子・ベンチに座っている間だけ腰の高さを補正する（試験版）", "Adjust hip height while seated on chairs and benches (experimental)", "의자와 벤치에 앉아 있을 때만 허리 높이 조정 (실험 기능)", "只在坐上椅子或長椅時調整臀部高度（試驗版）", "仅在坐上椅子或长椅时调整臀部高度（试验版）" } },
             { "FitUnavailable", new[] { "等倍で変換したMODや、変換時の倍率が不明なMODでは補正できません。", "Adjustments are unavailable at normal size or when the saved scale is unknown.", "원래 크기이거나 변환 배율을 알 수 없는 MOD는 조정할 수 없습니다.", "原始大小或無法確認轉換倍率的 MOD 無法調整。", "原始大小或无法确认转换倍率的 MOD 无法调整。" } },
             { "ZipCalm", new[] { "髪や頭飾りの揺れを抑える（揺れ方が不自然なときに使用・頭部の揺れあり限定・試験版）", "Reduce unnatural hair or head accessory movement (requires head physics, experimental)", "머리카락이나 머리 장식이 부자연스럽게 흔들릴 때 줄이기 (머리 물리 효과 필요, 실험 기능)", "頭髮或頭飾擺動不自然時，減少擺動（需有頭部物理擺動，試驗版）", "头发或头饰摆动不自然时，减小摆动（需有头部物理摆动，试验版）" } },
-            { "ZipLegacy", new[] { "自分専用に必要な変換記録がありません。使うにはフル変換をやり直してください。", "No build record for local mode. Run a full conversion to enable it.", "전용 모드용 변환 기록이 없습니다. 전체 변환을 다시 실행하세요.", "缺少個人版所需的轉換記錄。請重新完整轉換。", "缺少个人版所需的转换记录。请重新完整转换。" } },
+            { "ZipLegacy", new[] { "UE4SS版に必要な変換記録がありません。使うにはフル変換をやり直してください。", "No build record for UE4SS mode. Run a full conversion to enable it.", "UE4SS 모드용 변환 기록이 없습니다. 전체 변환을 다시 실행하세요.", "缺少UE4SS 版所需的轉換記錄。請重新完整轉換。", "缺少UE4SS 版所需的转换记录。请重新完整转换。" } },
             { "ZipSave", new[] { "保存先を選ぶ…", "Save as…", "저장 위치 선택…", "另存新檔…", "另存为…" } },
             { "BtnDialogCancel", new[] { "キャンセル", "Cancel", "취소", "取消", "取消" } },
             { "ZipDone", new[] { "ZIPを保存しました。ゲームには適用していません。", "ZIP saved. It has not been installed.", "ZIP을 저장했습니다. 게임에 적용되지 않았습니다.", "ZIP 已儲存，尚未套用至遊戲。", "ZIP 已保存，尚未应用到游戏。" } },
@@ -179,14 +179,14 @@ namespace DiveToPalworld
             { "TipPakOrder", new[] { "列名をクリックで並べ替え、もう一度クリックで逆順。行をドラッグして好きな順に変更できます。", "Click a column to sort, click again to reverse. Drag rows to set a custom order.", "열 제목을 클릭하면 정렬되고 다시 클릭하면 역순이 됩니다. 행을 드래그해 순서를 바꿀 수 있습니다.", "點選欄名排序，再點一次反向排序。拖曳各列可自訂順序。", "点击列名排序，再次点击反向排序。拖动行可自定义顺序。" } },
             { "ColCreatedAt", new[] { "作成日時", "Created", "생성 일시", "建立時間", "创建时间" } },
             { "BtnApply", new[] { "通常適用（同じ服の全員）", "Normal (all wearers)", "일반 적용 (같은 옷 모두)", "一般套用（同裝玩家）", "普通应用（同装玩家）" } },
-            { "BtnLocal", new[] { "自分だけに適用（UE4SS）", "Local only (UE4SS)", "나에게만 적용 (UE4SS)", "僅套用至自己 (UE4SS)", "仅应用于自己 (UE4SS)" } },
-            { "TipLocal", new[] { "試験版。自分が選んだ防具を着ている間だけ頭・髪・頭装備を隠します。通常適用と併用できません。", "Experimental. Hide the head, hair and headgear only on your character in selected outfits. Use separately from normal mode.", "시험판. 선택한 방어구를 착용한 내 캐릭터의 머리, 머리카락, 머리 장비만 숨깁니다. 일반 적용과 함께 사용할 수 없습니다.", "試驗版。僅在自己穿著所選防具時隱藏頭部、頭髮和頭部裝備。不可與一般套用並用。", "试验版。仅在自己穿着所选防具时隐藏头部、头发和头部装备。不能与常规应用同时使用。" } },
-            { "LocalConfirm", new[] { "試験版です。専用PAKとUE4SSのLuaスクリプトをゲームに配置します。チェックしたMODで自分専用のセットを作り直します。\n\nまずソロで確認してください。マルチでの動作確認は一部の環境に限られます。利用条件とサーバーの許可を確認してください。\n\n自分だけに適用しますか？", "Experimental. Install a private PAK and a UE4SS Lua script, replacing the local set with the checked MODs.\n\nTest solo first. Multiplayer testing has been limited. Check the terms and server permissions.\n\nApply to your character only?", "시험판입니다. 전용 PAK와 UE4SS Lua 스크립트를 설치하고 선택한 MOD로 전용 세트를 교체합니다.\n\n먼저 싱글에서 확인하세요. 멀티플레이는 일부 환경에서만 확인했습니다. 이용 조건 및 서버 허가를 확인하세요.\n\n내 캐릭터에만 적용할까요?", "試驗版。安裝專用 PAK 與 UE4SS Lua 腳本，以勾選的 MOD 取代個人套用組合。\n\n請先在單人模式測試。多人模式僅在部分環境中測試過。請確認使用條款和伺服器許可。\n\n僅套用至自己嗎？", "试验版。安装专用 PAK 和 UE4SS Lua 脚本，使用勾选的 MOD 替换个人应用组合。\n\n请先在单人模式测试。多人模式仅在部分环境中测试过。请确认使用条款及服务器许可。\n\n仅应用于自己吗？" } },
+            { "BtnLocal", new[] { "UE4SSで適用…", "Apply with UE4SS…", "UE4SS로 적용…", "使用 UE4SS 套用…", "使用 UE4SS 应用…" } },
+            { "TipLocal", new[] { "アバターごとに適用先を選んでゲームに配置します。通常版との併用はできません。", "Choose who to change per avatar. Remove normal installs first.", "아바타별로 적용 대상을 선택합니다. 일반 버전과 함께 사용할 수 없습니다.", "依虛擬形象選擇套用對象，無法與一般版共用。", "按虚拟形象选择应用对象，无法与常规版共用。" } },
+            { "LocalConfirm", new[] { "選択したMODでUE4SS版のPAKとLuaをゲームに配置し、前のセットを置き換えます。\n試験版です。まずソロで確認し、マルチではサーバーのルールに従ってください。", "Install the selected PAK and Lua files, replacing the previous UE4SS set.\nExperimental. Test solo first and follow server rules in multiplayer.", "선택한 MOD의 PAK와 Lua로 이전 UE4SS 세트를 교체합니다.\n시험판입니다. 먼저 솔로로 테스트하고 멀티플레이에서는 서버 규칙을 지키세요.", "安裝所選的 PAK 與 Lua，取代既有的 UE4SS 組合。\n試驗版。請先在單人模式測試，連線時請遵守伺服器規則。", "安装所选的 PAK 和 Lua，替换现有的 UE4SS 组合。\n试验版。请先在单人模式测试，联机时请遵守服务器规则。" } },
             { "LocalConflict", new[] { "適用方法を切り替えるときは、先に「直接適用をすべて解除」を押してください。", "Use “Clear direct installs” before switching modes.", "모드를 전환하기 전에 「직접 적용 모두 해제」를 누르세요.", "切換前請先按「解除所有直接套用」。", "切换前请先按“解除所有直接应用”。" } },
-            { "LocalError", new[] { "自分専用の処理に失敗しました。ログで原因を確認してください。適用には対応するUE4SSと通常版PAKの解除が必要です。", "Local operation failed. Check the log. Applying requires a compatible UE4SS and removal of global PAKs.", "전용 작업 실패. 로그를 확인하세요. 적용하려면 호환되는 UE4SS가 필요하며 일반 PAK를 해제해야 합니다.", "個人模式操作失敗，請查看記錄。套用需要相容的 UE4SS，並先解除一般 PAK。", "个人模式操作失败，请查看日志。应用需要兼容的 UE4SS，并先解除常规 PAK。" } },
-            { "LocalInstalled", new[] { "自分専用の防具{0}件を配置しました。ゲーム内でご確認ください。", "Installed {0} local outfits. Check in game.", "전용 방어구 {0}개를 설치했습니다. 게임에서 확인하세요.", "已安裝 {0} 件個人防具。請在遊戲內確認。", "已安装 {0} 件个人防具。请在游戏内确认。" } },
-            { "LocalStatus", new[] { "自分専用ファイルあり（UE4SS）", "Local files (UE4SS)", "전용 파일 있음 (UE4SS)", "已有個人檔案 (UE4SS)", "已有个人文件 (UE4SS)" } },
-            { "LocalDelete", new[] { "自分専用の適用セットは残ります。解除には「直接適用をすべて解除」を使ってください。", "The local set stays installed. Use “Clear direct installs” to remove it.", "전용 세트는 유지됩니다. 「직접 적용 모두 해제」로 제거하세요.", "個人套用組合會保留。請用「解除所有直接套用」移除。", "个人应用组合会保留。请用“解除所有直接应用”移除。" } },
+            { "LocalError", new[] { "UE4SS版の処理に失敗しました。ログで原因を確認してください。適用には対応するUE4SSと通常版PAKの解除が必要です。", "UE4SS operation failed. Check the log. Applying requires a compatible UE4SS and removal of global PAKs.", "UE4SS 작업 실패. 로그를 확인하세요. 적용하려면 호환되는 UE4SS가 필요하며 일반 PAK를 해제해야 합니다.", "UE4SS 模式操作失敗，請查看記錄。套用需要相容的 UE4SS，並先解除一般 PAK。", "UE4SS 模式操作失败，请查看日志。应用需要兼容的 UE4SS，并先解除常规 PAK。" } },
+            { "LocalInstalled", new[] { "UE4SS版の防具{0}件を配置しました。ゲーム内でご確認ください。", "Installed {0} UE4SS outfits. Check in game.", "UE4SS 방어구 {0}개를 설치했습니다. 게임에서 확인하세요.", "已安裝 {0} 件UE4SS 防具。請在遊戲內確認。", "已安装 {0} 件UE4SS 防具。请在游戏内确认。" } },
+            { "LocalStatus", new[] { "適用ファイルあり（UE4SS）", "Local files (UE4SS)", "UE4SS 파일 있음 (UE4SS)", "已有UE4SS 檔案 (UE4SS)", "已有UE4SS 文件 (UE4SS)" } },
+            { "LocalDelete", new[] { "UE4SS版の適用セットは残ります。解除には「直接適用をすべて解除」を使ってください。", "The UE4SS set stays installed. Use “Clear direct installs” to remove it.", "UE4SS 세트는 유지됩니다. 「직접 적용 모두 해제」로 제거하세요.", "UE4SS 套用組合會保留。請用「解除所有直接套用」移除。", "UE4SS 应用组合会保留。请用“解除所有直接应用”移除。" } },
             { "BtnRemoveMod", new[] { "直接適用をすべて解除", "Clear direct installs", "직접 적용 모두 해제", "解除所有直接套用", "解除所有直接应用" } },
             { "BtnCheckAllMods", new[] { "すべてチェック", "Check all", "모두 체크", "全部勾選", "全部勾选" } },
             { "BtnClearModChecks", new[] { "チェックを全解除", "Clear checks", "체크 모두 해제", "取消全部勾選", "取消全部勾选" } },
@@ -252,7 +252,7 @@ namespace DiveToPalworld
             { "StatusAppliedCountFormat", new[] { "{0}件のMODを適用しました", "Applied {0} MOD(s)", "MOD {0}개를 적용했습니다", "已套用 {0} 個 MOD", "已应用 {0} 个 MOD" } },
             { "MsgApplySuccessCountFormat", new[] { "{0}件のMODを適用しました。\nゲームを起動して確認してください。", "Applied {0} MOD(s).\nStart the game to check the result.", "MOD {0}개를 적용했습니다.\n게임을 실행하여 확인하세요.", "已套用 {0} 個 MOD。\n請啟動遊戲確認。", "已应用 {0} 个 MOD。\n请启动游戏确认。" } },
             { "ConfirmDeleteAppliedMod", new[] { "下記の直接適用中のPAKも削除されます。", "Also removes the directly installed PAKs listed below.", "아래 직접 적용된 PAK도 삭제됩니다.", "也會刪除以下直接安裝的 PAK。", "也会删除以下直接安装的 PAK。" } },
-            { "HeadMeshWarning", new[] { "通常適用では対象外の防具でも頭が消えます。「自分だけに適用」は選択した防具だけが対象です。", "Normal mode hides heads even in unselected outfits. Local mode targets selected outfits only.", "일반 적용 시 선택하지 않은 방어구에서도 머리가 사라집니다. 전용 모드는 선택한 방어구만 대상으로 합니다.", "一般套用也會隱藏未選防具的頭部。個人模式僅影響所選防具。", "常规应用也会隐藏未选防具的头部。个人模式仅影响所选防具。" } },
+            { "HeadMeshWarning", new[] { "通常版は対象外の防具でも頭が消えます。UE4SS版は選んだ防具だけが対象です。", "Normal mode hides heads even in unselected outfits. UE4SS only affects selected outfits.", "일반 적용 시 선택하지 않은 방어구에서도 머리가 사라집니다. UE4SS는 선택한 방어구만 대상으로 합니다.", "一般套用也會隱藏未選防具的頭部。UE4SS 版僅影響所選防具。", "常规应用也会隐藏未选防具的头部。UE4SS 版仅影响所选防具。" } },
             { "TitleApplySuccess", new[] { "適用完了", "Applied Successfully", "적용 완료", "套用完成", "应用完成" } },
             { "ConfirmDeleteHeaderFormat", new[] { "チェックした {0} 件の変換結果を削除しますか？", "Delete the conversion results for {0} checked MOD(s)?", "체크한 MOD {0}개의 변환 결과를 삭제할까요?", "刪除已勾選的 {0} 個 MOD 轉換結果？", "删除已勾选的 {0} 个 MOD 转换结果？" } },
             { "LineModFileFormat", new[] { "・MODファイル: {0}", "- MOD file: {0}", "· 모드 파일: {0}", "‧MOD 檔案: {0}", "‧MOD 文件: {0}" } },
@@ -292,7 +292,7 @@ namespace DiveToPalworld
             { "MsgPreviewDoneBody", new[] { "プレビューを更新しました。\n見た目(特に腕まわり)を確認して、問題なければ「フル変換」へ進んでください。", "The preview has been updated.\nCheck the appearance (especially around the arms), and if it looks fine, proceed to \"Full Convert\".", "미리보기를 업데이트했습니다.\n외형(특히 팔 주변)을 확인하고, 문제가 없으면 「전체 변환」으로 진행해주세요.", "已更新預覽。\n請確認外觀(尤其是手臂周圍),若沒問題請繼續進行「完整轉換」。", "已更新预览。\n请确认外观(尤其是手臂周围),若没问题请继续进行「完整转换」。" } },
             { "TitlePreviewDone", new[] { "プレビュー完了", "Preview Complete", "미리보기 완료", "預覽完成", "预览完成" } },
             { "StatusConvertDone", new[] { "変換完了!", "Conversion complete!", "변환 완료!", "轉換完成!", "转换完成!" } },
-            { "MsgConvertDoneBody", new[] { "MODが完成しました。まだゲームには適用されていません。\n\nMO2を使う場合は、作成済みMOD一覧でアバターにチェックを入れ、「MO2用ZIP出力…」を押します。初めて使うときは「UE4SS版」を選びます。\n\n直接適用する場合は、ゲームを閉じてMODにチェックを入れます。ほかの防具で頭が消えるのを防ぐには「自分だけに適用（UE4SS）」を使ってください。", "MOD created. It has not been installed.\n\nFor MO2, check the avatars in Created MODs and click Export ZIP for MO2. Choose UE4SS for a first install.\n\nFor direct installation, close Palworld and check the MOD. Use Local only (UE4SS) to keep heads visible in other outfits.", "MOD가 완성되었습니다. 아직 게임에 적용되지 않았습니다.\n\nMO2를 사용하려면 목록에서 아바타를 체크하고 MO2용 ZIP 내보내기를 누르세요. 처음에는 UE4SS 버전를 선택하세요.\n\n직접 적용하려면 게임을 종료하고 MOD에 체크하세요. 다른 방어구에서 머리가 사라지지 않게 하려면 나에게만 적용 (UE4SS)을 사용하세요.", "MOD 已完成，尚未套用至遊戲。\n\n使用 MO2 時，請在清單勾選虛擬形象後按「匯出 MO2 用 ZIP」。首次使用請選「UE4SS 版」。\n\n直接安裝時請關閉遊戲並勾選 MOD。若要避免其他防具隱藏頭部，請使用「僅套用至自己 (UE4SS)」。", "MOD 已完成，尚未应用到游戏。\n\n使用 MO2 时，请在列表勾选虚拟形象后点击“导出 MO2 用 ZIP”。首次使用请选择“UE4SS 版”。\n\n直接安装时请关闭游戏并勾选 MOD。若要避免其他防具隐藏头部，请使用“仅应用于自己 (UE4SS)”。" } },
+            { "MsgConvertDoneBody", new[] { "MODが完成しました。まだゲームには適用されていません。\n\nMO2を使う場合は、作成済みMOD一覧でアバターにチェックを入れ、「MO2用ZIP出力…」を押します。初めて使うときは「UE4SS版」を選びます。\n\n直接適用する場合は、ゲームを閉じてMODにチェックを入れます。ほかの防具で頭が消えるのを防ぐには「UE4SSで適用…」を使ってください。", "MOD created. It has not been installed.\n\nFor MO2, check the avatars in Created MODs and click Export ZIP for MO2. Choose UE4SS for a first install.\n\nFor direct installation, close Palworld and check the MOD. Use Apply with UE4SS… to keep heads visible in other outfits.", "MOD가 완성되었습니다. 아직 게임에 적용되지 않았습니다.\n\nMO2를 사용하려면 목록에서 아바타를 체크하고 MO2용 ZIP 내보내기를 누르세요. 처음에는 UE4SS 버전를 선택하세요.\n\n직접 적용하려면 게임을 종료하고 MOD에 체크하세요. 다른 방어구에서 머리가 사라지지 않게 하려면 UE4SS로 적용…을 사용하세요.", "MOD 已完成，尚未套用至遊戲。\n\n使用 MO2 時，請在清單勾選虛擬形象後按「匯出 MO2 用 ZIP」。首次使用請選「UE4SS 版」。\n\n直接安裝時請關閉遊戲並勾選 MOD。若要避免其他防具隱藏頭部，請使用「使用 UE4SS 套用…」。", "MOD 已完成，尚未应用到游戏。\n\n使用 MO2 时，请在列表勾选虚拟形象后点击“导出 MO2 用 ZIP”。首次使用请选择“UE4SS 版”。\n\n直接安装时请关闭游戏并勾选 MOD。若要避免其他防具隐藏头部，请使用“使用 UE4SS 应用…”。" } },
             { "TitleConvertDone", new[] { "変換完了", "Conversion Complete", "변환 완료", "轉換完成", "转换完成" } },
             { "StatusAvatarLoading", new[] { "アバターを読み込み中...", "Loading avatar...", "아바타 불러오는 중...", "正在載入角色模型...", "正在加载角色模型..." } },
             { "StatusPromptVrmDnd", new[] { "VRMファイルを入れてください(D&DでOK)", "Please add a VRM file (drag & drop OK)", "VRM 파일을 넣어주세요(드래그 앤 드롭 가능)", "請放入 VRM 檔案(可拖放)", "请放入 VRM 文件(可拖放)" } },
@@ -795,7 +795,7 @@ namespace DiveToPalworld
         // 旧版で入れたMODを新版で確実に解除できるよう、両方とも対象に残す
         static readonly string[] LegacyInstallNames = { "DiveToPalworld_P.pak", "VRM2Palworld_P.pak" };
         const string ManagedPakPrefix = "Uchinoko_Multi_";
-        const string ToolVersion = "v2.2.13.26";
+        const string ToolVersion = "v2.2.13.27";
 
         sealed class AppliedModRecord
         {
@@ -4482,7 +4482,7 @@ namespace DiveToPalworld
             return JsonStr(json, "sway_intensity") == "normal" && JsonBool(json, "_built_head_sway", true);
         }
 
-        static readonly string[] BundleFlags = { "gliders", "weapons", "seats", "calm" };
+        static readonly string[] BundleFlags = { "weapons", "calm" };
 
         static void ToggleBundleColumn(DataGridView grid, int column)
         {
@@ -4563,6 +4563,7 @@ namespace DiveToPalworld
             int index = grid.Rows.Add(item.Text, summary, scale);
             var row = grid.Rows[index];
             row.Tag = build;
+            row.Cells["audience"].Value = T("SelfOnly");
             row.Cells["outfits"].ToolTipText = string.Join("\n", labels.ToArray());
             foreach (string flag in BundleFlags)
             {
@@ -4579,16 +4580,21 @@ namespace DiveToPalworld
 
         Form CreateBundleDialog(List<ListViewItem> items)
         {
+            return CreateAvatarDialog(items, false);
+        }
+
+        Form CreateAvatarDialog(List<ListViewItem> items, bool direct)
+        {
             var dialog = new Form
             {
-                Text = T("BtnZipExport"), StartPosition = FormStartPosition.CenterParent,
+                Text = T(direct ? "BtnLocal" : "BtnZipExport"), StartPosition = FormStartPosition.CenterParent,
                 FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
                 ShowInTaskbar = false, ClientSize = new Size(888, 514)
             };
             try
             {
                 var caption = new Label { Left = 16, Top = 12, Width = 310, Height = 20,
-                    Text = T("ZipContent") };
+                    Text = T(direct ? "ZipSet" : "ZipContent") };
                 var count = new Label { Name = "zipCount", Left = 396, Top = 12, Width = 476, Height = 20,
                     Text = TF("ZipChecked", items.Count), TextAlign = ContentAlignment.TopRight, ForeColor = Color.DarkSlateBlue };
                 var normal = new RadioButton { Name = "zipNormal", Left = 16, Top = 36, Width = 116, Height = 30,
@@ -4599,10 +4605,10 @@ namespace DiveToPalworld
                     Text = T("ZipSet"), TabIndex = 1 };
                 var localHelp = new Label { Name = "zipLocalHelp", Left = 136, Top = 72, Width = 736, Height = 34,
                     Text = T("ZipSetHelp") + " " + T("ZipNeedsUE"), TextAlign = ContentAlignment.MiddleLeft };
-                normalHelp.Click += delegate { normal.Checked = true; };
+                if (!direct) normalHelp.Click += delegate { normal.Checked = true; };
                 localHelp.Click += delegate { local.Checked = true; };
                 var root = new CheckBox { Name = "bundleRoot", Left = 136, Top = 112, AutoSize = true,
-                    Checked = true, Text = T("BundleRoot"), TabIndex = 2 };
+                    Checked = !direct, Text = T("BundleRoot"), TabIndex = 2 };
                 var grid = new DataGridView
                 {
                     Name = "bundleGrid", Left = 16, Width = 856, TabIndex = 2,
@@ -4619,11 +4625,14 @@ namespace DiveToPalworld
                     ReadOnly = true, FillWeight = 224, SortMode = DataGridViewColumnSortMode.NotSortable });
                 grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "scale", HeaderText = T("BundleScale"),
                     ReadOnly = true, FillWeight = 63, SortMode = DataGridViewColumnSortMode.NotSortable });
-                string[] keys = { "BundleGliders", "BundleWeapons", "BundleSeat", "BundleHair" };
-                string[] hints = { "FitGliders", "FitWeapons", "FitSeat", "ZipCalm" };
+                grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "audience", HeaderText = T("Audience"),
+                    Items = { T("SelfOnly"), T("BothPlayers") }, FillWeight = 157, MinimumWidth = 142,
+                    ToolTipText = T("ZipSetHelp"), SortMode = DataGridViewColumnSortMode.NotSortable });
+                string[] keys = { "BundleWeapons", "BundleHair" };
+                string[] hints = { "FitWeapons", "ZipCalm" };
                 for (int i = 0; i < BundleFlags.Length; i++)
                     grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = BundleFlags[i], HeaderText = T(keys[i]),
-                        ToolTipText = T(hints[i]), FillWeight = i == 3 ? 116 : 91 });
+                        ToolTipText = T(hints[i]), FillWeight = i == 1 ? 116 : 91 });
                 grid.ColumnHeaderMouseClick += delegate(object sender, DataGridViewCellMouseEventArgs e)
                 {
                     if (e.Button == MouseButtons.Left) ToggleBundleColumn(grid, e.ColumnIndex);
@@ -4655,13 +4664,21 @@ namespace DiveToPalworld
                 var share = new Label { Left = 16, Width = 505, Height = 36,
                     Text = T("ZipShare"), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.DarkSlateBlue };
                 var save = new Button { Name = "zipSave", Left = 535, Width = 182, Height = 30,
-                    Text = T("ZipSave"), DialogResult = DialogResult.OK, TabIndex = 4 };
+                    Text = T(direct ? "ApplyUE" : "ZipSave"), DialogResult = DialogResult.OK, TabIndex = 4 };
                 var cancel = new Button { Left = 727, Width = 145, Height = 30,
                     Text = T("BtnDialogCancel"), DialogResult = DialogResult.Cancel, TabIndex = 5 };
                 dialog.Controls.AddRange(new Control[] { caption, count, normal, normalHelp, local, localHelp, root,
                     help, note, warning, details, share, save, cancel });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = cancel;
+                if (direct)
+                {
+                    normal.Visible = local.Visible = share.Visible = false;
+                    normalHelp.Text = T("LocalConfirm");
+                    normalHelp.Left = localHelp.Left = 16;
+                    normalHelp.Width = localHelp.Width = grid.Width;
+                    normalHelp.ForeColor = Color.DarkRed;
+                }
                 Action layoutMode = delegate
                 {
                     bool useUE4SS = local.Checked;
@@ -4670,10 +4687,11 @@ namespace DiveToPalworld
                     if (items.Count == 0) error = T("ZipNoChecks");
                     else if (!complete) error = T("HintNeedFullConvertFirst") + " " + unavailable;
                     else if (useUE4SS && unavailable != null) error = T("ZipLegacy") + " " + unavailable;
-                    else if (!useUE4SS && overlap) error = T("MsgOutfitConflictHeader");
+                    else if ((direct || !useUE4SS) && overlap) error = T("MsgOutfitConflictHeader");
                     dialog.SuspendLayout();
-                    root.Visible = root.Enabled = useUE4SS;
-                    grid.Top = useUE4SS ? 142 : 115;
+                    root.Visible = root.Enabled = useUE4SS && !direct;
+                    grid.Top = useUE4SS && !direct ? 142 : 115;
+                    grid.Columns["audience"].Visible = useUE4SS;
                     foreach (string flag in BundleFlags) grid.Columns[flag].Visible = useUE4SS;
                     int y = grid.Bottom + 8;
                     help.Visible = note.Visible = useUE4SS;
@@ -4725,6 +4743,9 @@ namespace DiveToPalworld
                 {
                     record.Append(",\"snapshot\":\"").Append(build.Digest).Append("\",\"outfits\":{")
                         .Append(build.Labels).Append("}");
+                    var audience = (DataGridViewComboBoxColumn)grid.Columns["audience"];
+                    bool others = object.Equals(row.Cells["audience"].Value, audience.Items[1]);
+                    record.Append(",\"others\":").Append(others ? "true" : "false");
                     foreach (string key in BundleFlags)
                         record.Append(",\"").Append(key).Append("\":").Append(CheckedOption(row, key) ? "true" : "false");
                 }
@@ -5153,15 +5174,20 @@ namespace DiveToPalworld
                 || Directory.Exists(Path.Combine(paks, @"..\..\Binaries\Win64\ue4ss\Mods\UchinokoLocal"));
         }
 
-        int RunLocalInstall(string paks, List<ListViewItem> items)
+        int RunLocalInstall(string paks, string request)
         {
-            var args = new StringBuilder();
-            args.Append(items == null ? "remove" : "apply");
-            args.Append(" \"").Append(Path.GetFullPath(paks).TrimEnd('\\')).Append("\"");
-            if (items != null)
-                foreach (ListViewItem item in items)
-                    args.Append(" \"").Append(Path.GetFullPath((string)item.Tag)).Append("\"");
-            return int.Parse(RunLocalHelper("local_install.py", args.ToString()), CultureInfo.InvariantCulture);
+            string folder = "\"" + Path.GetFullPath(paks).TrimEnd('\\') + "\"";
+            if (request == null)
+                return int.Parse(RunLocalHelper("local_install.py", "remove " + folder), CultureInfo.InvariantCulture);
+
+            string temp = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(temp, request, new UTF8Encoding(false));
+                string args = "apply-plan " + folder + " \"" + temp + "\"";
+                return int.Parse(RunLocalHelper("local_install.py", args), CultureInfo.InvariantCulture);
+            }
+            finally { File.Delete(temp); }
         }
 
         string RunLocalHelper(string scriptName, string arguments)
@@ -5187,13 +5213,13 @@ namespace DiveToPalworld
             }
         }
 
-        bool ChangeLocalInstall(string paks, List<ListViewItem> items)
+        bool ChangeLocalInstall(string paks, string request)
         {
             UseWaitCursor = true;
             try
             {
-                int outfits = RunLocalInstall(paks, items);
-                statusLabel.Text = items == null ? T("StatusModRemoved") : TF("LocalInstalled", outfits);
+                int outfits = RunLocalInstall(paks, request);
+                statusLabel.Text = request == null ? T("StatusModRemoved") : TF("LocalInstalled", outfits);
                 AppendLog("[UchinokoLocal] " + statusLabel.Text);
                 return true;
             }
@@ -5249,9 +5275,12 @@ namespace DiveToPalworld
             if (local)
             {
                 if (selected.Count == 0) return;
-                if (MessageBox.Show(this, T("LocalConfirm"), T("BtnLocal"),
-                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                    ChangeLocalInstall(paks, selected);
+                using (var dialog = CreateAvatarDialog(selected, true))
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    if (IsGameRunning()) { MessageBox.Show(T("MsgGameRunningApply")); return; }
+                    ChangeLocalInstall(paks, BundleRequest(dialog));
+                }
                 return;
             }
             if (selected.Count == 0 && !AnyManagedPakExists(paks, working))

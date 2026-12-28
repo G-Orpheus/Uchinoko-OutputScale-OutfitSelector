@@ -15,10 +15,16 @@ The control script is included. Keep only one UE4SS avatar bundle active.
 
 【対象防具 / Avatars and outfits】
 calm は髪と頭飾りの揺れ抑制、gliders は滑空装備の倍率、weapons は武器の倍率、
-seats は椅子やベンチでの腰の高さ補正です。対象防具を着た自分だけに適用されます。
+seats は椅子やベンチでの腰の高さ補正です。
+「自分だけ」は自分のキャラクターが対象です。「自分と他人」は同じ性別・防具のほかの人も対象です。
+表示が変わるのは自分の画面だけです。相手にモデルは送信されません。
+「自分と他人」は試験機能です。マルチプレイでは参加先のルールを確認してください。
 倍率は変換時の設定です。PAKと .uchinoko ファイルは名前を変えずセットで使います。
 滑空装備や武器の大きさと着座位置の補正は試験版です。武器によっては手や発射位置がずれることがあります。
-Keep each .pak and .uchinoko pair together. Settings apply to your character only.
+Keep each .pak and .uchinoko pair together.
+“Me only” changes your character. “Me and others” also changes players in matching outfits.
+Changes are visible on your screen only. Models are not sent to other players.
+Multiplayer support is experimental. Check server rules before playing.
 
 @AVATARS@
 【確認 / Troubleshooting】

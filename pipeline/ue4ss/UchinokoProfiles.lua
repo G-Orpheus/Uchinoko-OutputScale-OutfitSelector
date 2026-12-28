@@ -13,10 +13,15 @@ do
         if not raw or #raw > 16384 then return end
         local lines = {}
         for line in raw:gmatch("[^\r\n]+") do lines[#lines+1] = line end
-        if #lines < 8 or lines[1] ~= "UchinokoAvatar/1" or lines[2] ~= "id="..id then return end
+        -- A legacy or truncated profile cannot opt anyone else in.
+        local others = lines[1] == "UchinokoAvatar/2"
+        if others then
+            if #lines < 9 or lines[8] ~= "others=1" then return end
+        elseif #lines < 8 or lines[1] ~= "UchinokoAvatar/1" then return end
+        if lines[2] ~= "id="..id then return end
         local scale = tonumber(lines[3]:match("^scale=(%d+%.?%d*)$") or "")
         if not scale or scale < 0.01 or scale > 100 then return end
-        local fit = {id=id,scale=scale}
+        local fit = {id=id,scale=scale,others=others}
         for i,key in ipairs({"gliders","weapons","seats","hairCalm"}) do
             local value = lines[3+i]:match("^"..key.."=([01])$")
             if not value then return end
@@ -27,7 +32,7 @@ do
         local root = "/Game/Pal/Model/Character/Uchinoko/"
         local localRoot = root.."Local/"..id.."/"
         local routes = {}
-        for i=8,#lines do
+        for i=(others and 9 or 8),#lines do
             local key,mode = lines[i]:match("^outfit=(SK_Player_[%w_]+) (%a+)$")
             local entry = catalog[key]
             if not entry or routes[entry.original] then return end
@@ -40,7 +45,7 @@ do
             end
             local mesh = "SK_Uchi_"..key:sub(4)
             routes[entry.original] = {
-                fit=fit, mesh=localRoot.."Meshes/"..mesh.."."..mesh,layer=layer,
+                others=others, fit=fit, mesh=localRoot.."Meshes/"..mesh.."."..mesh,layer=layer,
                 material=root..id.."/Materials/MI_Body.MI_Body"
             }
         end
@@ -76,7 +81,7 @@ do
                 if ok and routes then
                     report("Avatar "..id.." scale "..fit.scale.." gliders="..tostring(fit.gliders)
                         .." weapons="..tostring(fit.weapons).." seats="..tostring(fit.seats)
-                        .." hairCalm="..tostring(fit.hairCalm))
+                        .." hairCalm="..tostring(fit.hairCalm).." others="..tostring(fit.others))
                     for original,route in pairs(routes) do
                         if owners[original] then
                             -- Keep a tombstone even for three or more conflicting profiles.

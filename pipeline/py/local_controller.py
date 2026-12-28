@@ -50,7 +50,7 @@ def controller_files(stage, root_builder):
             guide.name: path}
 
 
-def _profile_lines(saved, routes, calm, gliders, weapons, seats):
+def _profile_lines(saved, routes, calm, gliders, weapons, seats, others=False):
     """Write identifiers, never arbitrary paths or executable code."""
     paths = avatar_assets.package_paths(saved)
     ns = paths["namespace"]
@@ -60,8 +60,12 @@ def _profile_lines(saved, routes, calm, gliders, weapons, seats):
     if (type(scale) not in (int, float) or not 0.01 <= scale <= 100
             or (scale == 1 and (gliders or weapons or seats))):
         raise ValueError("Invalid conversion scale for alignment")
-    lines = ["UchinokoAvatar/1", f"id={ns}", f"scale={scale:.10g}", f"gliders={int(gliders)}",
+    if type(others) is not bool:
+        raise ValueError("Invalid audience")
+    lines = ["UchinokoAvatar/2" if others else "UchinokoAvatar/1", f"id={ns}", f"scale={scale:.10g}", f"gliders={int(gliders)}",
              f"weapons={int(weapons)}", f"seats={int(seats)}", f"hairCalm={int(calm)}"]
+    if others:
+        lines.append("others=1")
     catalog = _catalog()
     root = avatar.BASE + avatar.LOCAL + ns + "/"
     for source, (mesh, layer, material) in sorted(routes.items()):
@@ -78,13 +82,13 @@ def _profile_lines(saved, routes, calm, gliders, weapons, seats):
     return lines
 
 
-def avatar_files(stage, source, saved, *, calm, gliders, weapons, seats):
+def avatar_files(stage, source, saved, *, calm, gliders, weapons, seats, others=False):
     ns = avatar_assets.namespace_for_job(saved)
     stem = "[UE4SS]Uchi_" + ns + "_LocalOnly"
     pak = stage / (stem + "_P.pak")
     profile = stage / (stem + ".uchinoko")
     _, routes = avatar.build([source], pak, calm_hair=calm, namespace=ns)
-    lines = _profile_lines(saved, routes, calm, gliders, weapons, seats)
+    lines = _profile_lines(saved, routes, calm, gliders, weapons, seats, others)
     profile.write_bytes(("\n".join(lines) + "\n").encode("ascii"))
     guide = stage / ("README_Uchinoko_" + ns + ".txt")
     text = avatar.RUNTIME.with_name("README_UchinokoAvatar.txt").read_text(encoding="utf-8-sig")

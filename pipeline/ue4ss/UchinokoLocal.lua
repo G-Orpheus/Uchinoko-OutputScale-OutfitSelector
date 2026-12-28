@@ -1,7 +1,12 @@
--- Generated outfit and head allowlists precede this file. Only use the
--- viewport's first local player. No controller enumeration or network calls.
+-- Generated outfit and head allowlists precede this file. All changes are
+-- local visuals. Only explicitly shared routes use the world's player list.
 local helpers = require("UEHelpers")
-local state, reported = nil, {}
+local mine, peers, reported = {key=""}, {}, {}
+local private, shared = {}, false
+for _,route in pairs(outfits) do
+    private[route.mesh] = route
+    if route.others == true then shared = true end
+end
 local function logOnce(key, message)
     if not reported[key] then
         reported[key] = true
@@ -40,6 +45,50 @@ local function ownedBody()
         or not same(pawn:GetWorld(), view:GetWorld()) then return end
     local body = pawn.Mesh
     if valid(body) and same(body:GetOwner(), pawn) then return pawn, body end
+end
+
+-- Store identity only. A pawn can disappear or its roster index can move
+-- between a notification and the game-thread callback.
+local function peerBody(owner,ps)
+    local self = owner:GetController().PlayerState
+    if not valid(self) or not typed(ps,"/Script/Pal.PalPlayerState") or same(ps,self) then return end
+    local pawn = ps:GetPawn()
+    if not typed(pawn,"/Script/Pal.PalPlayerCharacter") or same(pawn,owner)
+        or pawn:IsLocallyControlled() or not same(pawn:GetWorld(),owner:GetWorld())
+        or not same(pawn.PlayerState,ps) then return end
+    local body = pawn.Mesh
+    if valid(body) and same(body:GetOwner(),pawn) then return pawn,body end
+end
+
+local function bodyFor(slot)
+    if slot == mine then return ownedBody() end
+    if peers[slot.id] ~= slot then return end
+    local owner = ownedBody()
+    if not owner then return end
+    local gs,view = helpers.GetGameplayStatics(),helpers.GetGameViewportClient()
+    local count = gs:GetNumPlayerStates(view)
+    local ps = slot.index < count and gs:GetPlayerState(view,slot.index)
+    if not valid(ps) or ps:GetAddress() ~= slot.ps then
+        for i=0,count-1 do
+            local candidate = gs:GetPlayerState(view,i)
+            if valid(candidate) and candidate:GetAddress() == slot.ps then
+                ps,slot.index = candidate,i
+                break
+            end
+        end
+    end
+    if not valid(ps) or ps:GetAddress() ~= slot.ps then return end
+    local pawn,body = peerBody(owner,ps)
+    if pawn and pawn:GetAddress() == slot.id and pawn:GetFullName() == slot.name then
+        return pawn,body
+    end
+end
+
+local function slotFor(pawn)
+    if not valid(pawn) then return end
+    if same(pawn,ownedBody()) then return mine end
+    local slot = shared and peers[pawn:GetAddress()]
+    if slot and slot.name == pawn:GetFullName() then return slot end
 end
 
 -- Same package/object FName convention as UE4SS BPModLoaderMod on UE 5.1.
@@ -243,6 +292,7 @@ end
 -- Reject duplicate display events using identities only. Do not retain or
 -- dereference an old UObject, even if the UI reuses a widget after travel.
 local function idleCapture()
+    local state = mine.current
     if not (preview and preview.open and preview.observed and menuEventsReady()
         and state and preview.route == state.route and widgetID and not needsRefresh) then return false end
     local view = helpers.GetGameViewportClient()
@@ -272,6 +322,7 @@ local function previewBody(actor)
 end
 
 local function updateInventory(pawn, body, expected)
+    local state = mine.current
     if not state and not preview then return end
     local actor = inventoryActor(pawn,expected)
     if not actor then return end
@@ -348,7 +399,7 @@ end
 
 -- Optional visual alignment is inserted here by the MO2 exporter.
 
-local function release(body, parts)
+local function release(body, parts, state)
     visibility(parts, false, state)
     local anim = body:GetAnimInstance()
     if state.layer and valid(anim) then
@@ -358,11 +409,10 @@ local function release(body, parts)
         end
     end
     clearMaterials(body,state)
-    state = nil
     logOnce("restored", "Released local appearance on outfit change.")
 end
 
-local function link(body, route)
+local function link(body, route, state)
     if not route.layer then return end
     local anim = body:GetAnimInstance()
     if not valid(anim) then return end
@@ -378,9 +428,6 @@ local function link(body, route)
         logOnce("unlinked" .. route.layer, "Layer did not link: " .. route.layer)
     end
 end
-
-local private = {}
-for _, route in pairs(outfits) do private[route.mesh] = route end
 
 local function refreshMenu(pawn,body,expected)
     if checkingMenu then return end
@@ -404,6 +451,7 @@ requestMenu = function(opening)
         if not needsRefresh or not widgetID then return end
         local pawn,body = ownedBody()
         if not pawn then return end
+        local state = mine.current
         if not state or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh then
             requestBody()
         else
@@ -413,6 +461,7 @@ requestMenu = function(opening)
 end
 
 local function onDisplayMesh(context)
+    local state = mine.current
     if checkingMenu then return end
     local actor = context:get()
     if state and preview and preview.open and preview.observed and state.route == preview.route
@@ -495,13 +544,17 @@ end
 
 -- Reacquire and revalidate the owner after every event, never write via
 -- a reference that survived an asynchronous load or a previous possession.
-local function update()
-    local pawn,body = ownedBody()
+local function update(slot)
+    local state = slot.current
+    local pawn,body = bodyFor(slot)
     if not pawn then return end
     local id = pawn:GetFullName() .. "#" .. pawn:GetAddress() .. "/" .. body:GetAddress()
     if state and state.id ~= id then
-        closeInventory()
-        state,preview = nil,nil
+        if slot == mine then
+            closeInventory()
+            preview = nil
+        end
+        state,slot.current,slot.launch = nil,nil,nil
     end
     -- The default spawn mesh may belong to another outfit or sex.
     if not pawn:IsCharacterMakeInfoInitialized() or body:IsApplyingMakeInfo() then
@@ -509,16 +562,22 @@ local function update()
     end
     local current = pathOf(body:GetSkeletalMeshAsset())
     if not current then return nil,nil,true end
-    logOnce("owner", "Confirmed owning player and body.")
     local route = outfits[current] or private[current]
+    if slot == mine then
+        logOnce("owner", "Confirmed owning player and body.")
+    elseif not (route and route.others == true) then
+        if not state then return pawn,body end
+        route = nil
+    end
     if not route then logOnce("vanilla", "No matching outfit. Keeping the original model.") end
     if updateFit and (not state or current ~= state.route.mesh) then
-        updateFit(pawn,body,false)
+        updateFit(pawn,body,false,false,false,slot)
     end
     if not state and not route then return pawn, body end
     local parts = components(pawn, body)
     if state and current ~= state.route.mesh then
-        release(body, parts)
+        release(body, parts, state)
+        state,slot.current = nil,nil
     end
     if not route then return pawn, body end
 
@@ -528,7 +587,7 @@ local function update()
         material = asset(route.material, "/Script/Engine.MaterialInstanceConstant")
         if not replacement or not material then return nil,nil,true end
         -- Asset loading can dispatch engine work. Re-check before any changes.
-        local owner, target = ownedBody()
+        local owner, target = bodyFor(slot)
         if not same(owner, pawn) or not same(target, body)
             or pathOf(body:GetSkeletalMeshAsset()) ~= current then return nil,nil,true end
         if current ~= route.mesh then body:SetSkeletalMeshAsset(replacement) end
@@ -538,17 +597,19 @@ local function update()
         end
         state = { id = id, pawn = pawn:GetAddress(), body = body:GetAddress(),
                   route = route, hidden = {}, slots = {} }
-        logOnce("selected" .. route.mesh, "Selected " .. route.mesh)
+        slot.current = state
+        local label = slot == mine and "Selected " or "Selected for another player "
+        logOnce(label .. route.mesh, label .. route.mesh)
     end
 
     visibility(parts, true, state)
     local painted = applyMaterials(body,state,material)
     if route.layer then
         state.layer = nil
-        link(body,route)
+        link(body,route,state)
     end
     if updateFit then
-        updateFit(pawn,body,pathOf(body:GetSkeletalMeshAsset()) == state.route.mesh,false,entering)
+        updateFit(pawn,body,pathOf(body:GetSkeletalMeshAsset()) == state.route.mesh,false,entering,slot)
     end
     return pawn,body,not painted or (route.layer and not state.layer)
 end
@@ -569,12 +630,46 @@ local function listen(path,fn)
     return ok
 end
 
-local function localCharacter(pawn)
-    return valid(pawn) and pawn:IsLocallyControlled() and same(pawn,ownedBody())
+-- Discover existing players on possession and newcomers on their first
+-- notification. A pre-replication event gets a finite grace period.
+local rosterOwner, waiting = nil, {}
+local function discover()
+    local owner = ownedBody()
+    if not owner then return end
+    local gs,view = helpers.GetGameplayStatics(),helpers.GetGameViewportClient()
+    local found = {}
+    for i=0,gs:GetNumPlayerStates(view)-1 do
+        local ps = gs:GetPlayerState(view,i)
+        local pawn = peerBody(owner,ps)
+        if pawn then
+            local id,name = pawn:GetAddress(),pawn:GetFullName()
+            local slot = peers[id]
+            local fresh = not slot or slot.ps ~= ps:GetAddress() or slot.name ~= name
+            if fresh then
+                slot = {key="/"..id, id=id, name=name, ps=ps:GetAddress()}
+            end
+            slot.index,found[id] = i,slot
+            if fresh or waiting[id] then requestBody(false,slot) end
+            waiting[id] = nil
+        end
+    end
+    peers = found
+    for id,left in pairs(waiting) do
+        if left <= 1 then waiting[id] = nil else waiting[id] = left-1 end
+    end
+    if next(waiting) then defer("roster",250,discover) end
 end
 
 local function characterChanged(pawn)
-    if localCharacter(pawn) then requestBody() end
+    if not valid(pawn) then return end
+    local slot = slotFor(pawn)
+    if slot then
+        requestBody(false,slot)
+    elseif shared and typed(pawn,"/Script/Pal.PalPlayerCharacter") and not pawn:IsLocallyControlled() then
+        local id = pawn:GetAddress()
+        waiting[id] = waiting[id] or 5
+        defer("roster",1,discover)
+    end
 end
 
 -- On 1.1.1 the slot event comes before the asynchronous mesh load. This BP
@@ -586,8 +681,7 @@ local function bindBlueprints()
         appliedHook = listen(applied,function(_,param)
             local part = param:get()
             if not valid(part) then return end
-            local owner = part:GetOwner()
-            if valid(owner) and same(owner,ownedBody()) then requestBody() end
+            characterChanged(part:GetOwner())
         end)
     end
     if watchSeat then watchSeat() end
@@ -599,39 +693,51 @@ end
 -- the wait, including after a slow disk load. A missing pawn at the title
 -- screen is handled by the next possession event.
 local delays = {25,75,150,300,600,1200,2400,4800}
-local function refreshBody(attempt,possessing)
-    local ok,err = pcall(bindBlueprints)
-    if not ok then logOnce("bind","Blueprint hooks skipped: "..tostring(err)) end
-    local prior = state
+local function refreshBody(attempt,possessing,slot)
+    local prior = slot.current
+    if slot == mine then
+        local ok,err = pcall(bindBlueprints)
+        if not ok then logOnce("bind","Blueprint hooks skipped: "..tostring(err)) end
+    elseif peers[slot.id] ~= slot then return end
     updating = true
-    local success,pawn,body,incomplete = pcall(update)
+    local success,pawn,body,incomplete = pcall(update,slot)
     updating = false
     if not success then
         logOnce("update","Update failed: "..tostring(pawn))
         return
     end
-    if pawn and (needsRefresh or initialMenuProbe or prior ~= state or not menuEventsReady()) then
-        refreshMenu(pawn,body,nil)
+    if slot == mine and pawn then
+        if shared and (possessing or rosterOwner ~= pawn:GetAddress()) then
+            rosterOwner = pawn:GetAddress()
+            defer("roster",1,discover)
+        end
+        if needsRefresh or initialMenuProbe or prior ~= slot.current or not menuEventsReady() then
+            refreshMenu(pawn,body,nil)
+        end
+    elseif slot ~= mine and not pawn and not incomplete then
+        peers[slot.id] = nil
     end
     if delays[attempt] and (incomplete or (not pawn and possessing and attempt <= 4)) then
-        defer("retry",delays[attempt],function() refreshBody(attempt+1,possessing) end)
+        defer("retry"..slot.key,delays[attempt],function() refreshBody(attempt+1,possessing,slot) end)
     end
 end
 
-requestBody = function(possessing)
+requestBody = function(possessing,slot)
     if updating or checkingMenu then return end
-    pending.retry = nil
-    pending.possessing = pending.possessing or possessing
-    defer("body",1,function()
-        local restart = pending.possessing
-        pending.possessing = nil
-        refreshBody(1,restart)
+    slot = slot or mine
+    pending["retry"..slot.key] = nil
+    slot.possessing = slot.possessing or possessing
+    defer("body"..slot.key,1,function()
+        local restart = slot.possessing
+        slot.possessing = nil
+        refreshBody(1,restart,slot)
     end)
 end
 
 local function resetWorld()
     pending = {}
-    state,preview = nil,nil
+    mine.current,mine.launch,mine.possessing,mine.history,preview = nil,nil,nil,nil,nil
+    peers,waiting,rosterOwner = {},{},nil
     closeInventory()
     initialMenuProbe = true
 end
@@ -652,6 +758,14 @@ for _,name in ipairs({"OnCompleteInitializeParameter","OnRep_CharacterMakeInfo",
                      "SetCharacterMakeInfo_ToAll","CallRespawnDelegate"}) do
     listen("/Script/Pal.PalPlayerCharacter:"..name,characterChanged)
 end
+if shared then
+    listen("/Script/Engine.Pawn:OnRep_PlayerState",function(pawn)
+        if typed(pawn,"/Script/Pal.PalPlayerCharacter") then characterChanged(pawn) end
+    end)
+    listen("/Script/Pal.PalGliderComponent:OnUpdateEquipmentSlot",function(component)
+        if valid(component) then characterChanged(component:GetOwner()) end
+    end)
+end
 listen("/Script/Pal.PalPlayerInventoryData:OnUpdateEquipmentSlot",function(inventory)
     if localInventory(inventory) then requestBody() end
 end)
@@ -663,7 +777,8 @@ if requestEquipment then
     listen("/Script/Pal.PalJetpackGliderComponent:OnWeaponChanged",function(component)
         if not valid(component) then return end
         local pawn = component:GetOwner()
-        if localCharacter(pawn) then requestEquipment(pawn,false) end
+        local slot = slotFor(pawn)
+        if slot then requestEquipment(pawn,false,slot) end
     end)
 end
 if type(RegisterLoadMapPreHook) == "function" then RegisterLoadMapPreHook(resetWorld) end

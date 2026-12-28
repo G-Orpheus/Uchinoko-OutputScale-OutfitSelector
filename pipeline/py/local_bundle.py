@@ -80,7 +80,12 @@ def _plan(request):
                 or any(not isinstance(label, str) or not label or not label.replace("　", " ").isprintable()
                        or "\\" in label or ":" in label for label in labels.values())):
             raise ValueError("Invalid build outfit list: " + pak.name)
-        flags = {k: _flag(item, k) for k in ("calm", "gliders", "weapons", "seats")}
+        flags = {k: _flag(item, k) for k in ("calm", "gliders", "weapons", "seats", "others")}
+        # New requests omit these two controls. Honour explicit legacy exports.
+        scale = saved.get("output_scale")
+        for key in ("gliders", "seats"):
+            if key not in item:
+                flags[key] = type(scale) in (float, int) and 0.01 <= scale <= 100 and scale != 1
         if flags["calm"] and (saved.get("sway_intensity") != "normal"
                               or not saved.get("_built_head_sway", True)):
             raise ValueError("No compatible physics layers: " + pak.name)
@@ -108,7 +113,9 @@ def _instructions(plan, root_builder, with_controller):
     for pak, ns, saved, labels, flags in plan:
         name = pak.name.removesuffix("_PlayerSwap_P.pak")
         rows.append(name + "  (" + ns + ")")
-        state = ["{}={}".format(k, "ON" if value else "OFF") for k, value in flags.items()]
+        rows.append("  " + ("自分と他人 / Me and others" if flags["others"] else "自分だけ / Me only"))
+        state = ["{}={}".format(k, "ON" if value else "OFF")
+                 for k, value in flags.items() if k != "others"]
         rows.append("  " + str(saved.get("output_scale") or 1) + "x  " + "  ".join(state))
         for outfit, label in sorted(labels.items()):
             rows.append("  " + label)
@@ -149,6 +156,12 @@ def _local_files(stage, request, with_controller, root_builder):
     return files, stamps
 
 
+def verify_sources(stamps):
+    if any(path.with_name(".noue-incomplete").exists() or _state(path) != stamp
+           for path, stamp in stamps.items()):
+        raise ValueError("Conversion changed during export")
+
+
 def export_bundle(request, destination):
     destination = local_install._regular(Path(destination))
     if destination.suffix.lower() != ".zip":
@@ -168,9 +181,7 @@ def export_bundle(request, destination):
         else:
             files, stamps = _local_files(stage, request, mode == "bundle", root_builder)
         archive = local_export._archive(stage, files, compress=True)
-        if any(path.with_name(".noue-incomplete").exists() or _state(path) != stamp
-               for path, stamp in stamps.items()):
-            raise ValueError("Conversion changed during export")
+        verify_sources(stamps)
         os.replace(archive, destination)
     return destination
 

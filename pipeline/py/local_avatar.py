@@ -147,22 +147,40 @@ def _heads():
             and Path(rel).name.startswith("SK_") and rel.endswith(".uasset")}
 
 
-def lua_source(routes, *, setup=""):
+def lua_source(routes, *, setup="", settings=None):
     # Never interpolate avatar display names, input paths or arbitrary strings.
     def quote(path):
         if not re.fullmatch(r"/Game/Pal/[a-zA-Z0-9_/]+\.[a-zA-Z0-9_]+", path):
             raise ValueError("Invalid local asset path")
         return '"' + path + '"'
 
+    def options(key):
+        if settings is None:
+            return ""
+        scale, flags = settings[key]
+        if (type(scale) not in (float, int) or not 0.01 <= scale <= 100
+                or any(type(v) is not bool for v in flags.values())):
+            raise ValueError("Invalid avatar settings")
+        fit = ", ".join(f"{k}={str(flags[k]).lower()}" for k in ("gliders", "weapons", "seats"))
+        scope = ", others = true" if flags["others"] else ""
+        return scope + f", fit = {{scale={scale:.10g}, {fit}}}"
+
     lines = ["local outfits = {"]
     for original, (mesh, layer, material) in sorted(routes.items()):
         lines.append("    [" + quote(original) + "] = { mesh = " + quote(mesh)
                      + ", material = " + quote(material)
-                     + (", layer = " + quote(layer) if layer else "") + " },")
+                     + (", layer = " + quote(layer) if layer else "") + options(original) + " },")
     lines += ["}", "local headParts = {"]
     lines.extend("    [" + quote(p) + "] = true," for p in sorted(_heads()))
     lines.append("}\n")
-    return "\n".join(lines) + setup + RUNTIME.read_text(encoding="utf-8")
+    source = "\n".join(lines) + setup + RUNTIME.read_text(encoding="utf-8")
+    if settings is None:
+        return source
+    header = "local fitScale = 1\n"
+    for key in ("gliders", "weapons", "seats"):
+        enabled = any(flags[key] for _, flags in settings.values())
+        header += f"local adjust{key.title()} = {str(enabled).lower()}\n"
+    return insert_alignment(source, header)
 
 
 def with_alignment(lua, scale, gliders, seats, weapons=False):
@@ -251,7 +269,7 @@ def _extract(path, routes, add, *, calm_hair=False, namespace=None):
                                 _object(paths["mi"]))
 
 
-def build(sources, destination, *, calm_hair=False, namespace=None):
+def build(sources, destination, *, calm_hair=False, namespace=None, plan=None):
     """Produce and re-read a single PAK. Shared private layers must be identical."""
     destination = Path(destination)
     routes, files, hashes = {}, [], {}
@@ -273,11 +291,26 @@ def build(sources, destination, *, calm_hair=False, namespace=None):
                 file.write_bytes(data)
                 files.append((str(file), key))
 
-        for path in sources:
-            _extract(Path(path), routes, add, calm_hair=calm_hair, namespace=namespace)
+        settings = None
+        if plan is None:
+            for path in sources:
+                _extract(Path(path), routes, add, calm_hair=calm_hair, namespace=namespace)
+        else:
+            # One managed PAK, with the same per-avatar layer isolation as MO2.
+            if namespace is not None or calm_hair or [row[0] for row in plan] != list(sources):
+                raise ValueError("Expected matching direct-install sources")
+            settings = {}
+            for path, ns, saved, _, flags in plan:
+                before = set(routes)
+                _extract(path, routes, add, calm_hair=flags["calm"], namespace=ns)
+                added = routes.keys() - before
+                if flags["calm"] and not any(routes[key][1] for key in added):
+                    raise ValueError("No compatible physics layers")
+                for key in added:
+                    settings[key] = (saved.get("output_scale", 1), flags)
         if calm_hair and not any(layer for _, layer, _ in routes.values()):
             raise ValueError("No compatible physics layers")
-        lua = lua_source(routes) if namespace is None else None
+        lua = lua_source(routes, settings=settings) if namespace is None else None
         with vp_pakwrite.pending_pak(str(destination)) as pending:
             vp_pakwrite.build_pak(files, pending, mount_point=outfit_sway.COMMON)
             mount, entries = vp_core.read_pak_entries(pending)

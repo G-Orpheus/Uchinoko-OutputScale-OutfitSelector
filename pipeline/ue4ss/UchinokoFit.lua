@@ -41,10 +41,10 @@ do
 
     -- Equipment may be detached while the outfit changes. Match only the
     -- exact item when it reappears. Keep a bounded history for pooled items.
-    local sizes, count, frame = {}, 0, 0
-    local function trimDetached()
+    local function trimDetached(history)
+        local sizes,frame = history.sizes,history.frame
         -- Evict only stale entries, never a component that is still attached.
-        while count > 64 do
+        while history.count > 64 do
             local oldest
             for key,info in pairs(sizes) do
                 if info.seen < frame-1 and (not oldest or info.seen < sizes[oldest].seen) then
@@ -52,7 +52,7 @@ do
                 end
             end
             if not oldest then return end
-            sizes[oldest],count = nil,count-1
+            sizes[oldest],history.count = nil,history.count-1
         end
     end
 
@@ -92,7 +92,6 @@ do
     -- Grip centre in the mesh's local centimetres. Steam 1.1.1 LOD0 handle
     -- centres agree within a centimetre on Wood, Bone, Iron and the base mesh.
     local grip = {X=14,Y=0,Z=-22.5}
-    local launch
     local function palmTargets(pawn,body,scale,opening)
         local function point(name)
             local key = helpers.FindOrAddFName(name)
@@ -160,8 +159,7 @@ do
         return plus(plus(pos,forward),up),pos,scale
     end
 
-    local function alignGrip(body,part,saved,pawn)
-        local opening = launch and launch.appearance == state
+    local function alignGrip(body,part,saved,pawn,opening)
         local left,hands,weight
         if pawn then left,hands,weight = palmTargets(pawn,body,saved.scale,opening) end
         if not left then saved.gripY,saved.reaching = nil,nil end
@@ -234,7 +232,9 @@ do
             label,saved.scale,shift.X,shift.Y,shift.Z,residual))
     end
 
-    local function fitItem(pawn, body, root, fit, inventory, deployment)
+    local function fitItem(pawn, body, root, fit, inventory, deployment, slot)
+        local history = slot.history
+        local sizes,frame = history.sizes,history.frame
         if not valid(root) then return end
         local owner = root:GetOwner()
         if not valid(owner) or same(owner,pawn) or not same(owner:K2_GetRootComponent(),root)
@@ -276,56 +276,62 @@ do
             elseif not close(current,saved.before) then
                 return
             end
-            sizes[key],count,saved = nil,count-1,nil
+            sizes[key],history.count,saved = nil,history.count-1,nil
             if not wanted then return end
         end
         -- Do not compound a previous adjustment or overwrite a third party.
         if saved then
             saved.seen = frame
             if close(current,saved.after) then
-                if handGlider then alignGrip(body,component,saved,pawn) end
+                if handGlider then alignGrip(body,component,saved,pawn,slot.launch ~= nil) end
                 return
             end
             if not close(current,saved.before) then return end
         else
             saved = {before=current,after=times(current,fit.scale),scale=fit.scale,seen=frame}
-            sizes[key],count = saved,count+1
+            sizes[key],history.count = saved,history.count+1
         end
         component:SetRelativeScale3D(saved.after)
         if close(component.RelativeScale3D,saved.after) then
             logOnce("fit-"..path.."-"..fit.scale, "Scaled "..path.." by "..fit.scale.." at "..socket)
-            if handGlider then alignGrip(body,component,saved,pawn) end
+            if handGlider then alignGrip(body,component,saved,pawn,slot.launch ~= nil) end
         end
     end
 
-    local function fitEquipment(pawn,body,active,inventory,deployment)
-        local fit = active and fitOf(inventory and preview or state)
-        if not (fit and (fit.gliders or fit.weapons)) and count == 0 then return end
-        frame = frame+1
+    local function empty(slot)
+        return not slot.history or slot.history.count == 0
+    end
+    local function fitEquipment(pawn,body,active,inventory,slot,deployment)
+        local fit = active and fitOf(inventory and preview or slot.current)
+        if not (fit and (fit.gliders or fit.weapons)) and empty(slot) then return end
+        slot.history = slot.history or {sizes={},count=0,frame=0}
+        slot.history.frame = slot.history.frame+1
         for i=0,body:GetNumChildrenComponents()-1 do
-            local ok,err = pcall(fitItem,pawn,body,body:GetChildComponent(i),fit,inventory,deployment)
+            local ok,err = pcall(fitItem,pawn,body,body:GetChildComponent(i),fit,inventory,deployment,slot)
             if not ok then logOnce("fit-item","Item skipped: "..tostring(err)) end
         end
-        trimDetached()
+        trimDetached(slot.history)
     end
 
     if adjustWeapons then
         -- A weapon placed on the back does not trigger OnWeaponChanged.
         -- The loadout signal can precede attachment, so settle it once.
-        requestEquipment = function(pawn,loadout)
-            if count == 0 and not (state and fitOf(state).weapons) then return end
+        requestEquipment = function(pawn,loadout,slot)
+            slot = slot or mine
+            local state = slot.current
+            if empty(slot) and not (state and fitOf(state).weapons) then return end
             local appearance,id = state,pawn:GetAddress()
             local function apply()
-                if state ~= appearance then return end
-                local p,b = ownedBody()
+                if slot.current ~= appearance then return end
+                local p,b = bodyFor(slot)
                 if not p or p:GetAddress() ~= id then return end
                 if state and (id ~= state.pawn or b:GetAddress() ~= state.body
                     or pathOf(b:GetSkeletalMeshAsset()) ~= state.route.mesh) then return end
                 -- A pooled weapon can reattach after changing back to vanilla.
-                fitEquipment(p,b,state ~= nil,false)
+                fitEquipment(p,b,state ~= nil,false,slot)
             end
-            defer("weapon",1,apply)
-            if loadout then defer("back",150,apply) end
+            defer("weapon"..slot.key,1,apply)
+            if loadout then defer("back"..slot.key,150,apply) end
         end
     end
 
@@ -342,65 +348,69 @@ do
 
         -- The component can signal before the item is attached. Reacquire
         -- it on the following frames, only during this local deployment.
-        local function openingStep(window)
-            if launch ~= window then return end
+        local function openingStep(slot,window)
+            local state = slot.current
+            if slot.launch ~= window then return end
             if state ~= window.appearance then
-                launch = nil
+                slot.launch = nil
                 return
             end
-            local pawn,body = ownedBody()
+            local pawn,body = bodyFor(slot)
             if not pawn or pawn:GetAddress() ~= state.pawn or body:GetAddress() ~= state.body
                 or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh then
-                launch = nil
+                slot.launch = nil
                 return
             end
             if window.left <= 0 or (window.untilTime and os.clock() >= window.untilTime) then
-                launch = nil
-                fitEquipment(pawn,body,true,false)
+                slot.launch = nil
+                fitEquipment(pawn,body,true,false,slot)
                 return
             end
             window.left = window.left-1
-            fitEquipment(pawn,body,true,false,"opening")
+            fitEquipment(pawn,body,true,false,slot,"opening")
             if schedule(function()
-                if launch ~= window then return end
-                local ok,err = pcall(openingStep,window)
+                if slot.launch ~= window then return end
+                local ok,err = pcall(openingStep,slot,window)
                 if not ok then
-                    launch = nil
+                    slot.launch = nil
                     logOnce("glider-step","Glider opening skipped: "..tostring(err))
                 end
-            end) == false then launch = nil end
+            end) == false then slot.launch = nil end
         end
 
         local function event(context,name,visible)
-            if count == 0 and not (state and fitOf(state).gliders) then return end
             local component = context:get()
             if not typed(component,componentClass) then return end
-            local pawn,body = ownedBody()
+            local slot = slotFor(component:GetOwner())
+            if not slot then return end
+            local state = slot.current
+            if empty(slot) and not (state and fitOf(state).gliders) then return end
+            local pawn,body = bodyFor(slot)
             if not pawn or not same(component:GetOwner(),pawn) then return end
             if state and (pawn:GetAddress() ~= state.pawn or body:GetAddress() ~= state.body
                 or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh) then return end
             if not state or not fitOf(state).gliders then
-                fitEquipment(pawn,body,state ~= nil,false)
+                fitEquipment(pawn,body,state ~= nil,false,slot)
                 return
             end
             if name == "OnChangeGliderVisibility" and type(visible) ~= "boolean" then
                 visible = visible and visible:get()
             end
             if name == "OnEndGliding" or (name == "OnChangeGliderVisibility" and visible ~= true) then
-                launch = nil
-                fitEquipment(pawn,body,true,false,"cancel")
+                slot.launch = nil
+                fitEquipment(pawn,body,true,false,slot,"cancel")
                 return
             end
             if component.IsAlwaysVisibleJetpack and component:IsAlwaysVisibleJetpack() then
-                launch = nil
-                fitEquipment(pawn,body,true,false)
+                slot.launch = nil
+                fitEquipment(pawn,body,true,false,slot)
                 return
             end
             -- Startup and visibility can arrive together. Supersede the
             -- previous window; its queued callback cannot modify the next item.
-            launch = {appearance=state, left=180, untilTime=os and os.clock and os.clock()+1.2}
+            slot.launch = {appearance=state, left=180, untilTime=os and os.clock and os.clock()+1.2}
             logOnce("deployment-"..name,"Glider deployment: "..name)
-            openingStep(launch)
+            openingStep(slot,slot.launch)
         end
 
         local bound = {}
@@ -411,7 +421,6 @@ do
             local ok,err = pcall(RegisterHook,path,function(context,visible)
                 local success,reason = pcall(event,context,name,visible)
                 if not success then
-                    launch = nil
                     logOnce("glider-event-"..name,"Glider event skipped: "..tostring(reason))
                 end
             end)
@@ -467,7 +476,8 @@ do
         return shift
     end
 
-    local function fitChair(pawn,body,active,entering)
+    local function fitChair(pawn,body,active,entering,slot)
+        local state = slot.current
         local saved = state.seat
         if not active and not saved then return end
         local seated = active and (entering or sitting(body))
@@ -504,10 +514,12 @@ do
         local class = folder.."BP_ActionSitChair_Player.BP_ActionSitChair_Player_C"
         local base = folder.."BP_ActionSit_Player_Base.BP_ActionSit_Player_Base_C:"
         local function seatEvent(context,name)
-            if not state or not fitOf(state).seats then return end
             local action = context:get()
             if not typed(action,class) then return end
-            local pawn,body = ownedBody()
+            local slot = slotFor(action:GetActionCharacter())
+            local state = slot and slot.current
+            if not state or not fitOf(state).seats then return end
+            local pawn,body = bodyFor(slot)
             if not pawn or pawn:GetAddress() ~= state.pawn or body:GetAddress() ~= state.body
                 or not same(action:GetActionCharacter(),pawn)
                 or pathOf(body:GetSkeletalMeshAsset()) ~= state.route.mesh then return end
@@ -516,24 +528,24 @@ do
             -- transitions, superseding a stale callback if the player resits.
             local appearance = state
             local ending = name == "OnEndAction"
-            pending.chair = nil
+            pending["chair"..slot.key] = nil
             if ending and not state.seat then return end
-            if name == "MoveCharacterToSit" then fitChair(pawn,body,true,true)
+            if name == "MoveCharacterToSit" then fitChair(pawn,body,true,true,slot)
             elseif ending then
-                fitChair(pawn,body,true)
+                fitChair(pawn,body,true,false,slot)
                 if not state.seat then return end
             end
             local function settle(left)
-                if state ~= appearance then return end
-                local p,b = ownedBody()
+                if slot.current ~= appearance then return end
+                local p,b = bodyFor(slot)
                 if not p or p:GetAddress() ~= state.pawn or b:GetAddress() ~= state.body
                     or pathOf(b:GetSkeletalMeshAsset()) ~= state.route.mesh then return end
-                fitChair(p,b,not ending or left>0)
+                fitChair(p,b,not ending or left>0,false,slot)
                 if left>0 and ((ending and state.seat) or (not ending and not state.seat)) then
-                    defer("chair",100,function() settle(left-1) end)
+                    defer("chair"..slot.key,100,function() settle(left-1) end)
                 end
             end
-            defer("chair",ending and 30 or 320,function() settle(3) end)
+            defer("chair"..slot.key,ending and 30 or 320,function() settle(3) end)
         end
         local bound = {}
         watchSeat = function()
@@ -553,18 +565,20 @@ do
         end
     end
 
-    updateFit = function(pawn,body,active,inventory,newAppearance)
+    updateFit = function(pawn,body,active,inventory,newAppearance,slot)
+        slot = slot or mine
+        local state = slot.current
         if not active and not inventory then
-            launch = nil
-            pending.weapon,pending.back = nil,nil
+            slot.launch = nil
+            pending["weapon"..slot.key],pending["back"..slot.key] = nil,nil
         end
         local function safely(key,fn)
-            local ok,err = pcall(fn,pawn,body,active,inventory)
+            local ok,err = pcall(fn,pawn,body,active,inventory,slot)
             if not ok then logOnce("fit-error-"..key,key.." skipped: "..tostring(err)) end
         end
         if adjustGliders or adjustWeapons then safely("Equipment",fitEquipment) end
         if adjustSeats and state and not inventory and fitOf(state).seats then
-            if not active then pending.chair = nil end
+            if not active then pending["chair"..slot.key] = nil end
             if newAppearance or not active then safely("Chair",fitChair) end
         end
     end

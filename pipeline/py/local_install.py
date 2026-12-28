@@ -80,9 +80,12 @@ def _require_loader(pak, mod):
             raise ValueError("Remove the global PAK first: " + path.name)
 
 
-def _stage(tmp, sources, pak_name=PAK, *, calm_hair=False, alignment=None):
+def _stage(tmp, sources, pak_name=PAK, *, calm_hair=False, alignment=None, plan=None):
     pak, mod = tmp / pak_name, tmp / MOD
-    lua, routes = local_avatar.build(sources, pak, calm_hair=calm_hair)
+    if plan is None:
+        lua, routes = local_avatar.build(sources, pak, calm_hair=calm_hair)
+    else:
+        lua, routes = local_avatar.build(sources, pak, plan=plan)
     if alignment is not None:
         if len(sources) != 1:
             raise ValueError("Alignment requires one completed job")
@@ -130,14 +133,25 @@ def _swap(pak, mod, stage, replace):
             print("Local install recovery folder:", backup, file=sys.stderr)
 
 
-def change(paks, sources=None):
+def apply_plan(paks, request):
+    import local_bundle
+    if not isinstance(request, dict) or request.get("mode") != "bundle":
+        raise ValueError("Invalid direct-install request")
+    plan, stamps = local_bundle._plan(request)
+    return change(paks, [row[0] for row in plan], plan=plan, stamps=stamps)
+
+
+def change(paks, sources=None, *, plan=None, stamps=None):
     """None means explicit removal. An empty list is never an uninstall."""
     pak, mod = _targets(paks)
     if sources is not None:
         _require_loader(pak, mod)
     with tempfile.TemporaryDirectory(prefix="Uchinoko-stage-", dir=pak.parent.parent.parent) as folder:
         stage = Path(folder)
-        count = 0 if sources is None else _stage(stage, sources)
+        count = 0 if sources is None else _stage(stage, sources, plan=plan)
+        if plan is not None:
+            import local_bundle
+            local_bundle.verify_sources(stamps)
         replace = _owned(pak, mod)
         if replace or sources is not None:
             _swap(pak, mod, stage, replace)
@@ -148,7 +162,10 @@ if __name__ == "__main__":
     action, folder, *paths = sys.argv[1:]
     if action == "apply" and paths:
         print(change(folder, paths))
+    elif action == "apply-plan" and len(paths) == 1:
+        data = _regular(Path(paths[0])).read_text(encoding="utf-8-sig")
+        print(apply_plan(folder, json.loads(data)))
     elif action == "remove" and not paths:
         print(change(folder))
     else:
-        raise ValueError("Expected apply <Paks> <job PAKs> or remove <Paks>")
+        raise ValueError("Expected apply <Paks> <job PAKs>, apply-plan <Paks> <JSON> or remove <Paks>")
