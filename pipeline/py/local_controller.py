@@ -62,10 +62,10 @@ def _profile_lines(saved, routes, calm, gliders, weapons, seats, others=False):
         raise ValueError("Invalid conversion scale for alignment")
     if type(others) is not bool:
         raise ValueError("Invalid audience")
-    lines = ["UchinokoAvatar/2" if others else "UchinokoAvatar/1", f"id={ns}", f"scale={scale:.10g}", f"gliders={int(gliders)}",
+    lines = ["UchinokoAvatar/3" if others else "UchinokoAvatar/1", f"id={ns}", f"scale={scale:.10g}", f"gliders={int(gliders)}",
              f"weapons={int(weapons)}", f"seats={int(seats)}", f"hairCalm={int(calm)}"]
     if others:
-        lines.append("others=1")
+        lines.extend(("others=1", "mesh=outfit"))
     catalog = _catalog()
     root = avatar.BASE + avatar.LOCAL + ns + "/"
     for source, (mesh, layer, material) in sorted(routes.items()):
@@ -73,8 +73,9 @@ def _profile_lines(saved, routes, calm, gliders, weapons, seats, others=False):
         original, choices = catalog[key]
         mode = next((mode for mode, name in choices.items()
                      if layer == (avatar._object(root + "Layers/" + name, "_C") if name else None)), None)
+        expected = original if others else avatar._object(root + "Meshes/SK_Uchi_" + key.removeprefix("SK_"))
         if (source != original or mode is None or material != avatar._object(paths["mi"])
-                or mesh != avatar._object(root + "Meshes/SK_Uchi_" + key.removeprefix("SK_"))):
+                or mesh != expected):
             raise ValueError("Unexpected avatar path: " + source)
         lines.append(f"outfit={key} {mode}")
     if not routes:
@@ -82,12 +83,15 @@ def _profile_lines(saved, routes, calm, gliders, weapons, seats, others=False):
     return lines
 
 
-def avatar_files(stage, source, saved, *, calm, gliders, weapons, seats, others=False):
+def avatar_files(stage, source, saved, *, calm, gliders, weapons, seats, others=False, conflicts=()):
     ns = avatar_assets.namespace_for_job(saved)
     stem = "[UE4SS]Uchi_" + ns + "_LocalOnly"
-    pak = stage / (stem + "_P.pak")
+    # Only v3 replaces stock outfit paths. Use UE's first numbered patch
+    # above the common unnumbered _P tier, leaving private assets alone.
+    pak = stage / (stem + ("_1_P.pak" if others else "_P.pak"))
     profile = stage / (stem + ".uchinoko")
-    _, routes = avatar.build([source], pak, calm_hair=calm, namespace=ns)
+    options = dict(shared_outfits=outfit_selection.selected(saved), conflicts=conflicts) if others else {}
+    _, routes = avatar.build([source], pak, calm_hair=calm, namespace=ns, **options)
     lines = _profile_lines(saved, routes, calm, gliders, weapons, seats, others)
     profile.write_bytes(("\n".join(lines) + "\n").encode("ascii"))
     guide = stage / ("README_Uchinoko_" + ns + ".txt")

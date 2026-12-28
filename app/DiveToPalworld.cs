@@ -102,13 +102,15 @@ namespace DiveToPalworld
             { "UnknownTargets", new[] { "記録なし（旧版）", "No record (legacy)", "기록 없음 (이전 버전)", "無記錄（舊版）", "无记录（旧版）" } },
             { "OutfitSummary", new[] { "{0}件（{1} ほか）", "{0} incl. {1}", "{0}개 ({1} 등)", "{0} 件（{1} 等）", "{0} 件（{1} 等）" } },
             { "AllTargets", new[] { "全防具（{0}件）", "All outfits ({0})", "모든 방어구 ({0}개)", "全部防具（{0} 件）", "全部防具（{0} 件）" } },
-            { "BundleHelp", new[] { "着座時の腰の高さと滑空装備は倍率に合わせて自動補正します。武器と髪の揺れ抑制は列名のクリックで一括切り替えできます。\n髪や頭飾りの動きが不自然なときは「髪の揺れ抑制」をオンにしてください。灰色の項目は使えません。", "Seat height and gliding gear adjust automatically to scale. Click a checkbox heading to toggle the column.\nUse Dampen hair if hair or head accessories move unnaturally. Grey cells are unavailable.", "배율에 따라 착석 높이와 활공 장비가 자동 조정됩니다. 체크 열 제목을 누르면 일괄 전환됩니다.\n머리카락이나 머리 장식이 부자연스럽게 움직이면 흔들림 억제를 켜세요. 회색 항목은 사용할 수 없습니다.", "依倍率自動調整坐姿高度與滑翔裝備。按核取方塊的欄名可切換整欄。\n若頭髮或頭飾擺動不自然，請開啟減少擺動。灰色項目無法使用。", "按倍率自动调整坐姿高度和滑翔装备。点击复选框列名可切换整列。\n若头发或头饰摆动不自然，请开启减小摆动。灰色项目不可用。" } },
+            { "BundleHelp", new[] { "座る高さと滑空装備のサイズは自動で調整します。", "Seat height and gliding gear scale automatically.", "앉는 높이와 활공 장비 크기는 자동으로 조정됩니다.", "坐姿高度與滑翔裝備大小會自動調整。", "坐姿高度和滑翔装备大小会自动调整。" } },
             { "Audience", new[] { "適用先", "Apply to", "적용 대상", "套用對象", "应用对象" } },
             { "SelfOnly", new[] { "自分だけ", "Me only", "나만", "僅自己", "仅自己" } },
             { "BothPlayers", new[] { "自分と他人", "Me and others", "나와 다른 플레이어", "自己和其他玩家", "自己和其他玩家" } },
             { "ApplyUE", new[] { "ゲームに適用", "Apply to game", "게임에 적용", "套用至遊戲", "应用到游戏" } },
+            { "BundleToggle", new[] { "列名をクリックすると、この列をまとめてオン・オフできます。", "Click the heading to toggle all available boxes in this column.", "열 제목을 클릭하면 이 열의 사용 가능한 항목을 한꺼번에 켜거나 끌 수 있습니다.", "按一下欄名即可一併開啟或關閉這一欄的可用項目。", "点击列名即可统一开启或关闭此列的可用选项。" } },
+            { "CalmUnavailable", new[] { "頭部の揺れデータがあるアバターで使えます。", "Available for avatars with head physics.", "머리 물리 데이터가 있는 아바타에서 사용할 수 있습니다.", "僅適用於具備頭部物理擺動資料的虛擬形象。", "仅适用于具有头部物理摆动数据的虚拟形象。" } },
             { "BundleScale", new[] { "倍率", "Scale", "배율", "倍率", "倍率" } },
-            { "BundleWeapons", new[] { "武器", "Weapons", "무기", "武器", "武器" } },
+            { "BundleWeapons", new[] { "武器サイズ補正", "Weapon scaling", "무기 크기 보정", "武器大小調整", "武器大小调整" } },
             { "BundleHair", new[] { "髪の揺れ抑制", "Dampen hair", "머리카락 보정", "減少頭髮擺動", "减小头发摆动" } },
             { "BundleRoot", new[] { "Root Builder用に配置する（使わない場合はオフ）", "Use the Root Builder layout (uncheck for standard installation)", "Root Builder용으로 배치 (사용하지 않으면 해제)", "使用 Root Builder 配置（不使用時取消勾選）", "使用 Root Builder 布局（不使用时取消勾选）" } },
             { "BundleOverlap", new[] { "同じ性別・防具が重複しています。重複した防具では元の姿に戻ります。", "Overlapping outfits keep their original appearance.", "성별과 방어구가 겹치는 경우 해당 방어구는 원래 모습으로 표시됩니다.", "性別和防具重複時，該防具會維持原貌。", "性别和防具重复时，该防具会保持原貌。" } },
@@ -122,16 +124,14 @@ namespace DiveToPalworld
             { "ZipInstall", new[] { "チェックしたアバターと共通制御MODが入っています。UE4SS本体を別途用意し、このZIPをMO2に導入してください。", "Includes the checked avatars and controller. Install UE4SS separately and add this ZIP to MO2.", "체크한 아바타와 공통 제어 MOD가 포함되어 있습니다. UE4SS를 별도로 준비하고 ZIP을 MO2에 설치하세요.", "包含勾選的虛擬形象及共用控制 MOD。請另備 UE4SS 並將 ZIP 安裝到 MO2。", "包含勾选的虚拟形象及共用控制 MOD。请另备 UE4SS 并将 ZIP 安装到 MO2。" } },
             { "ZipChecked", new[] { "チェックしたアバター　{0}件", "Checked avatars　{0}", "체크한 아바타 {0}개", "已勾選 {0} 個虛擬形象", "已勾选 {0} 个虚拟形象" } },
             { "ZipNoChecks", new[] { "アバターを含めるには、一覧に戻って左端のチェックを入れてください。", "To include avatars, return to the list and check the boxes on the left.", "아바타를 포함하려면 목록으로 돌아가 왼쪽 상자를 체크하세요.", "要包含虛擬形象，請回到清單勾選左側方框。", "要包含虚拟形象，请返回列表勾选左侧方框。" } },
-            { "ZipShare", new[] { "配布前にモデルの利用条件を確認してください。", "Before sharing, check the models’ terms of use.", "배포 전에 모델 이용 조건을 확인하세요.", "分享前請確認模型的使用條款。", "分享前请确认模型的使用条款。" } },
             { "GroupExport", new[] { "チェックしたMODを出力", "Export checked MODs", "체크한 MOD 내보내기", "匯出勾選的 MOD", "导出勾选的 MOD" } },
             { "ZipNoInstall", new[] { "左端で対象をチェック", "Check avatars on the left", "왼쪽에서 대상 선택", "請勾選左側的目標", "请勾选左侧的目标" } },
             { "CountMods", new[] { "チェック中　{0} / {1} 件", "Checked　{0} / {1}", "체크됨　{0} / {1}개", "已勾選　{0} / {1} 個", "已勾选　{0} / {1} 个" } },
             { "ZipNormal", new[] { "通常版", "Standard", "일반 버전", "一般版", "普通版" } },
             { "ZipNormalHelp", new[] { "対象防具以外では頭部が消え、同じ防具を装備したすべてのプレイヤーの見た目が変わります。", "Heads disappear in other outfits. Everyone wearing the target outfit changes appearance on your screen.", "대상 외 방어구에서는 머리가 사라지며, 같은 방어구를 착용한 모든 플레이어의 모습이 바뀝니다.", "穿其他防具時頭部會消失，穿著相同目標防具的所有玩家都會改變外觀。", "穿其他防具时头部会消失，穿着相同目标防具的所有玩家都会改变外观。" } },
-            { "FitWeapons", new[] { "手に持つ武器・背中の武器をアバターと同じ倍率に合わせる（試験版）", "Match held and back-mounted weapons to the avatar's scale (experimental)", "손에 들거나 등에 멘 무기를 아바타와 같은 배율로 조정 (실험 기능)", "將手持與背上的武器調整為與虛擬形象相同的倍率（試驗版）", "将手持和背上的武器调整为与虚拟形象相同的倍率（试验版）" } },
-            { "FitWeaponNote", new[] { "武器の種類によっては、手の位置や発射位置、エフェクトがずれることがあります。", "Some weapons may show misaligned grips, firing positions or effects.", "무기에 따라 손 위치, 발사 위치 또는 효과가 어긋날 수 있습니다.", "部分武器的握持位置、發射位置或特效可能偏移。", "部分武器的握持位置、发射位置或特效可能偏移。" } },
+            { "FitWeapons", new[] { "手持ちと背中の武器をアバターと同じ倍率にします（試験版）。\nオフにすると武器は元のサイズのままなので、手や背中からずれて見えることがあります。", "Scale held and back-mounted weapons to match the avatar (experimental).\nWhen off, weapons keep their original size and may not line up with the avatar’s hands or back.", "손에 들거나 등에 멘 무기를 아바타와 같은 배율로 조정합니다(시험 기능).\n끄면 무기가 원래 크기로 유지되어 손이나 등에서 벗어나 보일 수 있습니다.", "將手持與背上的武器調整為與虛擬形象相同的倍率（試驗版）。\n關閉後，武器會維持原本的大小，位置可能與手部或背部不吻合。", "将手持和背上的武器调整为与虚拟形象相同的倍率（试验版）。\n关闭后，武器会保持原来的大小，位置可能与手部或背部不吻合。" } },
             { "FitUnavailable", new[] { "等倍で変換したMODや、変換時の倍率が不明なMODでは補正できません。", "Adjustments are unavailable at normal size or when the saved scale is unknown.", "원래 크기이거나 변환 배율을 알 수 없는 MOD는 조정할 수 없습니다.", "原始大小或無法確認轉換倍率的 MOD 無法調整。", "原始大小或无法确认转换倍率的 MOD 无法调整。" } },
-            { "ZipCalm", new[] { "髪や頭飾りの揺れを抑える（揺れ方が不自然なときに使用・頭部の揺れあり限定・試験版）", "Reduce unnatural hair or head accessory movement (requires head physics, experimental)", "머리카락이나 머리 장식이 부자연스럽게 흔들릴 때 줄이기 (머리 물리 효과 필요, 실험 기능)", "頭髮或頭飾擺動不自然時，減少擺動（需有頭部物理擺動，試驗版）", "头发或头饰摆动不自然时，减小摆动（需有头部物理摆动，试验版）" } },
+            { "ZipCalm", new[] { "髪や頭飾りの揺れが不自然なときにオンにしてください（試験版）。", "Turn this on if hair or head accessories move unnaturally (experimental).", "머리카락이나 머리 장식이 부자연스럽게 흔들릴 때 켜세요(시험 기능).", "若頭髮或頭飾擺動不自然，請開啟此選項（試驗版）。", "若头发或头饰摆动不自然，请开启此选项（试验版）。" } },
             { "ZipLegacy", new[] { "UE4SS版に必要な変換記録がありません。使うにはフル変換をやり直してください。", "No build record for UE4SS mode. Run a full conversion to enable it.", "UE4SS 모드용 변환 기록이 없습니다. 전체 변환을 다시 실행하세요.", "缺少UE4SS 版所需的轉換記錄。請重新完整轉換。", "缺少UE4SS 版所需的转换记录。请重新完整转换。" } },
             { "ZipSave", new[] { "保存先を選ぶ…", "Save as…", "저장 위치 선택…", "另存新檔…", "另存为…" } },
             { "BtnDialogCancel", new[] { "キャンセル", "Cancel", "취소", "取消", "取消" } },
@@ -795,7 +795,7 @@ namespace DiveToPalworld
         // 旧版で入れたMODを新版で確実に解除できるよう、両方とも対象に残す
         static readonly string[] LegacyInstallNames = { "DiveToPalworld_P.pak", "VRM2Palworld_P.pak" };
         const string ManagedPakPrefix = "Uchinoko_Multi_";
-        const string ToolVersion = "v2.2.13.27";
+        const string ToolVersion = "v2.2.13.30";
 
         sealed class AppliedModRecord
         {
@@ -4570,10 +4570,14 @@ namespace DiveToPalworld
                 var cell = row.Cells[flag];
                 bool available = flag == "calm" ? build.HeadSway : canFit;
                 cell.Value = available;
-                if (available) continue;
+                if (available)
+                {
+                    cell.ToolTipText = T(flag == "calm" ? "ZipCalm" : "FitWeapons");
+                    continue;
+                }
                 cell.ReadOnly = true;
                 cell.Style.BackColor = cell.Style.SelectionBackColor = SystemColors.Control;
-                cell.ToolTipText = T(flag == "calm" ? "ZipNoPhysics" : "FitUnavailable");
+                cell.ToolTipText = T(flag == "calm" ? "CalmUnavailable" : "FitUnavailable");
             }
             return build;
         }
@@ -4632,7 +4636,7 @@ namespace DiveToPalworld
                 string[] hints = { "FitWeapons", "ZipCalm" };
                 for (int i = 0; i < BundleFlags.Length; i++)
                     grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = BundleFlags[i], HeaderText = T(keys[i]),
-                        ToolTipText = T(hints[i]), FillWeight = i == 1 ? 116 : 91 });
+                        ToolTipText = T(hints[i]) + "\n" + T("BundleToggle"), FillWeight = 116 });
                 grid.ColumnHeaderMouseClick += delegate(object sender, DataGridViewCellMouseEventArgs e)
                 {
                     if (e.Button == MouseButtons.Left) ToggleBundleColumn(grid, e.ColumnIndex);
@@ -4652,28 +4656,26 @@ namespace DiveToPalworld
                     if (build.Digest != null) AddOutfitOwner(owners, item.Text, build.Outfits);
                 }
                 string conflicts = OutfitConflictText(owners);
-                var help = new Label { Left = 16, Width = 856, Height = 36, Text = T("BundleHelp") };
-                var note = new Label { Left = 16, Width = 856, Height = 21, Text = T("FitWeaponNote"),
-                    ForeColor = Color.DarkRed };
                 var warning = new Label { Name = "zipWarning", Left = 16, Width = 690, Height = 38,
                     ForeColor = Color.DarkRed, UseMnemonic = false, AutoEllipsis = true };
                 var details = new Button { Name = "bundleDetails", Left = 714, Width = 158, Height = 28,
                     Text = T("BundleShowOverlap"), TabIndex = 3 };
                 details.Click += delegate { MessageBox.Show(dialog, conflicts, T("TitleOutfitConflict"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning); };
-                var share = new Label { Left = 16, Width = 505, Height = 36,
-                    Text = T("ZipShare"), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.DarkSlateBlue };
+                var help = new Label { Name = "bundleHelp", Left = grid.Left, Width = 505, Height = 30,
+                    Text = T("BundleHelp"), TextAlign = ContentAlignment.MiddleLeft,
+                    ForeColor = SystemInformation.HighContrast ? SystemColors.ControlText : Color.DimGray };
                 var save = new Button { Name = "zipSave", Left = 535, Width = 182, Height = 30,
                     Text = T(direct ? "ApplyUE" : "ZipSave"), DialogResult = DialogResult.OK, TabIndex = 4 };
                 var cancel = new Button { Left = 727, Width = 145, Height = 30,
                     Text = T("BtnDialogCancel"), DialogResult = DialogResult.Cancel, TabIndex = 5 };
                 dialog.Controls.AddRange(new Control[] { caption, count, normal, normalHelp, local, localHelp, root,
-                    help, note, warning, details, share, save, cancel });
+                    warning, details, help, save, cancel });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = cancel;
                 if (direct)
                 {
-                    normal.Visible = local.Visible = share.Visible = false;
+                    normal.Visible = local.Visible = false;
                     normalHelp.Text = T("LocalConfirm");
                     normalHelp.Left = localHelp.Left = 16;
                     normalHelp.Width = localHelp.Width = grid.Width;
@@ -4694,19 +4696,15 @@ namespace DiveToPalworld
                     grid.Columns["audience"].Visible = useUE4SS;
                     foreach (string flag in BundleFlags) grid.Columns[flag].Visible = useUE4SS;
                     int y = grid.Bottom + 8;
-                    help.Visible = note.Visible = useUE4SS;
-                    help.Top = y;
-                    note.Top = y + 38;
-                    if (useUE4SS) y += 66;
                     warning.Text = error ?? (overlap ? T("BundleOverlap") : "");
                     warning.Visible = warning.Text.Length > 0;
                     warning.Top = y + 4;
                     details.Visible = overlap;
                     details.Top = y;
                     if (warning.Text.Length > 0) y += 44;
-                    share.Top = y - 3;
+                    help.Visible = useUE4SS;
                     save.Enabled = error == null;
-                    save.Top = cancel.Top = y;
+                    help.Top = save.Top = cancel.Top = y;
                     dialog.ClientSize = new Size(888, y + 46);
                     dialog.ResumeLayout();
                 };

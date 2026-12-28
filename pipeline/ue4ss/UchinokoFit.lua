@@ -438,11 +438,16 @@ do
     local chair = "/Game/Pal/Animation/Character/NPC/Female/AM_NPC_Female_Sit.AM_NPC_Female_Sit"
 
     local function sitting(body)
+        local anim = body:GetAnimInstance()
+        if not valid(anim) then return false end
+        -- Most players stream in standing. Avoid a global asset lookup in
+        -- that case. A different active montage doesn't rule out the chair.
+        local ok,active = pcall(function() return anim:GetCurrentActiveMontage() end)
+        if ok and not valid(active) then return false end
         local montage = StaticFindObject(chair)
         -- Passing null to Montage_IsActive would match ANY montage.
         if not valid(montage) or pathOf(montage) ~= chair then return false end
-        local anim = body:GetAnimInstance()
-        return valid(anim) and anim:Montage_IsActive(montage)
+        return anim:Montage_IsActive(montage)
     end
 
     local function chairShift(body,parent,scale)

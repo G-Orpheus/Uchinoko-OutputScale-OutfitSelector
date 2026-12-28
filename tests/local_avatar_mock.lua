@@ -348,9 +348,10 @@ end
 
 -- Deliberately mix a legacy self-only profile with an opt-in profile.
 function exerciseAudience(source, a, b, headPath)
+    local pak = a.mesh == a.original
     head = engine(headPath,"SkeletalMesh")
     selected,second = engine(a.original,"SkeletalMesh"),engine(b.original,"SkeletalMesh")
-    local target,ownOnly = engine(a.mesh,"SkeletalMesh"),engine(b.mesh,"SkeletalMesh")
+    local target,ownOnly = pak and selected or engine(a.mesh,"SkeletalMesh"),engine(b.mesh,"SkeletalMesh")
     local material = engine(a.mat,"MaterialInstanceConstant")
     engine(b.mat,"MaterialInstanceConstant")
     local layer = engine(a.layer,"AnimBlueprintGeneratedClass")
@@ -386,6 +387,15 @@ function exerciseAudience(source, a, b, headPath)
     controller = player.controller
     local remote = participant("remote",false)
     local newcomer = participant("later",false)
+    if pak then
+        -- Only the engine installs these assets. A dynamic material inherits
+        -- MI_Body on the field, while some components use the MI directly.
+        engine("/Script/Engine.MaterialInstanceDynamic","Class")
+        local dynamic = engine("/Transient.Field","MaterialInstanceDynamic")
+        dynamic.Parent = material
+        remote.Mesh.mat,newcomer.Mesh.mat = dynamic,material
+        missing[a.original],missing[a.mat] = true,true
+    end
     local foreign = participant("other world",false)
     foreign.world = engine("other","World")
     local ghost = participant("display",false)
@@ -411,7 +421,8 @@ function exerciseAudience(source, a, b, headPath)
     assert(load(source))()
     advance(50)
     assert(player.Mesh.asset==ownOnly and player.pack.RelativeScale3D.X==0.5)
-    assert(remote.Mesh.asset==target and remote.Mesh.mat==material and remote.Mesh.layer==layer)
+    assert(remote.Mesh.asset==target and remote.Mesh.layer==layer)
+    assert((pak and remote.Mesh.mat.Parent or remote.Mesh.mat)==material)
     assert(remote.pack.RelativeScale3D.X==0.8)
     check(remote,true,false,false)
     assert(foreign.Mesh.asset==selected and ghost.Mesh.asset==selected)
@@ -420,7 +431,10 @@ function exerciseAudience(source, a, b, headPath)
     assert(#jobs==0 and lookups==count,"roster polling")
     -- Remote player changes into a self-only outfit, local changes into shared.
     remote.Mesh.asset,player.Mesh.asset=second,selected
+    if pak then remote.Mesh.mat,player.Mesh.mat=nil,material end
     for i=1,3 do changedMesh(remote) changedMesh(player) end
+    -- A PAK is visible as soon as the body event fires, before any timers.
+    if pak then check(remote,false,false,false) check(player,true,false,false) end
     advance(20)
     assert(remote.Mesh.asset==second and not remote.Mesh.mat and not remote.Mesh.layer)
     check(remote,false,false,false)
@@ -431,13 +445,48 @@ function exerciseAudience(source, a, b, headPath)
     notify("/Script/Engine.Pawn:OnRep_PlayerState",newcomer)
     advance(30)
     assert(newcomer.Mesh.asset==selected)
+    if pak then changedMesh(newcomer) check(newcomer,false,false,false) end
     table.insert(roster,1,newcomer.PlayerState)
+    if pak then changedMesh(newcomer) check(newcomer,true,false,false) end
     advance(300)
     assert(newcomer.Mesh.asset==target)
+    check(newcomer,true,false,false)
     remote.Mesh.asset=selected
+    if pak then
+        -- Same original path with a vanilla/competing material must stay visible.
+        remote.Mesh.mat=engine("/Game/Pal/Other.Other","MaterialInstanceConstant")
+        changedMesh(remote)
+        check(remote,false,false,false)
+        advance(10)
+        check(remote,false,false,false)
+        assert(remote.pack.RelativeScale3D.X==1 and not remote.Mesh.layer)
+        remote.Mesh.mat,remote.Mesh.loading=material,true
+        remote.initializing=true
+        changedMesh(remote)
+        check(remote,false,false,false)
+        remote.initializing=false
+        changedMesh(remote)
+        check(remote,true,false,false)
+        advance(2)
+        check(remote,true,false,false)
+        assert(not remote.Mesh.layer and #jobs==1)
+        remote.Mesh.loading=false
+        advance(25)
+    end
     changedMesh(remote)
     advance(10)
     assert(remote.Mesh.asset==target and remote.pack.RelativeScale3D.X==0.8)
+    if pak then
+        assert(EXPECT.swaps==1,"only the private outfit may swap a mesh")
+        remote.Mesh.mat,remote.Mesh.loading,remote.Mesh.asset=nil,true,second
+        changedMesh(remote)
+        check(remote,false,false,false)
+        advance(2)
+        check(remote,false,false,false)
+        remote.Mesh.loading=false
+        advance(25)
+        assert(remote.pack.RelativeScale3D.X==1 and not remote.Mesh.layer)
+    end
     -- The same player can also lose a pawn between notification and apply.
     remote.Mesh.asset=selected
     changedMesh(remote)

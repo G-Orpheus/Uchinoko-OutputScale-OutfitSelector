@@ -1,8 +1,9 @@
 -- Appended to local_avatar_mock.lua. A character creator can have the same
 -- display actor class. Only the local inventory widget owns our camera.
 function exerciseInventory(source, original, replacement, mat, layer, headName, hairName, helmet, weaponScale, late)
+    local pak = original == replacement
     selected = engine(original, "SkeletalMesh")
-    local target = engine(replacement, "SkeletalMesh")
+    local target = pak and selected or engine(replacement, "SkeletalMesh")
     local material = engine(mat, "MaterialInstanceConstant")
     if layer then engine(layer, "AnimBlueprintGeneratedClass") end
     unselected = engine("/Game/Pal/Other.Other", "SkeletalMesh")
@@ -34,6 +35,8 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         function w:GetOwningPlayerPawn() return pawn end
         function w:IsVisible() return not self.closed end
         function r:IsVisible() return true end
+        function r:GetOwningPlayerPawn() return pawn end
+        function camera:GetOwner() return pawn end
         function camera:GetWorld() return world end
         function child:GetOwner() return camera end
         function model:GetParentActor() return self.camera end
@@ -88,6 +91,20 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         return {creator,foreign,w}
     end
     local callback,constructed,closed,actorEnd,copied
+    local onHead,onHair=ui..":On Applied Head Mesh Binded",ui..":OnAppliedHairMesh_Binded"
+    local onInit,onPart=panel..":Initialize",ui..":OverrideEquipMaterial"
+    if pak then
+        engine(onInit,"Function")
+        engine(onPart,"Function")
+        engine(onHead,"Function")
+        engine(onHair,"Function")
+        function stats:GetNumPlayerStates() return 0 end
+        player.Mesh.mat=material
+        player.parts[4].bHiddenInGame=true
+        function player.Mesh:SetMaterial() EXPECT.failures=EXPECT.failures+1 end
+        function model.Mesh:SetMaterial() EXPECT.failures=EXPECT.failures+1 end
+        missing[original],missing[mat]=true,true
+    end
     if weaponScale then
         local trigger = ui..":OnAppliedBodyMesh_Binded"
         engine(trigger,"Function")
@@ -97,6 +114,7 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         engine(ui..":CopyWeapon","Function")
         function RegisterHook(name,fn)
             if name:sub(1,8)=="/Script/" then return bind(name,fn) end
+            if name==onHead or name==onHair or name==onInit or name==onPart then return bind(name,fn) end
             if name==inventory..":Construct" then constructed=fn return end
             if name==inventory..":Destruct" then closed=fn return end
             if name==ui..":ReceiveEndPlay" then actorEnd=fn return end
@@ -106,6 +124,79 @@ function exerciseInventory(source, original, replacement, mat, layer, headName, 
         end
     end
     assert(load(source))()
+    if pak then
+        tick(2)
+        check(player,true,true,true)
+        open,EXPECT.preview=true,model
+        local function obj(o) return {get=function() return o end} end
+        constructed(obj(w))
+        notify(onInit,w.WBP_PalPlayerInframeRender)
+        callback(obj(model))
+        advance(2)
+        check(model,false,false,false)
+        model.Mesh.mat=material
+        -- Neither an unrelated render nor a stale camera can grant access.
+        notify(onInit,foreign.WBP_PalPlayerInframeRender)
+        local owned=camera.GetOwner
+        function camera:GetOwner() return peer end
+        callback(obj(model))
+        check(model,false,false,false)
+        camera.GetOwner=owned
+        model.parts[4].asset=nil
+        local searches=scans
+        callback(obj(model))
+        check(model,true,true,false)
+        -- The helmet is created after the body, still in this frame.
+        model.parts[4].asset=gear
+        local latePart=assert(signals[onPart])
+        latePart(obj(creation),obj(creation.parts[4]))
+        latePart(obj(model),obj(notOurs.parts[4]))
+        check(model,true,true,false)
+        latePart(obj(model),obj(model.parts[4]))
+        check(model,true,true,true)
+        assert(scans==searches,"immediate visibility must not search for a widget")
+        tick(2)
+        check(model,true,true,true)
+        assert(visual.RelativeScale3D.X==weaponScale)
+        local before=partScans
+        for _=1,100 do callback(obj(model)) end
+        tick(10)
+        assert(partScans==before and #jobs==0,"repeated PAK events must stay idle")
+        model.parts[2].bHiddenInGame,model.parts[3].bHiddenInGame=false,false
+        notify(onHead,creation)
+        notify(onHair,notOurs)
+        assert(#jobs==0)
+        notify(onHead,model)
+        notify(onHair,model)
+        -- Gear can arrive at the end of the same frame without another
+        -- notification (1.1.1). The queued pass must see it as well.
+        model.parts[4].bHiddenInGame=false
+        assert(#jobs==1)
+        tick(1)
+        check(model,true,true,true)
+        model.Mesh.mat=other
+        callback(obj(model))
+        tick(1)
+        check(model,false,false,false)
+        assert(visual.RelativeScale3D.X==1 and model.Mesh.mat==other)
+        model.Mesh.mat=material
+        callback(obj(model))
+        check(model,true,true,true)
+        tick(1)
+        check(model,true,true,true)
+        player.Mesh.asset,player.Mesh.mat=unselected,other
+        changed()
+        check(player,false,false,true)
+        check(model,false,false,false)
+        check(creation,false,false,false)
+        check(notOurs,false,false,false)
+        assert(EXPECT.failures==0 and EXPECT.swaps==0 and player.Mesh.mat==other and model.Mesh.mat==material)
+        closed(obj(w))
+        player.Mesh.asset,player.Mesh.mat=selected,material
+        latePart(obj(model),obj(model.parts[4]))
+        check(model,false,false,false)
+        return EXPECT.loops
+    end
     if late then
         -- A menu can already be open when its class first becomes hookable.
         open,EXPECT.preview = true,model

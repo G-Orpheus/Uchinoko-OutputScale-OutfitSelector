@@ -1,8 +1,8 @@
-"""Build an opt-in, non-overriding PAK from completed Outfit Selector jobs.
+"""Build UE4SS PAKs from completed Outfit Selector jobs.
 
-Only copy private materials and selected, relocated SK / clothing layers. No
-Player/*, global animations, skeleton, equipment table or dummy meshes. The
-Lua table uses full object paths, not a gender guess or a body substring.
+Only a shared outfit may retain its original skeletal mesh path. Materials
+and clothing layers stay private even when two sexes share a vanilla layer.
+Never copy global textures, head parts, equipment tables or skeletons.
 """
 import hashlib
 import json
@@ -91,6 +91,9 @@ def relocate(ua, ue, source, target, material=None):
                      if names[imp["class_name_idx"]] in lt._MATERIAL_CLASS_NAMES]
         if not materials or set(materials) != {material}:
             raise ValueError("Mesh does not use the avatar's private material")
+        if source == target:
+            # A shared mesh already points at this avatar's private material.
+            return ua, ue
     data, _, _ = lt._mic_clone_patch_package_name(ua, target)
     h = lt._parse_header_with_offsets(data)
     table = data[h.name_offset:h.import_offset]
@@ -162,7 +165,7 @@ def lua_source(routes, *, setup="", settings=None):
                 or any(type(v) is not bool for v in flags.values())):
             raise ValueError("Invalid avatar settings")
         fit = ", ".join(f"{k}={str(flags[k]).lower()}" for k in ("gliders", "weapons", "seats"))
-        scope = ", others = true" if flags["others"] else ""
+        scope = ", others = true, pak = true" if flags["others"] else ""
         return scope + f", fit = {{scale={scale:.10g}, {fit}}}"
 
     lines = ["local outfits = {"]
@@ -221,7 +224,7 @@ def _calm_head(ua, ue, layer):
     return sway_abp_patcher.patch_kawaii_physics_nodes(ue, names, nodes)
 
 
-def _extract(path, routes, add, *, calm_hair=False, namespace=None):
+def _extract(path, routes, add, *, calm_hair=False, namespace=None, shared=False):
     saved = json.loads(path.with_name("job_snapshot.json").read_text(encoding="utf-8-sig"))
     paths = avatar_assets.package_paths(saved)
     if namespace is not None and namespace != paths["namespace"]:
@@ -259,7 +262,7 @@ def _extract(path, routes, add, *, calm_hair=False, namespace=None):
             private_layers[rel] = _object(BASE + dest, "_C")
         for outfit in sorted(outfits):
             source = outfit_sway.BODY + outfit
-            dest = local_root + "Meshes/SK_Uchi_" + Path(outfit).name.removeprefix("SK_")
+            dest = source if shared else local_root + "Meshes/SK_Uchi_" + Path(outfit).name.removeprefix("SK_")
             original = _object(BASE + source)
             if original in routes:
                 raise ValueError("Overlapping outfit: " + original)
@@ -269,15 +272,27 @@ def _extract(path, routes, add, *, calm_hair=False, namespace=None):
                                 _object(paths["mi"]))
 
 
-def build(sources, destination, *, calm_hair=False, namespace=None, plan=None):
+def build(sources, destination, *, calm_hair=False, namespace=None, plan=None,
+          shared_outfits=None, conflicts=()):
     """Produce and re-read a single PAK. Shared private layers must be identical."""
     destination = Path(destination)
     routes, files, hashes = {}, [], {}
     if not sources or destination.exists():
         raise ValueError("Expected sources and a new output path")
+    if shared_outfits is not None and (plan is not None or namespace is None or len(sources) != 1):
+        raise ValueError("Shared outfits require one named avatar")
+    catalog = set(outfit_selection.catalog())
+    suppressed = {outfit_sway.BODY + key for key in conflicts}
     with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
+        overrides = set()
+
         def add(rel, pair):
-            if not re.fullmatch(PRIVATE + r"[a-zA-Z0-9_/]+", rel):
+            if rel in overrides:
+                # Both profiles must still claim the outfit so the controller
+                # suppresses a competing private route. Leave vanilla on disk.
+                if rel in suppressed:
+                    return
+            elif not re.fullmatch(PRIVATE + r"[a-zA-Z0-9_/]+", rel):
                 raise ValueError("Refusing global override: " + rel)
             for ext, data in zip(EXTS, pair):
                 key = rel + ext
@@ -291,18 +306,31 @@ def build(sources, destination, *, calm_hair=False, namespace=None, plan=None):
                 file.write_bytes(data)
                 files.append((str(file), key))
 
+        def extract(path, ns, calm, shared):
+            overrides.clear()
+            if shared is None:
+                _extract(path, routes, add, calm_hair=calm, namespace=ns)
+                return
+            if not shared or not set(shared) <= catalog:
+                raise ValueError("Invalid shared outfit selection")
+            overrides.update(outfit_sway.BODY + key for key in shared)
+            before = set(routes)
+            _extract(path, routes, add, calm_hair=calm, namespace=ns, shared=True)
+            if routes.keys() - before != {_object(BASE + rel) for rel in overrides}:
+                raise ValueError("Shared outfit selection changed during export")
+
         settings = None
         if plan is None:
             for path in sources:
-                _extract(Path(path), routes, add, calm_hair=calm_hair, namespace=namespace)
+                extract(Path(path), namespace, calm_hair, shared_outfits)
         else:
             # One managed PAK, with the same per-avatar layer isolation as MO2.
             if namespace is not None or calm_hair or [row[0] for row in plan] != list(sources):
                 raise ValueError("Expected matching direct-install sources")
             settings = {}
-            for path, ns, saved, _, flags in plan:
+            for path, ns, saved, labels, flags in plan:
                 before = set(routes)
-                _extract(path, routes, add, calm_hair=flags["calm"], namespace=ns)
+                extract(path, ns, flags["calm"], labels if flags["others"] else None)
                 added = routes.keys() - before
                 if flags["calm"] and not any(routes[key][1] for key in added):
                     raise ValueError("No compatible physics layers")

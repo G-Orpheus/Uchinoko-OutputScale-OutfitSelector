@@ -23,7 +23,7 @@ CLOTH = "SK_Player_Male_Outfit_Cloth001"
 COLD = "SK_Player_Male_Outfit_Cloth001_v03"
 
 
-def profile(name, keys, scale=0.8, gliders=True, weapons=True, seats=True, layer="default", others=False):
+def profile(name, keys, scale=0.8, gliders=True, weapons=True, seats=True, layer="default", others=False, legacy=False):
     saved = dict(avatar_name=name, vrm_path="private/input/" + name + ".vrm", output_scale=scale)
     paths = avatar_assets.package_paths(saved)
     ns = paths["namespace"]
@@ -34,10 +34,15 @@ def profile(name, keys, scale=0.8, gliders=True, weapons=True, seats=True, layer
         original, layers = catalog[key]
         abp = layers[layer]
         routes[original] = (
-            local_avatar._object(root + "Meshes/SK_Uchi_" + key.removeprefix("SK_")),
+            original if others and not legacy else local_avatar._object(root + "Meshes/SK_Uchi_" + key.removeprefix("SK_")),
             local_avatar._object(root + "Layers/" + abp, "_C") if abp else None,
             local_avatar._object(paths["mi"]))
-    text = "\n".join(local_controller._profile_lines(saved, routes, False, gliders, weapons, seats, others)) + "\n"
+    lines = local_controller._profile_lines(saved, routes, False, gliders, weapons, seats, others and not legacy)
+    if legacy:
+        assert others
+        lines[0] = "UchinokoAvatar/2"
+        lines.insert(7, "others=1")
+    text = "\n".join(lines) + "\n"
     return saved, routes, text
 
 
@@ -128,17 +133,41 @@ def test_exported_avatars_have_disjoint_files_and_immutable_build_settings(tmp_p
     assert archives[0].isdisjoint(archives[1])
 
 
-def test_catalog_and_variant_paths_round_trip(tmp_path):
+@pytest.mark.parametrize("others", [False, True])
+def test_catalog_and_variant_paths_round_trip(tmp_path, others):
     keys = [Path(p).name for p in outfit_selection.catalog()]
-    group = profile("all", keys)
+    group = profile("all", keys, others=others)
     result, _ = discover(tmp_path, files(group))
     assert len(result) == len(keys) == 76
     for path, (mesh, layer, mat) in group[1].items():
         route = result[path]
+        assert route.pak == others
         assert (route.mesh, route.layer, route.material) == (mesh, layer, mat)
-    boss = profile("boss", ["SK_Player_Female_Outfit_DesertBoss001"], layer="split")
+    boss = profile("boss", ["SK_Player_Female_Outfit_DesertBoss001"], layer="split", others=others)
     result, _ = discover(tmp_path, files(boss))
     assert next(iter(result.values())).layer == next(iter(boss[1].values()))[1]
+
+
+@pytest.mark.parametrize("others,legacy", [(True, False), (True, True), (False, False)])
+def test_numbered_pak_only_pairs_with_shared_outfit_profile(tmp_path, others, legacy):
+    group = profile("outfit", [COLD], others=others, legacy=legacy)
+    data = files(group)
+    pak = next(name for name in data if name.endswith("_P.pak"))
+    numbered = pak.removesuffix("_P.pak") + "_1_P.pak"
+    # Previous unnumbered profiles and packages still work together.
+    assert set(discover(tmp_path, data)[0]) == set(group[1])
+    data[numbered] = data.pop(pak)
+    routes, log = discover(tmp_path, data)
+    if others and not legacy:
+        assert set(routes) == set(group[1])
+        assert next(iter(routes.values())).pak is True
+    else:
+        assert not routes and "profile" in log
+    # Merging instead of replacing can leave a second active package.
+    data[pak] = "old"
+    routes, log = discover(tmp_path, data)
+    assert "Duplicate" in log
+    assert bool(routes) == (others and not legacy)
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -207,8 +236,9 @@ def test_legacy_or_global_cannot_run_with_shared_controller(tmp_path):
     assert not discover(tmp_path, {})[0]
 
 
-def test_shared_and_private_avatars_are_isolated_by_player_and_outfit(tmp_path):
-    a = profile("both", [IRON], others=True)
+@pytest.mark.parametrize("legacy", [False, True])
+def test_shared_and_private_avatars_are_isolated_by_player_and_outfit(tmp_path, legacy):
+    a = profile("both", [IRON], others=True, legacy=legacy)
     b = profile("mine", [CLOTH], 0.5, layer="none")
     ctx = lua_context(tmp_path, {**files(a), **files(b)})
     ctx.execute((ROOT / "tests/local_avatar_mock.lua").read_text(encoding="utf-8"))
@@ -223,13 +253,34 @@ def test_shared_and_private_avatars_are_isolated_by_player_and_outfit(tmp_path):
     assert "skipped:" not in "".join(ctx.globals().logs.values())
 
 
+def test_world_entry_batches_players_and_ignores_unrelated_parts(tmp_path):
+    group = profile("all", [COLD], others=True)
+    ctx = lua_context(tmp_path, files(group), "join")
+    original, (_, layer, material) = next(iter(group[1].items()))
+    ctx.globals().exerciseJoin(local_controller.controller_lua(), original, material, layer,
+                               next(iter(local_avatar._heads())))
+    assert ctx.globals().scans == 1
+    assert "skipped:" not in "".join(ctx.globals().logs.values())
+
+
 @pytest.mark.parametrize("before,after", [
     ("others=1", "others=0"), ("others=1", "others=true"), ("others=1", ""),
     ("others=1", "others=1\nothers=1"), ("Avatar/2", "Avatar/1"), ("Avatar/2", "Avatar/3")])
 def test_only_explicit_v2_profiles_can_change_other_players(tmp_path, before, after):
-    saved, routes, text = profile("both", [IRON], others=True)
+    saved, routes, text = profile("both", [IRON], others=True, legacy=True)
     legacy = profile("mine", [CLOTH])
     data = {**files((saved, routes, text.replace(before, after))), **files(legacy)}
     result, logs = discover(tmp_path, data)
     assert list(result) == list(legacy[1]) and "Invalid or unreadable" in logs
     assert not next(iter(result.values())).others
+
+
+@pytest.mark.parametrize("before,after", [
+    ("others=1", "others=0"), ("others=1", ""), ("mesh=outfit", ""),
+    ("mesh=outfit", "mesh=private"), ("Avatar/3", "Avatar/2"), ("Avatar/3", "Avatar/1")])
+def test_shared_pak_requires_complete_v3_profile(tmp_path, before, after):
+    saved, routes, text = profile("both", [IRON], others=True)
+    data = files((saved, routes, text.replace(before, after)))
+    result, logs = discover(tmp_path, {**data, **files(profile("mine", [CLOTH]))})
+    assert len(result) == 1 and not next(iter(result.values())).others
+    assert "Invalid or unreadable" in logs

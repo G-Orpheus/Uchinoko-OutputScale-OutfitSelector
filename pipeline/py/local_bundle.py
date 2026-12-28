@@ -1,6 +1,6 @@
 """Export one MO2 mod for the selected ZIP mode. Never install any files."""
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import hashlib
 import json
 import os
@@ -147,8 +147,10 @@ def _local_files(stage, request, with_controller, root_builder):
 
     if with_controller:
         add(local_controller.controller_files(stage, root_builder))
+    counts = Counter(key for _, _, _, labels, _ in plan for key in labels)
+    conflicts = {key for key, count in counts.items() if count > 1}
     for pak, _, saved, _, flags in plan:
-        add(local_controller.avatar_files(stage, pak, saved, **flags))
+        add(local_controller.avatar_files(stage, pak, saved, conflicts=conflicts, **flags))
     # Add-ons should not replace the base mod's install guide or another add-on's guide.
     guide = stage / ("README_Uchinoko.txt" if with_controller else "README_Uchinoko_" + plan[0][1] + ".txt")
     guide.write_text(_instructions(plan, root_builder, with_controller), encoding="utf-8-sig", newline="\r\n")

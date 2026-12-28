@@ -1,6 +1,6 @@
 # ビルド手順
 
-この文書は、非公式改変版 `Uchinoko for Palworld v2.2.13.27 pw11_local_test` のソースから、一般ユーザー向け配布物を再作成する手順です。
+この文書は、非公式改変版 `Uchinoko for Palworld v2.2.13.30 pw11_local_test` のソースから、一般ユーザー向け配布物を再作成する手順です。
 
 ## 必要環境
 
@@ -25,20 +25,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\app\build_app.ps1
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build\make_dist.ps1 `
-  -Version v2.2.13.27 `
+  -Version v2.2.13.30 `
   -Suffix _pw11_local_test
 ```
 
 生成先:
 
 ```text
-dist\Uchinoko_for_Palworld_v2.2.13.27_full_pw11_local_test.zip
+dist\Uchinoko_for_Palworld_v2.2.13.30_full_pw11_local_test.zip
 ```
 
 公開時は、このファイルを次の名前へ変更します。
 
 ```text
-Uchinoko_for_Palworld_v2.2.13.27_pw11_local_test.zip
+Uchinoko_for_Palworld_v2.2.13.30_pw11_local_test.zip
 ```
 
 `make_dist.ps1` は、GUIを改めてコンパイルした後、実行時に必要なファイルだけをステージングし、テスト、開発ツール、キャッシュ、ログ、一時展開フォルダを除外してZIPを作成します。
@@ -112,9 +112,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\coverage\run_ove
 ```powershell
 $check = New-Item -ItemType Directory -Path (Join-Path work ("zip-check-" + [guid]::NewGuid()))
 $exe = Join-Path $check.FullName "Uchinoko.exe"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build\make_dist.ps1 -Version v2.2.13.27 -Suffix _pw11_local_test -CheckExeOut $exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build\make_dist.ps1 -Version v2.2.13.30 -Suffix _pw11_local_test -CheckExeOut $exe
 if ($LASTEXITCODE) { throw "ビルド失敗" }
-.\work\test-venv\Scripts\python.exe devtools\release.py dist\Uchinoko_for_Palworld_v2.2.13.27_full_pw11_local_test.zip --out-dir $check.FullName --built-exe $exe
+.\work\test-venv\Scripts\python.exe devtools\release.py dist\Uchinoko_for_Palworld_v2.2.13.30_full_pw11_local_test.zip --out-dir $check.FullName --built-exe $exe
 ```
 
 ZIP内のファイル一覧と内容、パイプラインの鮮度、固定素材のSHA256、DLLの依存先を検査します。公開・インストール・ゲームの起動は行いません。Blenderの展開後に確認するDLLは `dlls.json` の `deferred` に出ます。`devtools/runtime_attestation.json` は固定素材の照合用です。変更時は素材の出所と実際の差分を確認し、対象の項目だけを更新します。配布条件やゲーム内での動作は別に確認してください。
@@ -137,6 +137,6 @@ ZIP内のファイル一覧と内容、パイプラインの鮮度、固定素�
 
 ## UE4SS版の検証
 
-`python -m pytest tests/test_local_controller.py tests/test_local_bundle.py -q` で、新旧プロファイルの混在、適用先の明示、倍率に応じた着座・滑空補正を検査します。Luaの模擬環境で参加、一覧の順序変更、着替え、離脱、マップ移動を検査します。実際のマルチプレイの検証では、同じ防具の2人がいる状態で「自分だけ」と「自分と他人」を切り替え、対象外の服に戻した側だけが復元されるか確認します。
+`python -m pytest tests/test_local_controller.py tests/test_local_bundle.py -q` で、自分専用の旧形式（/1）、旧版の自他用（/2）、胴防具をPAKで置換する自他用（/3）の読み分けと、倍率に応じた着座・滑空補正を検査します。`tests/test_local_avatar.py` では、PAKに残す防具と除外する共通部品、インベントリでの表示復帰、マテリアル不一致時の処理も確認します。Luaの模擬環境で参加、一覧の順序変更、着替え、離脱、マップ移動を検査します。実際のマルチプレイの検証では、同じ防具の2人がいる状態で「自分だけ」と「自分と他人」を切り替え、対象外の服に戻した側だけが復元されるか確認します。
 
 `python -m pytest tests/test_local_avatar.py -q` でPAK、適用・解除、復旧を検査します。任意の検証用依存 `lupa.lua54` が利用可能なら、同じ服の他プレイヤーを含むLuaの模擬テストも実行します。ユーザー向け配布物にこの依存は含めません。検証範囲とゲーム内での確認項目は [初版の試験記録](docs/REPORT_LOCAL_ONLY_2_2_13_4.md) と [1.1.1の実機記録](docs/REPORT_UE4SS_2_2_13_5.md) を参照してください。

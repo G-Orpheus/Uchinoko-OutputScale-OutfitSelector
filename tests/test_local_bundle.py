@@ -41,10 +41,13 @@ def builds(tmp_path, monkeypatch):
     ]
     routes = {Path(item["pak"]): details for item, details in data}
 
-    def build(sources, dest, *, calm_hair, namespace):
+    def build(sources, dest, *, calm_hair, namespace, shared_outfits=None, conflicts=()):
         source, = sources
         expected, mapping = routes[source]
         assert namespace == expected
+        if shared_outfits:
+            assert {Path(k).name for k in shared_outfits} == {k.split(".")[-1] for k in mapping}
+            mapping = {k: (k, layer, mat) for k, (_, layer, mat) in mapping.items()}
         dest.write_bytes(source.read_bytes() + (b"-calm" if calm_hair else b""))
         return None, mapping
 
@@ -212,10 +215,15 @@ def test_default_alignment_and_opt_in_scope_per_row(tmp_path, builds):
         assert len(configs) == 2
         shared = next(v for v in configs if IRON in v)
         mine = next(v for v in configs if CLOTH in v)
-        assert shared.startswith("UchinokoAvatar/2\n") and "\nothers=1\n" in shared
+        assert shared.startswith("UchinokoAvatar/3\n") and "\nothers=1\nmesh=outfit\n" in shared
         assert mine.startswith("UchinokoAvatar/1\n") and "others=" not in mine
         for text in configs:
             assert "gliders=1\n" in text and "seats=1\n" in text
+            ns = text.splitlines()[1].removeprefix("id=")
+            stem = "Content/Paks/[UE4SS]Uchi_" + ns + "_LocalOnly"
+            assert z.read(stem + ".uchinoko").decode() == text
+            suffix = "_1_P.pak" if text == shared else "_P.pak"
+            assert [p for p in z.namelist() if p.startswith(stem) and p.endswith(".pak")] == [stem + suffix]
 
 
 @pytest.mark.parametrize("scale,enabled", [(1, False), (0.5, True), (1.25, True)])
@@ -245,9 +253,13 @@ def test_direct_plan_binds_settings_to_the_extracted_routes(tmp_path, monkeypatc
         items.append(item)
         paths[Path(item["pak"])] = ns, routes, bool(i)
 
-    def extract(path, routes, add, *, namespace, calm_hair):
+    def extract(path, routes, add, *, namespace, calm_hair, shared=False):
         ns, new, expected_calm = paths[path]
         assert ns == namespace and calm_hair == expected_calm
+        assert shared == expected_calm
+        if shared:
+            new = {k: (k, layer, mat) for k, (_, layer, mat) in new.items()}
+            add(next(iter(new)).split(".")[0].removeprefix(local_avatar.BASE), (b"mesh", b"data"))
         routes.update(new)
         add(local_avatar.PRIVATE + ns + "/Mesh", (b"header", b"body"))
 
@@ -263,6 +275,7 @@ def test_direct_plan_binds_settings_to_the_extracted_routes(tmp_path, monkeypatc
     rules = ctx.execute(script.split("local headParts")[0] + "return outfits")
     for path, (ns, routes, shared) in paths.items():
         rule = rules[next(iter(routes))]
-        assert bool(rule.others) == shared and ns in rule.mesh
+        assert bool(rule.others) == shared and bool(rule.pak) == shared
+        assert (rule.mesh == next(iter(routes))) if shared else (ns in rule.mesh)
         assert rule.fit.scale == (0.8 if shared else 0.5)
         assert rule.fit.weapons != shared and rule.fit.seats and rule.fit.gliders

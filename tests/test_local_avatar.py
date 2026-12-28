@@ -77,6 +77,44 @@ def test_source_pak_cannot_override_saved_selection(tmp_path):
         avatar.build([src], tmp_path / "Local.pak")
 
 
+def test_shared_pak_retains_only_selected_nonconflicting_bodies(tmp_path, monkeypatch):
+    # Real source/output PAKs. Substitute only the UE package tables.
+    chosen = outfit_selection.catalog()[:2]
+    saved = dict(avatar_name="Shared", selected_outfits=chosen)
+    paths = avatar.avatar_assets.package_paths(saved)
+    src = tmp_path / "source.pak"
+    src.with_name("job_snapshot.json").write_text(json.dumps(saved))
+    private = {paths[k].removeprefix(avatar.BASE) for k in ("mi", "base", "normal", "orm")}
+    outfits = [outfit_sway.BODY + k for k in chosen]
+    unwanted = {"Model/Character/Player/" + folder + "/Dummy"
+                for folder in ("Head", "Hair", "HeadEquip", "Body")}
+    unwanted.add("DataTable/Item/DT_ItemArmor")
+    payload = tmp_path / "payload"
+    payload.write_bytes(b"avatar")
+    vp_pakwrite.build_pak([(str(payload), k + ext)
+                           for k in sorted(private | set(outfits) | unwanted) for ext in avatar.EXTS],
+                          str(src), mount_point=outfit_sway.COMMON)
+    names = ["MaterialInstanceConstant", "Package", paths["mi"]]
+    imports = [dict(class_name_idx=0, outer_index=-2), dict(class_name_idx=1, object_name_idx=2)]
+    monkeypatch.setattr(avatar, "_validate", lambda *args: (None, names, imports, None, None))
+    out = tmp_path / "pak.pak"
+    _, routes = avatar.build([src], out, shared_outfits=chosen, namespace=paths["namespace"],
+                             conflicts={chosen[1]})
+    mount, entries = vp_core.read_pak_entries(str(out))
+    assert mount == outfit_sway.COMMON
+    assert set(entries) == {k + ext for k in private | {outfits[0]} for ext in avatar.EXTS}
+    assert len(routes) == 2 and all(k == route[0] for k, route in routes.items())
+    bad = tmp_path / "rejected.pak"
+    for selection in (["Player/Head/Dummy"], chosen[:1], [chosen[0], outfit_selection.catalog()[2]]):
+        with pytest.raises(ValueError, match="shared outfit|global override"):
+            avatar.build([src], bad, shared_outfits=selection, namespace=paths["namespace"])
+        assert not bad.exists()
+    names[2] = "/Game/Pal/Unrelated"
+    with pytest.raises(ValueError, match="private material"):
+        avatar.build([src], bad, shared_outfits=chosen, namespace=paths["namespace"])
+    assert not bad.exists()
+
+
 def test_corrupt_payload_rejected(tmp_path):
     src = tmp_path / "source"
     src.write_bytes(b"input")
@@ -170,11 +208,12 @@ def test_loader_or_global_conflict_never_falls_back_to_global(game):
         install.change(game, ["new"])
     assert other.exists()
     other.unlink()
-    local = game / "[UE4SS]Avatar_LocalOnly_P.pak"
-    local.touch()
-    with pytest.raises(ValueError, match="exported local"):
-        install.change(game, ["new"])
-    local.unlink()
+    for name in ("[UE4SS]Avatar_LocalOnly_P.pak", "[UE4SS]Uchi_test_LocalOnly_1_P.pak"):
+        local = game / name
+        local.touch()
+        with pytest.raises(ValueError, match="exported local"):
+            install.change(game, ["new"])
+        local.unlink()
     (mod.parent.parent / "UE4SS.dll").unlink()
     with pytest.raises(ValueError, match="UE4SS"):
         install.change(game, ["new"])
@@ -212,22 +251,28 @@ def test_lua_updates_only_on_local_events_or_incomplete_transitions():
     ctx.globals().exerciseEvents(source, original, mesh, mat)
 
 
-@pytest.mark.parametrize("weapon_scale,late", [(None, False), (0.8, False), (1.25, False), (0.5, True)])
-def test_inventory_uses_only_the_local_inventory_camera_and_matching_outfit(weapon_scale, late):
+@pytest.mark.parametrize("weapon_scale,late,pak", [
+    (None, False, False), (0.8, False, False), (1.25, False, False), (0.5, True, False), (0.5, False, True)])
+def test_inventory_uses_only_the_local_inventory_camera_and_matching_outfit(weapon_scale, late, pak):
     lua = pytest.importorskip("lupa.lua54")
     ctx = lua.LuaRuntime(unpack_returned_tuples=True)
     ctx.execute("\n".join(Path(__file__).with_name(n).read_text(encoding="utf-8")
                           for n in ("local_avatar_mock.lua", "local_inventory_mock.lua")))
     original, mesh = "/Game/Pal/A.A", "/Game/Pal/B.B"
     mat, layer = "/Game/Pal/MI.MI", "/Game/Pal/ABP.ABP_C"
-    source = avatar.lua_source({original: (mesh, layer, mat)})
+    if pak:
+        mesh = original
+        settings = {original: (weapon_scale, dict(others=True, weapons=True, seats=True, gliders=True))}
+    else:
+        settings = None
+    source = avatar.lua_source({original: (mesh, layer, mat)}, settings=settings)
     parts = avatar._heads()
     head, hair, gear = [sorted(v for v in parts if key in v)[0]
                         for key in ("/Head/", "/Hair/", "/HeadEquip/")]
-    if weapon_scale:
+    if weapon_scale and not pak:
         source = avatar.with_alignment(source, weapon_scale, True, True, True)
     loops = ctx.globals().exerciseInventory(source, original, mesh, mat, layer, head, hair, gear, weapon_scale, late)
-    assert loops > (30 if late else 70)
+    assert loops > (10 if pak else 30 if late else 70)
 
 
 @pytest.mark.parametrize("request_data", [None, {}, {"mode": "normal"}, {"mode": "bundle", "items": []}])

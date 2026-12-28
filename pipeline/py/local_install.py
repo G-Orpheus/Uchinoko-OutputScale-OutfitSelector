@@ -72,7 +72,7 @@ def _require_loader(pak, mod):
     # Catch installations from a different copy/version of this GUI as well.
     for path in pak.parent.rglob("*.[pP][aA][kK]"):
         name = path.name.lower()
-        if name.startswith("[ue4ss]") and name.endswith("_localonly_p.pak"):
+        if name.startswith("[ue4ss]") and name.endswith(("_localonly_p.pak", "_localonly_1_p.pak")):
             raise ValueError("Disable the exported local MOD first: " + path.name)
         if (name in ("uchinoko_p.pak", "divetopalworld_p.pak", "vrm2palworld_p.pak")
                 or name.startswith("uchinoko_multi_") or name.endswith("_playerswap_p.pak")

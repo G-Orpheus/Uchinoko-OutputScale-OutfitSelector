@@ -13,8 +13,10 @@ do
         if not raw or #raw > 16384 then return end
         local lines = {}
         for line in raw:gmatch("[^\r\n]+") do lines[#lines+1] = line end
-        -- A legacy or truncated profile cannot opt anyone else in.
-        local others = lines[1] == "UchinokoAvatar/2"
+        -- v2 shared private meshes via Lua. v3 mounts the outfit itself.
+        local pak = lines[1] == "UchinokoAvatar/3"
+        local others = pak or lines[1] == "UchinokoAvatar/2"
+        if pak and (#lines < 10 or lines[9] ~= "mesh=outfit") then return end
         if others then
             if #lines < 9 or lines[8] ~= "others=1" then return end
         elseif #lines < 8 or lines[1] ~= "UchinokoAvatar/1" then return end
@@ -32,7 +34,7 @@ do
         local root = "/Game/Pal/Model/Character/Uchinoko/"
         local localRoot = root.."Local/"..id.."/"
         local routes = {}
-        for i=(others and 9 or 8),#lines do
+        for i=(pak and 10 or others and 9 or 8),#lines do
             local key,mode = lines[i]:match("^outfit=(SK_Player_[%w_]+) (%a+)$")
             local entry = catalog[key]
             if not entry or routes[entry.original] then return end
@@ -45,11 +47,12 @@ do
             end
             local mesh = "SK_Uchi_"..key:sub(4)
             routes[entry.original] = {
-                others=others, fit=fit, mesh=localRoot.."Meshes/"..mesh.."."..mesh,layer=layer,
+                others=others, pak=pak, fit=fit, layer=layer,
+                mesh=pak and entry.original or localRoot.."Meshes/"..mesh.."."..mesh,
                 material=root..id.."/Materials/MI_Body.MI_Body"
             }
         end
-        return routes, fit
+        return routes, fit, pak
     end
 
     local function discover()
@@ -76,9 +79,16 @@ do
         for id in pairs(configs) do ids[#ids+1]=id end
         table.sort(ids)
         for _,id in ipairs(ids) do
-            if files["[UE4SS]Uchi_"..id.."_LocalOnly_P.pak"] then
-                local ok,routes,fit = pcall(readProfile,configs[id],id)
-                if ok and routes then
+            local stem = "[UE4SS]Uchi_"..id.."_LocalOnly"
+            local regular,numbered = files[stem.."_P.pak"],files[stem.."_1_P.pak"]
+            if regular and numbered then
+                report("Duplicate avatar packages: replace the old MOD instead of merging: "..id)
+            end
+            if regular or numbered then
+                local ok,routes,fit,pak = pcall(readProfile,configs[id],id)
+                -- Existing v3 exports used the regular name. A numbered
+                -- package must never turn a private profile into a shared one.
+                if ok and routes and (not numbered or pak) then
                     report("Avatar "..id.." scale "..fit.scale.." gliders="..tostring(fit.gliders)
                         .." weapons="..tostring(fit.weapons).." seats="..tostring(fit.seats)
                         .." hairCalm="..tostring(fit.hairCalm).." others="..tostring(fit.others))

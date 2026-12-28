@@ -222,6 +222,31 @@ namespace DiveToPalworld
             pakList.Items.Clear();
         }
 
+        void CheckBundleHints(DataGridView grid, Lang lang)
+        {
+            var column = grid.Columns["weapons"];
+            RequireOutfit(column.HeaderText == T("BundleWeapons") && column.ToolTipText.Contains(T("FitWeapons")) &&
+                (lang != Lang.Ja || (column.HeaderText == "武器サイズ補正" &&
+                    column.ToolTipText.Contains("オフにすると武器は元のサイズ") &&
+                    column.ToolTipText.Contains("手や背中からずれて見える"))), "Weapon scaling label and tip");
+            RequireOutfit(column.ToolTipText.Contains(T("BundleToggle")) &&
+                grid.Columns["calm"].ToolTipText.Contains(T("BundleToggle")) &&
+                grid.Rows[0].Cells["weapons"].ToolTipText == T("FitWeapons") &&
+                grid.Rows[1].Cells["weapons"].ToolTipText == T("FitUnavailable") &&
+                grid.Rows[0].Cells["calm"].ToolTipText == T("CalmUnavailable") &&
+                grid.Rows[1].Cells["calm"].ToolTipText == T("ZipCalm"), "Contextual checkbox help");
+            var help = grid.Parent.Controls["bundleHelp"];
+            var save = grid.Parent.Controls["zipSave"];
+            RequireOutfit(help.Text == T("BundleHelp") && !help.Text.Contains("\n") &&
+                TextRenderer.MeasureText(help.Text, help.Font).Width <= help.Width &&
+                help.Top == save.Top && help.Right < save.Left, "Fixed adjustment hint " + lang);
+            RequireOutfit(grid.Parent.Controls.OfType<Label>().All(label =>
+                label == help || label.Text.Length == 0 || label.Bottom <= save.Top),
+                "Only the automatic adjustment hint belongs in the footer");
+            RequireOutfit(TextRenderer.MeasureText(column.HeaderText, grid.ColumnHeadersDefaultCellStyle.Font ?? grid.Font)
+                .Width <= column.Width, "Clipped weapon scaling label " + lang);
+        }
+
         void CheckBundleDialog(string cloth, string other)
         {
             var items = new List<ListViewItem>();
@@ -243,6 +268,7 @@ namespace DiveToPalworld
                 using (var dialog = CreateBundleDialog(items))
                 {
                     var grid = (DataGridView)dialog.Controls["bundleGrid"];
+                    CheckBundleHints(grid, lang);
                     var localOption = (RadioButton)dialog.Controls["zipLocal"];
                     var normalOption = (RadioButton)dialog.Controls["zipNormal"];
                     var root = (CheckBox)dialog.Controls["bundleRoot"];
@@ -270,6 +296,8 @@ namespace DiveToPalworld
                         first.Contains("\"others\":false,\"weapons\":true,\"calm\":false") &&
                         first.Contains("\"others\":false,\"weapons\":false,\"calm\":true"), "Bundle defaults");
                     foreach (string key in BundleFlags) ToggleBundleColumn(grid, grid.Columns[key].Index);
+                    RequireOutfit(dialog.Controls["bundleHelp"].Text == T("BundleHelp"),
+                        "Weapon toggle changed the footer");
                     string disabledRequest = BundleRequest(dialog);
                     foreach (string key in BundleFlags)
                         RequireOutfit(!disabledRequest.Contains("\"" + key + "\":true"), "Cannot disable default " + key);
@@ -314,6 +342,7 @@ namespace DiveToPalworld
                 using (var direct = CreateAvatarDialog(items, true))
                 {
                     var grid = (DataGridView)direct.Controls["bundleGrid"];
+                    CheckBundleHints(grid, lang);
                     RequireOutfit(direct.Controls["zipSave"].Enabled && !direct.Controls["bundleRoot"].Enabled &&
                         !BundleRequest(direct).Contains("\"others\":true"), "Direct defaults");
                     grid.Rows[1].Cells["audience"].Value = T("BothPlayers");
@@ -326,6 +355,8 @@ namespace DiveToPalworld
                 }
             }
             Strings.Current = Lang.Ja;
+            using (var normalScale = CreateBundleDialog(new List<ListViewItem> { items[1] }))
+                RequireOutfit(normalScale.Controls["bundleHelp"].Text == T("BundleHelp"), "Fixed hint at normal scale");
             using (var dialog = CreateBundleDialog(new List<ListViewItem>()))
             {
                 RequireOutfit(!dialog.Controls["zipSave"].Enabled && dialog.Controls["zipWarning"].Text == T("ZipNoChecks"),
@@ -341,7 +372,9 @@ namespace DiveToPalworld
                 {
                     var grid = (DataGridView)dialog.Controls["bundleGrid"];
                     RequireOutfit(dialog.Controls["zipWarning"].Text == T("BundleOverlap") &&
-                        dialog.Controls["zipSave"].Enabled, "Overlapping local targets");
+                        dialog.Controls["zipSave"].Enabled &&
+                        dialog.Controls["zipWarning"].Bottom <= dialog.Controls["bundleHelp"].Top &&
+                        dialog.Controls["bundleHelp"].Text == T("BundleHelp"), "Overlap warning above fixed hint");
                     RequireOutfit(grid.Rows[1].Cells["weapons"].ReadOnly == (scale != 1.25) &&
                         CheckedOption(grid.Rows[1], "weapons") == (scale == 1.25) &&
                         grid.Rows[1].Cells["calm"].ReadOnly && !CheckedOption(grid.Rows[1], "calm"),
